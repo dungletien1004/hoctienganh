@@ -4,6 +4,7 @@ import { newSave, persist, migrate, wipe } from '../core/save';
 import { skillLevel, accuracyAt, MIN_SAMPLES } from '../learning/proficiency';
 import { dueIds, stage } from '../learning/srs';
 import { DAILY, newWords, reviewQueue, openZones, rollDay } from '../game/rules';
+import { wordModel } from '../world/models';
 import { LETTER } from '../content/letter';
 import { PAGES } from '../content/pages';
 import { readPage } from './pages';
@@ -11,7 +12,7 @@ import { BADGES } from '../game/achievements';
 import { canRecognise, setVolumes, sfx } from '../audio/audio';
 import { ISLAND_RADIUS, ZONE_INFO } from '../world/layout';
 import { h, modal, toast } from './dom';
-import { level, speakButton, type Ctx, lineEl } from './context';
+import { level, speakButton, type Ctx, lineEl, speak } from './context';
 import { practice } from './challenge';
 
 export const LEVEL_NAMES: Record<Level, string> = { PreA1: 'Pre-A1', A1: 'A1', A2: 'A2', B1: 'B1', B2: 'B2', C1: 'C1', C2: 'C2' };
@@ -105,6 +106,29 @@ export const SHOP: ShopItem[] = [
 ];
 
 /** Buying is done in English: the clerk asks, and you must pick the item that was named. */
+const YARD_PRICE = 20;
+
+/** Words the player has restored can be bought as things for the yard, ordered by their English name. */
+function yardShelf(c: Ctx, draw: () => void, onChange: () => void) {
+  const items = c.words.filter((w) => c.save.awakened.includes(w.id) && wordModel(w.id));
+  return h('div', {},
+    h('h3', {}, `🏡 Trang trí sân nhà ở bến cảng (${c.save.yard.length})`),
+    items.length ? '' : h('p', { class: 'hint' }, 'Đánh thức thêm từ để có đồ mua.'),
+    h('div', { class: 'shop' }, ...items.map((w) => {
+      const owned = c.save.yard.includes(w.id);
+      return h('div', { class: owned ? 'item dim' : 'item' }, h('div', { class: 'big-icon' }, w.icon), h('div', {}, w.en, speakButton(c, `Can I have the ${w.en}, please?`)),
+        h('button', { class: 'primary', disabled: owned || c.save.coins < YARD_PRICE, onclick: () => {
+          c.save.coins -= YARD_PRICE;
+          c.save.yard.push(w.id);
+          sfx.coin();
+          speak(c, `Here is your ${w.en}.`);
+          c.commit();
+          onChange();
+          draw();
+        } }, owned ? 'Đã đặt' : `🪙 ${YARD_PRICE}`));
+    })));
+}
+
 export function shop(c: Ctx, onChange: () => void) {
   const m = modal('🛍️ Island Shop', { wide: true });
   const draw = () => {
@@ -124,6 +148,7 @@ export function shop(c: Ctx, onChange: () => void) {
             draw();
           } }, worn ? 'Đang dùng' : owned ? 'Dùng' : `🪙 ${it.price}`));
       })),
+      yardShelf(c, draw, onChange),
     );
   };
   draw();

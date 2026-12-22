@@ -859,6 +859,24 @@ export class World {
     this.halos.visible = halo.opacity > 0;
   }
 
+  private yard = new Map<string, THREE.Group>();
+
+  /** The player's own yard by the harbor: bought things stand in two arcs, each with its name. */
+  setYard(ids: readonly string[], nameOf: (id: string) => string) {
+    ids.forEach((id, i) => {
+      if (this.yard.has(id)) return;
+      const model = wordModel(id);
+      if (!model) return;
+      const side = i % 2 ? 1 : -1, row = Math.floor(i / 2);
+      model.position.set(side * (7 + (row % 4) * 2.4), 0, 62 - Math.floor(row / 4) * 2.6);
+      const name = kit.sprite(nameOf(id), { size: 2.6 });
+      name.position.y = 2.6;
+      model.add(name);
+      this.scene.add(model);
+      this.yard.set(id, model);
+    });
+  }
+
   private carried: THREE.Group | null = null;
   private carriedId = '';
   private lift = 0;

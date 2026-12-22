@@ -86,6 +86,7 @@ function travel(zone: ZoneId) {
 }
 
 function applyLook() {
+  world.setYard(save.yard, (id) => WORDS.find((w) => w.id === id)!.en);
   world.setPlayerLook(save.look);
   const pet = SHOP.find((s) => s.slot === 'pet' && save.owned.includes(`wear:${s.id}`));
   world.setPetColor(pet?.value ?? '#45c4b0');

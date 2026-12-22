@@ -24,6 +24,7 @@ Khác:
 - [x] Ôn ưu tiên dạng câu chưa làm đúng (lịch FSRS vẫn theo mục)
 - [x] NPC đi dạo quanh chỗ đứng
 - [ ] NPC đổi chỗ theo giờ
-- [ ] Nhà ở và trang trí
+- [x] Trang trí sân bến cảng bằng vật đã đánh thức
+- [ ] Nhà ở (vào được bên trong)
 - [ ] Thu audio cho cặp âm
 - [ ] Giáo viên duyệt nội dung

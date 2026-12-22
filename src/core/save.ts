@@ -27,6 +27,8 @@ export interface SaveData {
   owned: string[];
   badges: string[];
   pages: string[];
+  /** word ids bought as decorations for the yard by the harbor */
+  yard: string[];
   /** kinds of question each word has been answered correctly in */
   passed: Record<string, string[]>;
   /** paid shifts ever worked */
@@ -56,6 +58,7 @@ export function newSave(): SaveData {
     owned: [],
     badges: [],
     pages: [],
+    yard: [],
     passed: {},
     shifts: 0,
     daily: { day: dayKey(), reviews: 0, awakened: 0, wisps: 0, claimed: false, jobs: 0 },

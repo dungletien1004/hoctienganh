@@ -18,6 +18,8 @@ Mở http://localhost:5173.
 - **Phản hồi:** nhân vật đáp lại câu đúng và sai; pháo sắc màu khi mở khu mới.
 - **Người mới viết bài** bằng cách chọn từ vào khung câu; **người vào từ B1** được tóm tắt truyện.
 - **Đồ họa đợt 2:** mỗi khu có công trình mốc, đường và bờ biển mới, trời và ánh sáng theo giờ. Số tam giác tăng gấp đôi, chưa thử máy thật.
+- **Vật cầm theo**, **chuỗi đánh thức**, ôn ưu tiên dạng câu chưa làm đúng.
+- **Trang trí sân:** mua vật đã đánh thức bằng xu, bày ở bến cảng kèm tên tiếng Anh.
 - **Sương Chúa**: đánh thức hết từ một khu thì xuất hiện thử thách 10 câu, đúng từ 7 trở lên để giải phóng khu.
 - **Thành tựu**: tab mới trong Sổ tay.
 - Người kiểm tra đầu vào ở trình độ cao nhận được ngay nhiệm vụ đúng cấp.

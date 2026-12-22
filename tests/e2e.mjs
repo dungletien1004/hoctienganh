@@ -127,6 +127,17 @@ await page.evaluate(() => { window.__game.world.teleport(-30, 24); });
 await page.waitForTimeout(1500);
 await shot('09-farm-models');
 
+// buy one thing for the yard
+await close();
+await page.evaluate(() => { window.__game.save.coins += 100; });
+await page.getByRole('button', { name: 'Cửa hàng' }).click();
+await page.locator('.overlay .item', { hasText: 'chair' }).getByRole('button', { name: /🪙/ }).click();
+if (!(await page.evaluate(() => window.__game.save.yard.length === 1))) jobErrors.push('yard item not bought');
+await close();
+await page.evaluate(() => window.__game.world.teleport(0, 66));
+await page.waitForTimeout(1200);
+await shot('13-yard');
+
 // echo hunt: one wrong pick, then every target
 await close();
 await page.getByRole('button', { name: 'Việc làm' }).click();
