@@ -593,6 +593,166 @@ const SIDE: Quest[] = [
     reward: { coins: 60, xp: 90, item: 'w_pen' },
     outro: [l('Case file number one: still open!', 'Hồ sơ số một: vẫn chưa khép!')],
   },
+  // ───────── Nhiệm vụ phụ cho người chơi lâu (B1–C1) ─────────
+  {
+    id: 'q_side_fern_trail', npc: 'n_fern', level: 'B1', main: false,
+    title: l('The Night Walker', 'Người đi đêm'),
+    hookVi: 'Đêm nào cũng có dấu chân mới dẫn ra cây cầu cũ.',
+    requires: ['q_bridge'],
+    steps: [
+      { type: 'find', instruction: l('Take this torch to the old bridge after you have checked the path.', 'Xem lối đi xong thì cầm đuốc này ra cây cầu cũ.'), spot: 'old_bridge', carry: 'w_torch', done: l('Fresh footprints lead onto the bridge.', 'Dấu chân mới dẫn lên cầu.') },
+      {
+        type: 'mystery', title: l('Who walks at night?', 'Ai đi trong đêm?'),
+        clues: [
+          l('The prints are large, and they have been made by heavy sea boots.', 'Dấu chân to, do ủng đi biển nặng để lại.'),
+          l('A piece of rope that smells of salt was left on the rail.', 'Trên lan can có mẩu dây thừng còn mùi muối.'),
+          l('The walker always leaves before the first boat goes out.', 'Người đó luôn đi trước khi chuyến thuyền đầu rời bến.'),
+        ],
+        question: l('Who has probably been visiting the bridge?', 'Nhiều khả năng ai đã ra cầu?'),
+        options: [l('Someone who works on the water', 'Một người làm nghề sông nước'), l('A farmer looking for a lost sheep', 'Một nông dân đi tìm cừu lạc'), l('A librarian collecting old pages', 'Một thủ thư đi nhặt trang sách cũ')],
+        answer: 0,
+        explainVi: 'Ủng đi biển, dây thừng mùi muối, rời đi trước chuyến thuyền: người làm nghề trên biển.',
+      },
+      { type: 'practice', drills: ['g_b1_23', 'g_b1_25', 'g_b1_39'], words: ['w_discover', 'w_recognise'], intro: l('Tell me what you have discovered.', 'Kể tôi nghe bạn đã phát hiện gì.') },
+    ],
+    reward: { coins: 90, xp: 130, item: 'w_rope' },
+    outro: [l('So the old captain still walks out here. Leave him be.', 'Vậy là ông thuyền trưởng vẫn ra đây. Cứ để ông yên.')],
+  },
+  {
+    id: 'q_side_quill_index', npc: 'n_quill', level: 'B1', main: false,
+    title: l('The Lost Index', 'Bảng mục lục thất lạc'),
+    hookVi: 'Sách trở lại có chữ, nhưng chẳng cuốn nào nằm đúng chỗ.',
+    requires: ['q_library'],
+    steps: [
+      {
+        type: 'sequence', title: l('How to catalogue a returned book', 'Cách vào sổ một cuốn sách trả lại'),
+        steps: [
+          l('First, check whether any pages have been torn out.', 'Trước hết, kiểm tra xem có trang nào bị xé không.'),
+          l('After that, write the title in the register.', 'Sau đó, ghi tên sách vào sổ.'),
+          l('Once it has been recorded, stick a number on the back.', 'Ghi sổ xong thì dán số ra sau.'),
+          l('Finally, put it on the shelf that matches the number.', 'Cuối cùng, xếp lên kệ đúng số.'),
+        ],
+      },
+      { type: 'build', prompt: l('Tell Mr. Quill: the books have been put back.', 'Nói với thầy Quill: sách đã được xếp lại.'), answer: 'The books have been put back' },
+      { type: 'practice', drills: ['g_b1_29', 'g_b1_31', 'g_b1_33'], words: ['w_borrow', 'w_lend'], intro: l('A short test before I lend you anything.', 'Kiểm tra nhanh trước khi tôi cho bạn mượn.') },
+    ],
+    reward: { coins: 90, xp: 130, item: 'w_book' },
+    outro: [l('Everything in its place. Well, almost everything. "W." is still overdue.', 'Đâu vào đấy. Gần như vậy. "W." vẫn còn quá hạn.')],
+  },
+  {
+    id: 'q_side_bram_gears', npc: 'n_bram', level: 'B2', main: false,
+    title: l('A Spring for the Clock', 'Chiếc lò xo cho đồng hồ'),
+    hookVi: 'Bram bắt đầu lau lại bánh răng, dù ông bảo mình không định sửa gì.',
+    requires: ['q_clock'],
+    steps: [
+      { type: 'find', instruction: l('Fetch this bucket of oil and water up to the clock tower.', 'Xách cái xô dầu và nước này lên tháp đồng hồ.'), spot: 'clock_tower', carry: 'w_bucket', done: l('Bram takes the bucket without looking at you.', 'Bram cầm lấy cái xô mà không nhìn bạn.') },
+      {
+        type: 'dialogue',
+        lines: [l('I suppose you think I should have started it years ago.', 'Chắc bạn nghĩ lẽ ra tôi phải cho nó chạy từ nhiều năm trước.')],
+        choices: [
+          l('Obviously. Anyone with any sense would have done it long ago.', 'Đương nhiên. Ai biết nghĩ thì đã làm từ lâu rồi.'),
+          l('I wonder whether you were waiting until it felt right.', 'Tôi nghĩ có lẽ ông đợi đến lúc thấy phải.'),
+          l('I have no opinion about clocks, to be perfectly honest.', 'Thật lòng mà nói, đồng hồ thì tôi không có ý kiến.'),
+        ],
+        answer: 1,
+        explainVi: '"I wonder whether..." là cách nói khéo, không trách móc.',
+      },
+      { type: 'practice', drills: ['g_b2_19', 'g_b2_25', 'g_b2_27'], words: ['w_significant', 'w_acknowledge'], intro: l('Talk while I work. It helps.', 'Cứ nói chuyện trong lúc tôi làm. Đỡ hơn.') },
+    ],
+    reward: { coins: 130, xp: 180, item: 'w_clock' },
+    outro: [l('Tick. ...Do not say a word.', 'Tích. ...Đừng nói gì cả.')],
+  },
+  {
+    id: 'q_side_odile_minutes', npc: 'n_odile', level: 'B2', main: false,
+    title: l('Open the Records', 'Công khai hồ sơ'),
+    hookVi: 'Thị trưởng phân vân: công bố biên bản niêm phong hải đăng hay không?',
+    requires: ['q_council'],
+    steps: [
+      {
+        type: 'mystery', title: l('Residents have their say', 'Ý kiến người dân'),
+        clues: [
+          l('"Had we been told the truth, we would have helped her."', '"Nếu được biết sự thật, chúng tôi đã giúp cô ấy."'),
+          l('"A private sorrow should not be pinned to a noticeboard."', '"Nỗi buồn riêng không nên đem dán lên bảng tin."'),
+          l('"Publish the vote, by all means, but leave out her reasons."', '"Cứ công bố kết quả bỏ phiếu, nhưng đừng nêu lý do của cô ấy."'),
+        ],
+        question: l('Which proposal would respect most of these views?', 'Đề xuất nào tôn trọng được nhiều ý kiến nhất?'),
+        options: [l('Publish everything, including the private reasons', 'Công bố tất cả, kể cả lý do riêng'), l('Keep every record sealed for another ten years', 'Niêm phong mọi hồ sơ thêm mười năm'), l('Publish the decision but not the personal details', 'Công bố quyết định, không nêu chuyện riêng')],
+        answer: 2,
+        explainVi: 'Công bố quyết định đáp ứng quyền được biết mà vẫn giữ chuyện riêng.',
+      },
+      {
+        type: 'write', prompt: l('Draft a short public statement. Use "should have", "however" and "from now on".', 'Soạn thông báo ngắn. Dùng "should have", "however" và "from now on".'),
+        mustInclude: ['should have', 'however', 'from now on'], minWords: 25,
+        sample: 'The council should have explained why the lighthouse was closed. The reasons were personal; however, the decision was not. From now on, every vote will be published.',
+      },
+    ],
+    reward: { coins: 130, xp: 180, item: 'w_newspaper' },
+    outro: [l('It is harder to write than a budget. Far harder.', 'Viết cái này khó hơn lập ngân sách. Khó hơn nhiều.')],
+  },
+  {
+    id: 'q_side_ione_lessons', npc: 'n_ione', level: 'C1', main: false,
+    title: l('Weighing Words', 'Cân từng chữ'),
+    hookVi: 'Ione muốn học lại cách nói điều khó mà không làm ai đau.',
+    requires: ['q_keeper'],
+    steps: [
+      {
+        type: 'dialogue',
+        lines: [l('Suppose she says, "You never once came looking for me." What would you have me answer?', 'Giả sử nó bảo: "Chị chưa một lần đi tìm em." Bạn muốn ta đáp sao?')],
+        choices: [
+          l('"That is hardly fair, considering that you were the one who chose to leave."', '"Nói thế không công bằng, chính em chọn ra đi mà."'),
+          l('"You are right, and I am sorry. I let my shame decide for me."', '"Em nói đúng, chị xin lỗi. Chị đã để nỗi hổ thẹn quyết định thay mình."'),
+          l('"Let us not dwell on any of that; what would you like for dinner?"', '"Thôi đừng nhắc chuyện đó; em muốn ăn gì tối nay?"'),
+        ],
+        answer: 1,
+        explainVi: 'Lời đáp tốt thừa nhận điều đúng, xin lỗi và nói thật lý do, không đổ lỗi hay lảng tránh.',
+      },
+      { type: 'practice', drills: ['g_c1_19', 'g_c1_27', 'g_c1_31'], words: ['w_candid', 'w_integrity', 'w_nuance'], intro: l('Again, and with more care this time.', 'Làm lại, lần này cẩn thận hơn.') },
+      { type: 'build', prompt: l('Help Ione say: I should never have let you go alone.', 'Giúp Ione nói: lẽ ra chị không bao giờ nên để em đi một mình.'), answer: 'I should never have let you go alone' },
+    ],
+    reward: { coins: 180, xp: 260, item: 'w_logbook' },
+    outro: [l('It is strange. The true sentence was the shortest one.', 'Lạ thật. Câu thật lòng lại là câu ngắn nhất.')],
+  },
+  {
+    id: 'q_side_quill_dictionary', npc: 'n_quill', level: 'C1', main: false,
+    title: l('The First Dictionary', 'Cuốn từ điển đầu tiên'),
+    hookVi: 'Một trang từ điển cổ ghi chép về màn sương từ trước thời Ione.',
+    requires: ['q_keeper'],
+    steps: [
+      { type: 'find', instruction: l('Take this diary to the stone circle and compare the carvings.', 'Mang cuốn nhật ký này ra vòng đá để đối chiếu chữ khắc.'), spot: 'stone_circle', carry: 'w_diary', done: l('The same phrase appears on the stone and on the page.', 'Cùng một câu xuất hiện trên đá và trên trang giấy.') },
+      {
+        type: 'mystery', title: l('An entry under S', 'Mục từ vần S'),
+        clues: [
+          l('"Silence, grey: that which settles where an injury is left unspoken."', '"Sương câm lặng: thứ đọng lại nơi vết thương không được nói ra."'),
+          l('"It has been recorded twice before, and on neither occasion did force avail."', '"Đã hai lần được ghi lại, cả hai lần vũ lực đều vô ích."'),
+          l('"It lifted only when each party had been heard."', '"Nó chỉ tan khi mỗi bên đều được lắng nghe."'),
+        ],
+        question: l('What does the entry imply about the present fog?', 'Mục từ này ngụ ý gì về màn sương hiện tại?'),
+        options: [l('A single apology, heard by nobody, would be enough to end it.', 'Chỉ cần một lời xin lỗi, không ai nghe cũng đủ.'), l('It will fade by itself once enough time has gone by.', 'Đủ lâu thì nó tự tan.'), l('Both sisters will need to speak and to be listened to.', 'Cả hai chị em cần được nói và được nghe.')],
+        answer: 2,
+        explainVi: '"Each party had been heard": mỗi bên đều phải được lắng nghe.',
+      },
+      { type: 'practice', drills: ['g_c1_21', 'g_c1_23', 'g_c1_37'], words: ['w_infer', 'w_corroborate'], intro: l('Scholarship demands precision.', 'Học thuật đòi hỏi chính xác.') },
+    ],
+    reward: { coins: 180, xp: 260, item: 'w_palimpsest' },
+    outro: [l('Both of them, then. One letter will not be the end of it.', 'Vậy là cả hai người. Một lá thư chưa phải là hết.')],
+  },
+  {
+    id: 'q_side_nana_table', npc: 'n_nana', level: 'C1', main: false,
+    title: l('A Table for Two', 'Bàn cho hai người'),
+    hookVi: 'Bà Nana muốn chuẩn bị chiếc bàn cũ của hai chị em trước chuyến phà mùa xuân.',
+    requires: ['q_keeper'],
+    steps: [
+      { type: 'find', instruction: l('Set this cake on their old table at the café, just as they used to have it.', 'Đặt chiếc bánh này lên bàn cũ của hai chị em ở quán, y như ngày xưa.'), spot: 'cafe', carry: 'w_cake', done: l('For a moment the whole café smells of honey.', 'Trong thoáng chốc cả quán thơm mùi mật ong.') },
+      {
+        type: 'write', prompt: l('Write an invitation from Ione. Use "would be", "no matter" and "whenever".', 'Viết lời mời thay Ione. Dùng "would be", "no matter" và "whenever".'),
+        mustInclude: ['would be', 'no matter', 'whenever'], minWords: 25,
+        sample: 'Nothing would be dearer to me than to share a cake with you again. Come whenever you are ready; no matter how long it takes, your chair will be waiting.',
+      },
+      { type: 'practice', drills: ['g_c1_29', 'g_c1_33', 'g_c1_35'], words: ['w_reconcile', 'w_dwell_on'], intro: l('Humour an old woman, dear, while the cake settles.', 'Chiều bà già này một chút trong lúc chờ bánh nguội.') },
+    ],
+    reward: { coins: 180, xp: 260, item: 'w_honey' },
+    outro: [l('Two chairs. I have waited a long time to set out two.', 'Hai cái ghế. Lâu lắm rồi bà mới lại kê đủ hai.')],
+  },
 ];
 
 export const QUESTS: Quest[] = [...MAIN, ...SIDE];

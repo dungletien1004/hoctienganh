@@ -1,8 +1,9 @@
 /**
  * Ambient life: clouds, butterflies, birds, jumping fish and fireflies.
- * Every kind is one InstancedMesh or Points object, so the whole layer costs at most 6 draw calls.
+ * Every kind is one InstancedMesh or Points object (6 draw calls, plus the nearby animals of critters.ts).
  */
 import * as THREE from 'three';
+import { createCritters } from './critters';
 import { ISLAND_RADIUS, SPOT_POS, ZONE_INFO } from './layout';
 import type { ZoneId } from '../content/types';
 import { clamp, mulberry32 } from '../core/util';
@@ -141,10 +142,12 @@ export function createLife(quality: 'high' | 'low'): { group: THREE.Group; updat
   fireflies.frustumCulled = false;
   fireflies.name = 'fireflies';
 
-  group.add(cloudMesh, butterflyMesh, birdMesh, fishMesh, rippleMesh, fireflies);
+  const critters = createCritters(high);
+  group.add(cloudMesh, butterflyMesh, birdMesh, fishMesh, rippleMesh, fireflies, critters.group);
 
   function update(dt: number, t: number, player: THREE.Vector3, night: number) {
     const day = clamp(1 - night, 0, 1);
+    critters.update(dt, t, player);
 
     clouds.forEach((c, i) => {
       c.x += c.v * dt;

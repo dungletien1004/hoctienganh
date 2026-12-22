@@ -209,3 +209,18 @@ describe('pages', () => {
     }
   });
 });
+
+describe('advanced grammar depth', () => {
+  const advanced = DRILLS.filter((d) => rank(d.level) >= rank('B1'));
+
+  it('has enough questions per level to level up without repeats', () => {
+    for (const level of ['B1', 'B2', 'C1', 'C2'] as Level[]) {
+      expect(DRILLS.filter((d) => d.level === level).length, level).toBeGreaterThanOrEqual(30);
+    }
+  });
+
+  it('gives every B1+ grammar point at least 3 questions, so a pattern card has other examples', () => {
+    const thin = advanced.filter((d) => DRILLS.filter((x) => x.point === d.point).length < 3);
+    expect([...new Set(thin.map((d) => d.point))]).toEqual([]);
+  });
+});
