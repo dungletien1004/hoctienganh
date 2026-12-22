@@ -521,6 +521,15 @@ export class World {
     }
   }
 
+  /** A wave of colour bursts across a zone that has just opened. */
+  celebrate(zone: ZoneId) {
+    const z = ZONE_INFO[zone];
+    for (let i = 0; i < 14; i++) {
+      const a = i * 2.4, r = z.r * ((i % 5) / 6);
+      setTimeout(() => this.burst(z.x + Math.cos(a) * r, 2 + (i % 3), z.z + Math.sin(a) * r), i * 180);
+    }
+  }
+
   graceWisps(seconds: number) {
     for (const w of this.wisps) w.cooldown = Math.max(w.cooldown, seconds);
   }

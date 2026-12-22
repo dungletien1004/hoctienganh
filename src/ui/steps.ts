@@ -1,4 +1,5 @@
 /** Quest steps that are their own mini-games. Each resolves true when completed, false if closed. */
+import { levelIndex } from '../learning/proficiency';
 import type { Step, Skill, Level } from '../content/types';
 import { shuffle } from '../core/util';
 import { applyAttempt } from '../game/rules';
@@ -186,11 +187,25 @@ export function write(c: Ctx, key: string, step: Of<'write'>, lv: Level): Promis
       if (!ok) { sfx.bad(); return; }
       check.remove();
       area.disabled = true;
+      bank.remove();
       feedback.className = 'feedback good';
       // only the listed requirements are checked; grammar is for the player to compare
       feedback.replaceChildren(h('strong', {}, 'Đủ yêu cầu! So sánh với bài mẫu:'), h('div', {}, step.sample));
       win();
     } }, 'Kiểm tra');
-    m.body.replaceChildren(lineEl(c, step.prompt), area, list, peek, check, feedback);
+    // beginners may build from a word bank instead of facing an empty box
+    const bank = h('div', { class: 'rack' });
+    if (levelIndex(lv) < levelIndex('B1')) {
+      bank.append(
+        ...shuffle(step.sample.split(' ')).map((word) => h('button', { class: 'tile', onclick: (e: Event) => {
+          (e.currentTarget as HTMLButtonElement).disabled = true;
+          area.value = `${area.value} ${word}`.trim();
+        } }, word)),
+        h('button', { class: 'ghost small', onclick: () => {
+          area.value = '';
+          bank.querySelectorAll<HTMLButtonElement>('.tile').forEach((t) => (t.disabled = false));
+        } }, '↺ Xóa làm lại'));
+    }
+    m.body.replaceChildren(lineEl(c, step.prompt), area, bank, list, peek, check, feedback);
   });
 }

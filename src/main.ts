@@ -446,7 +446,7 @@ async function wordOrb(id: string) {
     const before = openZones({ ...save, awakened: save.awakened.slice(0, -1) });
     world.awaken(id);
     toast(`🎨 ${word.en} đã trở lại!`);
-    for (const z of openZones(save)) if (!before.has(z)) toast(`🔓 Mở khu vực mới: ${ZONE_INFO[z].en} — ${ZONE_INFO[z].vi}`, 5000);
+    for (const z of openZones(save)) if (!before.has(z)) world.celebrate(z), sfx.quest(), toast(`🔓 Mở khu vực mới: ${ZONE_INFO[z].en} — ${ZONE_INFO[z].vi}`, 5000);
   } finally {
     busy--;
     commit();
