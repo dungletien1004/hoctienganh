@@ -18,7 +18,8 @@ Khác:
 - [ ] Rà nội dung đợt 2 (từ, câu, 24 trang, lời thoại)
 - [ ] Thử trên điện thoại thật, đo FPS
 - [ ] Trạng thái ôn theo mục × kỹ năng
-- [ ] NPC đi lại theo giờ
+- [x] NPC đi dạo quanh chỗ đứng
+- [ ] NPC đổi chỗ theo giờ
 - [ ] Nhà ở và trang trí
 - [ ] Thu audio cho cặp âm
 - [ ] Giáo viên duyệt nội dung

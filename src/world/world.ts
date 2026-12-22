@@ -12,7 +12,7 @@ export interface Near { kind: 'npc' | 'word' | 'garden' | 'boss' | 'page'; id: s
 export interface MoveInput { x: number; y: number; }
 
 interface WordObj { word: Word; node: THREE.Group; model: THREE.Group | null; icon: THREE.Sprite; label: THREE.Sprite | null; awake: boolean; x: number; z: number; }
-interface NpcObj { npc: Npc; ch: Character; mark: THREE.Sprite; markText: string; x: number; z: number; }
+interface NpcObj { npc: Npc; ch: Character; mark: THREE.Sprite; markText: string; x: number; z: number; home: [number, number]; block: { x: number; z: number; r: number }; }
 interface Wisp { node: THREE.Group; zone: ZoneId; x: number; z: number; phase: number; cooldown: number; }
 interface Collider { x: number; z: number; r: number; }
 
@@ -321,8 +321,9 @@ export class World {
       mark.visible = false;
       ch.root.add(name, mark);
       this.scene.add(ch.root);
-      this.colliders.push({ x, z, r: 0.7 });
-      this.npcs.push({ npc, ch, mark, markText: '', x, z });
+      const block = { x, z, r: 0.7 };
+      this.colliders.push(block);
+      this.npcs.push({ npc, ch, mark, markText: '', x, z, home: [x, z], block });
     }
   }
 
@@ -651,10 +652,25 @@ export class World {
 
     for (const n of this.npcs) {
       const d = Math.hypot(n.x - this.pos.x, n.z - this.pos.z);
-      const want = d < 10 ? Math.atan2(this.pos.x - n.x, this.pos.z - n.z) : Math.sin(this.clock * 0.3 + n.x) * 1.2;
+      // stroll a little around home while nobody is near, stand still to be talked to
+      let speed = 0, gx = 0, gz = 0;
+      if (d >= 10) {
+        const t = this.clock * 0.09 + n.home[0];
+        gx = n.home[0] + Math.sin(t) * 1.4 - n.x;
+        gz = n.home[1] + Math.sin(t * 1.7) * 1.1 - n.z;
+        const gap = Math.hypot(gx, gz);
+        if (gap > 0.25) {
+          speed = Math.min(1.1, gap);
+          n.x += (gx / gap) * speed * dt;
+          n.z += (gz / gap) * speed * dt;
+          n.ch.root.position.x = n.block.x = n.x;
+          n.ch.root.position.z = n.block.z = n.z;
+        }
+      }
+      const want = d < 10 ? Math.atan2(this.pos.x - n.x, this.pos.z - n.z) : speed ? Math.atan2(gx, gz) : n.ch.root.rotation.y;
       const diff = Math.atan2(Math.sin(want - n.ch.root.rotation.y), Math.cos(want - n.ch.root.rotation.y));
       n.ch.root.rotation.y += diff * Math.min(1, dt * 4);
-      n.ch.animate(dt, 0);
+      n.ch.animate(dt, speed);
     }
     for (const w of this.words) {
       // fog hides distant bubbles anyway: skip drawing them
