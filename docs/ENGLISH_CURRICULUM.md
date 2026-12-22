@@ -8,15 +8,15 @@
 | A1 | Village, Farm | Gọi món, nói về gia đình và thói quen | hiện tại đơn và tiếp diễn, there is/are, can, some/any | 142 | 52 | 5 | 3 / 2 |
 | A2 | Farm, Forest | Kể việc đã qua, hỏi đường, so sánh | quá khứ đơn và tiếp diễn, so sánh, going to/will, must/should | 114 | 45 | 5 | 2 / 2 |
 | B1 | Forest, Town | Sắp xếp sự việc, viết báo cáo ngắn, suy đoán | hiện tại hoàn thành, quá khứ hoàn thành, bị động, mệnh đề quan hệ | 84 | 69 | 4 | 2 / 4 |
-| B2 | Town | Lập luận, đề xuất, nói về điều đã không xảy ra | điều kiện loại 3 và hỗn hợp, wish, causative | 37 | 61 | 3 | 2 / 3 |
-| C1 | Lighthouse | Đọc ẩn ý, phản hồi khéo léo | đảo ngữ, câu chẻ, giả định cách, mệnh đề phân từ | 27 | 55 | 2 | 1 / 4 |
-| C2 | Lighthouse | Nắm sắc thái, văn phong, thành ngữ | đảo ngữ nhấn mạnh, fronting, ellipsis, register | 16 | 47 | 1 | 1 / 0 |
+| B2 | Town | Lập luận, đề xuất, nói về điều đã không xảy ra | điều kiện loại 3 và hỗn hợp, wish, causative | 37 | 73 | 3 | 2 / 3 |
+| C1 | Lighthouse | Đọc ẩn ý, phản hồi khéo léo | đảo ngữ, câu chẻ, giả định cách, mệnh đề phân từ | 27 | 75 | 4 | 1 / 4 |
+| C2 | Lighthouse | Nắm sắc thái, văn phong, thành ngữ | đảo ngữ nhấn mạnh, fronting, ellipsis, register | 16 | 69 | 3 | 1 / 1 |
 
-Tổng: 527 từ và cụm từ (86 từ gắn với vật thể trong thế giới 3D), 371 câu ngữ pháp, 24 trang đọc, 10 nhân vật (mỗi người 12 câu thoại nền), 30 nhiệm vụ.
+Tổng: 527 từ và cụm từ (86 từ gắn với vật thể trong thế giới 3D), 425 câu ngữ pháp, 28 trang đọc, 10 nhân vật (mỗi người 12 câu thoại nền), 31 nhiệm vụ, 10 truyện kể lại (mức 2 có 6).
 
 ## Phương pháp
 
-- **Đọc phân cấp:** 24 "trang sách thất lạc", mỗi trang một đoạn ngắn và một câu hỏi đọc hiểu, hé lộ dần chuyện Ione và Wren.
+- **Đọc phân cấp:** 28 "trang sách thất lạc", mỗi trang một đoạn ngắn và một câu hỏi đọc hiểu, hé lộ dần chuyện Ione và Wren.
 - **Tiếp xúc tự nhiên:** thoại nền theo ban ngày, ban đêm và trời mưa, độ khó theo khu của nhân vật.
 - **Học theo ngữ cảnh:** từ mới gắn với vật, người và nhiệm vụ. Khôi phục màu là phản hồi trực quan khi dùng đúng tiếng Anh.
 - **Đầu vào dễ hiểu:** tiếng Việt đi kèm lời thoại. Khi lên cấp nên giảm dần (ẩn bản dịch, bấm mới hiện).
@@ -30,8 +30,8 @@ Tổng: 527 từ và cụm từ (86 từ gắn với vật thể trong thế gi�
 
 - **Từ vựng rất mỏng so với CEFR.** 527 mục chỉ là phần nhỏ, và đợt bổ sung tập trung ở PreA1 đến B1 nên B2 đến C2 còn mỏng hơn hẳn. Các ước lượng thường gặp cho C2 lên tới nhiều nghìn họ từ.
 - **Cấp độ gán theo đánh giá của người soạn**, chưa đối chiếu với English Vocabulary Profile hay English Grammar Profile.
-- **Ngữ pháp:** mọi điểm từ B1 trở lên có ít nhất 3 câu, B1 đến C2 có 47 đến 69 câu mỗi cấp. Một số điểm ở PreA1 đến A2 vẫn chỉ có 1 đến 2 câu. Ba câu một điểm đủ để giới thiệu và ôn, chưa đủ để thành thạo.
-- **Nhiệm vụ ở cấp cao còn ít:** C1 có 5, C2 có 1.
+- **Ngữ pháp:** mọi điểm từ B1 trở lên có ít nhất 3 câu, B1 đến C2 có 69 đến 75 câu mỗi cấp. Một số điểm ở PreA1 đến A2 vẫn chỉ có 1 đến 2 câu. Ba câu một điểm đủ để giới thiệu và ôn, chưa đủ để thành thạo.
+- **Nhiệm vụ ở cấp cao còn ít:** C1 có 5, C2 có 2.
 - **Nghe và nói:** phụ thuộc engine (đọc thành tiếng, nhận giọng). Nội dung chưa có bài kiểm tra phát âm hay file ghi âm.
 - **Viết:** chỉ kiểm tra cụm bắt buộc và số từ, không chấm ngữ pháp hay ý nghĩa. Không nên hiện "đúng" như thể đã được chấm.
 - **Đọc:** mỗi trang chỉ 4 đến 5 câu kèm một câu hỏi, chưa có đọc dài.

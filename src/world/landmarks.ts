@@ -271,6 +271,99 @@ function wreck() {
   return g;
 }
 
+// ---------- dressing: the small things that keep open ground from looking empty ----------
+
+/** posts joined by a sagging string with pennants and lamps; runs along +x from the origin */
+function lanternLine(spans: number, step = 7) {
+  const g = group();
+  const colours = [RED, GOLD, BLUE, 0x58a84a, 0xff7aa2];
+  for (let i = 0; i <= spans; i++) g.add(mesh(cyl(0.1, 0.13, 3.6, 6), DARKWOOD, i * step, 1.8, 0), mesh(ball(0.18, 0), GOLD, i * step, 3.7, 0));
+  for (let i = 0; i < spans; i++) for (let k = 1; k < 8; k++) {
+    const t = k / 8, x = (i + t) * step, y = 3.45 - Math.sin(t * Math.PI) * 0.75;
+    if (k % 2) g.add(at(mesh(cone(0.24, 0.55, 3), colours[(i * 3 + k) % 5], x, y - 0.25, 0, false), Math.PI, 0, 0, 1, 1, 0.2));
+    else if (k === 4) g.add(glow(ball(0.24, 0), 0xffd27a, x, y - 0.2, 0));
+  }
+  return g;
+}
+
+const posts = (spans: number, step = 7): [number, number, number][] => Array.from({ length: spans + 1 }, (_, i) => [i * step, 0, 0.2]);
+
+function lanternPost() {
+  return group(mesh(cyl(0.09, 0.13, 2.4, 6), DARKWOOD, 0, 1.2, 0), mesh(box(0.7, 0.1, 0.1), DARKWOOD, 0.28, 2.4, 0),
+    glow(box(0.34, 0.42, 0.34), 0xffd27a, 0.55, 2.05, 0), mesh(cone(0.34, 0.24, 4), DARKWOOD, 0.55, 2.4, 0));
+}
+
+function umbrella(color: number) {
+  const g = group(mesh(cyl(0.07, 0.07, 2.8, 5), CREAM, 0, 1.4, 0), mesh(cone(1.9, 0.8, 8), color, 0, 2.9, 0), mesh(ball(0.14, 0), GOLD, 0, 3.4, 0),
+    mesh(box(1.3, 0.07, 2.3), CREAM, 1.3, 0.05, 0.3, false));
+  for (let i = 0; i < 3; i++) g.add(mesh(box(1.3, 0.09, 0.3), color, 1.3, 0.06, -0.4 + i * 0.7, false));
+  return g;
+}
+
+/** fishing nets hung with the morning's catch */
+function dryingRack() {
+  const g = group(mesh(box(3.6, 0.12, 0.12), DARKWOOD, 0, 2.1, 0), mesh(box(3.6, 0.1, 0.1), WOOD, 0, 1.3, 0));
+  for (const x of [-1.8, 1.8]) g.add(mesh(cyl(0.1, 0.12, 2.3, 6), DARKWOOD, x, 1.15, 0));
+  for (let i = 0; i < 6; i++) g.add(at(mesh(ball(0.2, 0), i % 2 ? 0x8fb8d0 : 0xb8d0dc, -1.4 + i * 0.56, 1.75, 0), 0, 0, 0, 0.6, 1.7, 0.4), mesh(cone(0.15, 0.22, 4), 0x6f93ab, -1.4 + i * 0.56, 2, 0));
+  return g;
+}
+
+function sandcastle() {
+  const sand = 0xd9b56f;
+  const g = group(mesh(box(1.8, 0.5, 1.8), sand, 0, 0.25, 0), mesh(box(0.8, 0.5, 0.8), sand, 0, 0.75, 0), mesh(cone(0.55, 0.5, 4), sand, 0, 1.25, 0), flag(RED, 0, 0.4, 0));
+  for (const x of [-0.9, 0.9]) for (const z of [-0.9, 0.9]) g.add(mesh(cyl(0.32, 0.38, 0.9, 8), sand, x, 0.45, z), mesh(cone(0.4, 0.4, 8), sand, x, 1.1, z));
+  return g;
+}
+
+function anchor() {
+  const iron = 0x4a5160;
+  return group(mesh(box(0.24, 2.2, 0.2), iron, 0, 1.2, 0), mesh(box(1.1, 0.18, 0.18), iron, 0, 1.9, 0), mesh(new THREE.TorusGeometry(0.28, 0.07, 5, 10), iron, 0, 2.55, 0),
+    at(mesh(new THREE.TorusGeometry(0.85, 0.13, 5, 10, Math.PI), iron, 0, 1, 0), Math.PI), mesh(cone(0.24, 0.45, 4), iron, -0.85, 1.15, 0), mesh(cone(0.24, 0.45, 4), iron, 0.85, 1.15, 0));
+}
+
+function barrels() {
+  const g = group();
+  for (const [x, y, z] of [[0, 0, 0], [1.3, 0, 0.2], [0.65, 1.2, 0.1], [0.3, 0, 1.3]])
+    g.add(mesh(cyl(0.55, 0.55, 1.2, 9), 0x8d6240, x, y + 0.6, z), mesh(cyl(0.59, 0.59, 0.14, 9), 0x4a5160, x, y + 0.9, z), mesh(cyl(0.59, 0.59, 0.14, 9), 0x4a5160, x, y + 0.3, z));
+  return g;
+}
+
+/** starfish, shells and pebbles strewn flat on the ground: nothing to bump into */
+function strewn(radius: number, n: number, colours: number[]) {
+  const g = group();
+  for (let i = 0; i < n; i++) {
+    const a = i * 2.39996, r = radius * Math.sqrt((i + 0.5) / n), x = Math.cos(a) * r, z = Math.sin(a) * r, c = colours[i % colours.length];
+    if (i % 4) g.add(at(mesh(ball(0.14 + (i % 3) * 0.05, 0), c, x, 0.06, z, false), i, i * 2, 0, 1, 0.5, 1));
+    else for (let k = 0; k < 5; k++) g.add(at(mesh(cone(0.1, 0.45, 4), c, x + Math.sin(k * 1.2566) * 0.2, 0.06, z + Math.cos(k * 1.2566) * 0.2, false), Math.PI / 2, k * 1.2566, 0, 1, 1, 0.4));
+  }
+  return g;
+}
+
+/** planks laid across the sand */
+function boardwalk(length: number) {
+  const g = group();
+  for (let i = 0; i * 0.95 < length; i++) g.add(at(mesh(box(3.2 + (i % 3) * 0.2, 0.08, 0.92), i % 3 ? WOOD : 0xb07d48, 0, 0.04, i * 0.95, false), 0, (i % 5 - 2) * 0.008));
+  return g;
+}
+
+function pumpkins() {
+  const g = group(mesh(box(4.6, 0.06, 3.4), 0x8a6a3c, 0, 0.02, 0, false));
+  for (let i = 0; i < 11; i++) {
+    const x = -1.9 + (i % 4) * 1.25 + (i % 3) * 0.15, z = -1.1 + Math.floor(i / 4) * 1.1, r = 0.3 + (i % 3) * 0.09;
+    g.add(at(mesh(ball(r, 1), i % 5 ? 0xf2922b : 0xf2c14e, x, r * 0.75, z), 0, i, 0, 1, 0.75, 1), mesh(box(0.08, 0.2, 0.08), 0x4f7a3a, x, r * 1.55, z),
+      mesh(cone(0.22, 0.08, 5), 0x5f9e47, x + 0.42, 0.08, z + 0.2, false));
+  }
+  return g;
+}
+
+/** a tub with a clipped tree and blooms, for paved squares */
+function planter(bloom: number) {
+  const g = group(mesh(box(1.5, 0.7, 1.5), 0x9a9284, 0, 0.35, 0), mesh(box(1.65, 0.14, 1.65), STONE, 0, 0.75, 0), mesh(cyl(0.11, 0.15, 1.2, 5), DARKWOOD, 0, 1.35, 0),
+    mesh(ball(0.75, 1), 0x4f9457, 0, 2.3, 0));
+  for (let i = 0; i < 6; i++) g.add(mesh(ball(0.16, 0), bloom, Math.cos(i * 1.05) * 0.55, 0.9, Math.sin(i * 1.05) * 0.55, false));
+  return g;
+}
+
 // ---------- old town ----------
 
 function townGate() {
@@ -370,10 +463,29 @@ export function landmarks(): Placed[] {
     placed(townhouse(0xf6e3b4, 0x3f6fa8, 7.4), -3.5, -41, -0.6, [[0, 0, 2.1]]),
     placed(townhouse(0x9fc7d9, 0x8a3f55, 5.4), -0.8, -37.5, -0.7, [[0, 0, 2.1]]),
     placed(stall(0x8a5a9e), -28, -17, 0.4, [[0, 0, 2]]), placed(stall(0x3fae9a), -34, -20, 0.7, [[0, 0, 2]]), placed(stall(0xf2a93b), -39, -24, 0.9, [[0, 0, 2]]),
+    // dressing. harbor: a boardwalk to the pier, festive lines beside the lane, beach things at the sides
+    placed(boardwalk(11), 0, 61.5),
+    placed(lanternLine(3), -6.5, 46, -Math.PI / 2, posts(3)), placed(lanternLine(3), 6.5, 46, -Math.PI / 2, posts(3)),
+    placed(umbrella(RED), -16, 47, 0.5, [[0, 0, 0.5]]), placed(umbrella(BLUE), -19, 70, -0.4, [[0, 0, 0.5]]), placed(umbrella(0xf2a93b), 16, 48, 2.6, [[0, 0, 0.5]]),
+    placed(dryingRack(), -9.5, 54, 0.9, [[-1, 0, 0.7], [1, 0, 0.7]]), placed(dryingRack(), 11, 72, -0.7, [[-1, 0, 0.7], [1, 0, 0.7]]),
+    placed(sandcastle(), -8, 74, 0.4, [[0, 0, 1.3]]),
+    placed(anchor(), 8, 48.5, -0.5, [[0, 0, 0.7]]),
+    placed(barrels(), 17, 56, 0.6, [[0.6, 0.4, 1.4]]),
+    placed(lift(rowboat(RED), 0.15), -18, 57, 2.2, [[0, 0, 1.4]]),
+    placed(strewn(6, 26, [0xff8a5c, 0xfff6e5, 0xff7aa2, 0xd8bd80]), -10, 61), placed(strewn(6, 26, [0xfff6e5, 0xff8a5c, 0xb0aca0]), 9, 66), placed(strewn(5, 18, [0xff7aa2, 0xfff6e5]), -6, 40),
+    // farm
+    placed(pumpkins(), -37, 13, 0.3), placed(pumpkins(), -50, 24, -0.2), placed(lanternPost(), -39, 18, 0, [[0, 0, 0.2]]), placed(lanternPost(), -49, 17, 3.14, [[0, 0, 0.2]]),
+    // forest
+    placed(lanternPost(), 30, 17, 0.4, [[0, 0, 0.2]]), placed(lanternPost(), 37, 9, 2.6, [[0, 0, 0.2]]), placed(lanternPost(), 50, 9, -2.2, [[0, 0, 0.2]]),
+    // old town
+    placed(planter(0xff7aa2), -30, -29, 0, [[0, 0, 1]]), placed(planter(0xffd24a), -14, -29, 0, [[0, 0, 1]]), placed(planter(0xb38cff), -29.5, -41.5, 0, [[0, 0, 1]]), placed(planter(0xff9b45), -13.5, -40, 0, [[0, 0, 1]]),
+    placed(lanternLine(2, 8), -30, -25.5, 0, posts(2, 8)),
+    // lighthouse
+    placed(lanternPost(), 27, -51, 0.3, [[0, 0, 0.2]]), placed(lanternPost(), 41, -48, 2.8, [[0, 0, 0.2]]),
     // lighthouse
     placed(rocks(4.3, 11, 1.25), 40, -62),
     placed(house(CREAM, RED, 4.8, 4), 30, -64.5, 0.5, [[0, 0, 2.8]]),
-    placed(rockArch(), 34.6, -36, 0.2, [[-5.4, 0, 1.7], [5.4, 0, 1.7]]),
+    placed(rockArch(), 19, -66, 0.35, [[-5.4, 0, 1.7], [5.4, 0, 1.7]]),
     placed(wreck(), 58, -56, 0.9, [[0, -2, 1.8], [0, 2, 1.8]]),
     placed(seaStack(13), 60, -74), placed(seaStack(8), 67, -66, 1), placed(seaStack(10), 47, -84, 2),
   ];

@@ -238,5 +238,67 @@ export function buildHalos(points: THREE.Vector3[]) {
   });
   const halos = new THREE.Points(new THREE.BufferGeometry().setFromPoints(points), material);
   halos.name = 'halos';
+  halos.add(lightPools(points, material));
   return halos;
+}
+
+/** Warm light on the ground under lamps and windows: one instanced draw, fading with the halos. */
+function lightPools(points: THREE.Vector3[], halo: THREE.PointsMaterial) {
+  const spots: THREE.Vector3[] = [];
+  for (const p of points) if (p.y < 6 && spots.every((s) => Math.hypot(s.x - p.x, s.z - p.z) > 3)) spots.push(p);
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const x = c.getContext('2d')!;
+  const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,150,45,1)');
+  g.addColorStop(0.55, 'rgba(255,115,20,0.35)');
+  g.addColorStop(1, 'rgba(255,100,0,0)');
+  x.fillStyle = g;
+  x.fillRect(0, 0, 64, 64);
+  const material = new THREE.MeshBasicMaterial({
+    map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2,
+  });
+  const pools = new THREE.InstancedMesh(new THREE.PlaneGeometry(7.5, 7.5).rotateX(-Math.PI / 2), material, spots.length);
+  const m = new THREE.Matrix4();
+  spots.forEach((s, i) => pools.setMatrixAt(i, m.makeTranslation(s.x, 0.11, s.z)));
+  pools.computeBoundingSphere();
+  pools.name = 'pools';
+  // drawn after the halos' own update each frame, so this always sees tonight's strength
+  pools.onBeforeRender = () => { material.opacity = halo.opacity * 0.42; };
+  return pools;
+}
+
+// ---------- rain ----------
+
+/** Slanting streaks that fall by themselves; move the object to follow the player. One draw call. */
+export function buildRain(n = 700) {
+  const pos = new Float32Array(n * 6), end = new Float32Array(n * 2);
+  for (let i = 0; i < n; i++) {
+    const x = (Math.random() - 0.5) * 60, y = Math.random() * 30, z = (Math.random() - 0.5) * 60;
+    pos.set([x, y, z, x, y, z], i * 6);
+    end[i * 2 + 1] = 1;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('end', new THREE.BufferAttribute(end, 1));
+  const time = { value: 0 };
+  const material = new THREE.ShaderMaterial({
+    uniforms: { time },
+    transparent: true,
+    depthWrite: false,
+    vertexShader: `attribute float end; uniform float time;
+      void main() {
+        vec3 p = position;
+        p.y = mod(p.y - time * 26.0, 30.0) + end * 1.1;
+        p.x += end * 0.18;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+      }`,
+    fragmentShader: 'void main() { gl_FragColor = vec4(0.86, 0.93, 1.0, 0.55); }',
+  });
+  const rain = new THREE.LineSegments(g, material);
+  rain.frustumCulled = false;
+  rain.name = 'rain';
+  rain.visible = false;
+  rain.onBeforeRender = () => { time.value = (performance.now() / 1000) % 600; };
+  return rain;
 }

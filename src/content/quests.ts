@@ -759,6 +759,36 @@ const SIDE: Quest[] = [
     reward: { coins: 180, xp: 260, item: 'w_honey' },
     outro: [l('Two chairs. I have waited a long time to set out two.', 'Hai cái ghế. Lâu lắm rồi bà mới lại kê đủ hai.')],
   },
+  {
+    id: 'q_side_quill_last_entry', npc: 'n_quill', level: 'C2', main: false,
+    title: l('The Last Entry', 'Mục từ cuối cùng'),
+    hookVi: 'Sương đã tan. Thầy Quill muốn ghi lại nó, để lần sau có người biết phải làm gì.',
+    requires: ['q_last_letter'],
+    steps: [
+      { type: 'find', instruction: l('Would you be so good as to take this diary up to the lamp, where it all began?', 'Phiền bạn mang cuốn nhật ký này lên chỗ ngọn đèn, nơi mọi chuyện bắt đầu, được không?'), spot: 'lighthouse', carry: 'w_diary', done: l('The last pages are no longer blank.', 'Những trang cuối không còn trắng nữa.') },
+      {
+        type: 'mystery', title: l('Three drafts', 'Ba bản nháp'),
+        clues: [
+          l('"The fog was vanquished by a heroic stranger, single-handed."', '"Sương đã bị một người lạ anh hùng một mình đánh bại."'),
+          l('"The fog lifted of its own accord, as fogs are wont to do."', '"Sương tự tan, như sương vẫn thường thế."'),
+          l('"It lifted once two people said, and heard, what had long been withheld."', '"Nó tan khi hai người nói ra, và nghe được, điều giữ kín bấy lâu."'),
+        ],
+        question: l('Which draft is faithful to what actually happened?', 'Bản nháp nào đúng với chuyện đã xảy ra?'),
+        options: [l('The first, which gives all the credit to one person', 'Bản đầu, dồn hết công cho một người'), l('The second, which treats it as ordinary weather', 'Bản hai, coi đó là thời tiết bình thường'), l('The third, which credits both speaking and listening', 'Bản ba, ghi công cả việc nói lẫn việc nghe')],
+        answer: 2,
+        explainVi: '"Said, and heard": phải có người nói và người nghe.',
+      },
+      { type: 'practice', drills: ['g_c2_48', 'g_c2_52', 'g_c2_62'], words: ['w_equanimity', 'w_palimpsest'], intro: l('Not so fast. An entry of this consequence must be weighed word by word.', 'Khoan đã. Một mục từ hệ trọng thế này phải cân từng chữ.') },
+      {
+        type: 'write', prompt: l('Finish the entry. Use "not until", "be that as it may" and "whoever".', 'Viết nốt mục từ. Dùng "not until", "be that as it may" và "whoever".'),
+        mustInclude: ['not until', 'be that as it may', 'whoever'], minWords: 30,
+        frame: ['The fog did not lift', ['not until', '*no sooner', '*not since'], 'both sisters had spoken. Be that as it may, it', ['may yet return,', '*may yet to return,', '*may yet returned,'], 'and whoever', ['reads', '*read', '*reading'], 'this should not wait ten years', ['to answer.', '*for answer.', '*answering.']],
+        sample: 'The fog did not lift, not until both sisters had spoken. Be that as it may, it may yet return, and whoever reads this should not wait ten years to answer.',
+      },
+    ],
+    reward: { coins: 250, xp: 350, item: 'w_palimpsest' },
+    outro: [l('I shall leave the next page empty. Not silent: merely waiting.', 'Tôi sẽ để trống trang sau. Không phải câm lặng: chỉ là chờ.')],
+  },
 ];
 
 export const QUESTS: Quest[] = [...MAIN, ...SIDE];

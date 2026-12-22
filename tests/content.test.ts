@@ -186,14 +186,14 @@ describe('chatter', () => {
 });
 
 describe('pages', () => {
-  const count: Record<Level, number> = { PreA1: 4, A1: 5, A2: 5, B1: 4, B2: 3, C1: 2, C2: 1 };
+  const count: Record<Level, number> = { PreA1: 4, A1: 5, A2: 5, B1: 4, B2: 3, C1: 4, C2: 3 };
   const zonesFor: Record<Level, ZoneId[]> = {
     PreA1: ['harbor'], A1: ['village', 'farm'], A2: ['farm', 'forest'], B1: ['forest', 'town'],
     B2: ['town'], C1: ['lighthouse'], C2: ['lighthouse'],
   };
 
   it('have unique ids and the planned number per level', () => {
-    expect(PAGES.length).toBe(24);
+    expect(PAGES.length).toBe(28);
     expect(duplicates(PAGES.map((p) => p.id))).toEqual([]);
     for (const level of LEVELS) expect(PAGES.filter((p) => p.level === level).length, level).toBe(count[level]);
   });

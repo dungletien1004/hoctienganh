@@ -158,6 +158,30 @@ const DRAFTS: Draft[] = [
     q: ['What has the writer come to realise?', 'Người viết đã nhận ra điều gì?'], options: [['Her silence has protected her sister all along.', 'Bấy lâu nay sự im lặng của mình đã che chở em.'], ['Her silence has itself caused harm.', 'Chính sự im lặng của mình gây tổn thương.'], ['The ink on the pages was never really gone.', 'Mực trên những trang giấy chưa từng thật sự mất.']], answer: 1,
     why: '"Specious" = nghe có lý mà sai: im lặng vẫn làm đau.',
   },
+  {
+    level: 'C1', zone: 'lighthouse', title: ['A Draft Reply', 'Bản nháp trả lời'],
+    lines: [['I shall not ask you to forget what I said, for I have not managed it myself.', 'Chị sẽ không bảo em quên lời chị nói, vì chính chị cũng không quên nổi.'], ['Nor will I plead that I was tired, although I was.', 'Chị cũng không viện cớ mình mệt, dù đúng là mệt.'], ['An excuse would only ask you to do the forgiving for both of us.', 'Một lời bào chữa chỉ là bắt em tha thứ thay cho cả hai.']],
+    q: ['Why does the writer refuse to make excuses?', 'Vì sao người viết không bào chữa?'], options: [['She cannot remember being tired that night.', 'Chị không nhớ là đêm ấy mình mệt.'], ['It would leave her sister to do all the work.', 'Như thế là để em gánh hết phần khó.'], ['Her sister has already forgiven her.', 'Em đã tha thứ cho chị rồi.']], answer: 1,
+    why: '"An excuse would only ask you to do the forgiving": bào chữa là đẩy gánh sang em.',
+  },
+  {
+    level: 'C1', zone: 'lighthouse', title: ['The Buoy', 'Chiếc phao tiêu'],
+    lines: [['The ferryman maintains that what she heard was only the buoy.', 'Người lái phà khăng khăng rằng thứ em nghe chỉ là phao tiêu.'], ['He has repeated this so often that he nearly believes it.', 'Ông nhắc đi nhắc lại đến mức suýt tự tin là thật.'], ['Yet every spring he takes the long way round, out of earshot.', 'Vậy mà xuân nào ông cũng đi đường vòng, ngoài tầm nghe.']],
+    q: ['What does the last sentence suggest?', 'Câu cuối ngụ ý điều gì?'], options: [['He still doubts his own account.', 'Ông vẫn ngờ lời kể của chính mình.'], ['The buoy has been moved since then.', 'Phao tiêu đã được dời đi từ đó.'], ['The long way saves him fuel.', 'Đi đường vòng giúp ông đỡ tốn dầu.']], answer: 0,
+    why: 'Ông tránh nghe lại tiếng ấy, tức là chưa tin hẳn đó chỉ là phao tiêu.',
+  },
+  {
+    level: 'C2', zone: 'lighthouse', title: ['On Apology', 'Bàn về lời xin lỗi'],
+    lines: [['An apology that is rehearsed for ten years risks becoming a performance.', 'Lời xin lỗi tập suốt mười năm dễ thành một màn diễn.'], ['Far better a clumsy one, delivered before it has been polished into insincerity.', 'Thà một câu vụng về, nói ra trước khi bị gọt giũa đến mất chân thành.'], ['The sea, after all, is not moved by elegance.', 'Xét cho cùng, biển đâu động lòng vì văn hay.']],
+    q: ['What does the writer recommend?', 'Người viết khuyên điều gì?'], options: [['Waiting until the wording is flawless', 'Đợi đến khi câu chữ hoàn hảo'], ['Saying it now, however awkwardly', 'Nói ngay, dù vụng về'], ['Writing to the sea instead', 'Viết gửi cho biển']], answer: 1,
+    why: '"Far better a clumsy one": thà vụng mà thật.',
+  },
+  {
+    level: 'C2', zone: 'lighthouse', title: ['The Margin of the Dictionary', 'Lề cuốn từ điển'],
+    lines: [['We are wont to say that words fail us, as though the fault were theirs.', 'Ta quen nói rằng lời lẽ phụ ta, như thể lỗi ở chúng.'], ['More often than not, it is we who fail to summon them.', 'Thường thì chính ta không chịu gọi chúng ra.'], ['The word was there all along; what was lacking was the nerve.', 'Từ ngữ vẫn ở đó; cái thiếu là gan.']],
+    q: ['What is the writer\'s point?', 'Ý của người viết là gì?'], options: [['Some feelings have no words at all.', 'Có những cảm xúc không lời nào tả được.'], ['Dictionaries are often incomplete.', 'Từ điển thường thiếu sót.'], ['Silence is usually a lack of courage.', 'Im lặng thường là vì thiếu can đảm.']], answer: 2,
+    why: '"What was lacking was the nerve": thiếu can đảm chứ không thiếu từ.',
+  },
 ];
 
 export const PAGES: Page[] = DRAFTS.map((d, i) => ({

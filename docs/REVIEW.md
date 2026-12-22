@@ -404,3 +404,61 @@ Chưa kiểm: sương quay lại mỗi ngày, huy hiệu vàng, săn tiếng v�
 ### Nên làm trước
 
 L5-1, L5-2, câu sai lặp y nguyên, rồi L5-3 và L5-4.
+
+## Lần 6 (kiểm ở `d18d33c`, 2026-12-23)
+
+Bản chụp `git archive d18d33c`, server riêng (dev và `vite preview`), tắt toàn bộ âm thanh; micro là micro giả. Cây làm việc đang có sửa dở ở `src/world/landmarks.ts`, `scenery.ts`, không nằm trong bản kiểm. Không có lỗi JavaScript. **Số dòng theo `d18d33c`.**
+
+### Lỗi tìm được
+
+**L6-1. "Nhập file lưu" không làm gì cả (nghiêm trọng) [chạy].**
+- `src/ui/panels.ts:316-317` ghi file nhập vào `localStorage` rồi `location.reload()`; lúc tải lại, `pagehide` (`src/main.ts:840`) ghi bản đang chơi đè lên.
+- Thử với file hợp lệ (tên, 777 xu, B1) và file cũ chỉ có `v`, `name`, `coins`: sau tải lại vẫn là bản cũ, không báo gì. Người chuyển máy hoặc khôi phục sao lưu sẽ tưởng mất tiến trình.
+- Sửa: đặt cờ để `pagehide` không ghi sau khi nhập (hoặc sau khi xoá), rồi thử lại bằng e2e: nhập, tải lại, đọc tên. "Chơi lại từ đầu" đã tránh bẫy này bằng `Object.assign`.
+
+**L6-2. Chơi ngoại tuyến hỏng sau lần vào đầu tiên (cao) [chạy trên bản build].**
+- `public/sw.js` chỉ cache những gì đi qua service worker; HTML, JS, CSS của lần đầu tải trước khi worker hoạt động. Sau một lần vào, cache chỉ có `/icon.svg`; tắt mạng rồi tải lại: `ERR_FAILED`.
+- Sau hai lần vào thì chạy được. Chú thích trong file ghi "Offline play after the first visit" là chưa đúng.
+- Sửa: cache sẵn trang và các asset trong `install` (danh sách sinh lúc build), hoặc trang gửi danh sách tài nguyên đã tải cho worker.
+
+**L6-3. Săn tiếng vọng bằng câu ví dụ: nhiều câu không đoán được, đoán sai bị tính là nghe kém (cao với B1+) [chạy].**
+- `src/main.ts:117-121`: câu ví dụ che từ. Trong một khu có nhiều đáp án hợp lý: "Open the ___", "This ___ is for you" (cake/letter), "The ___ is too hot" (soup/tea), "The ___ is big", "I like ___".
+- Chọn cốc cho "Open the hmm." được ghi `listening`, đáp "door", trả lời "cup" vào sổ lỗi (`main.ts:146`).
+- Sửa: chỉ dùng câu có đúng một đáp án (viết riêng một trường gợi ý), và lần đoán từ câu không ghi là bằng chứng nghe.
+
+**L6-4. Kể lại: micro có thể vẫn bật sau khi tưởng đã xong (vừa) [chạy, micro giả].**
+- Bấm ghi rồi bấm "Kể xong" trước khi cho phép: sang lần 2 thì micro bật, không có nút dừng nào gắn với bản ghi đó; tắt khi bấm "Kể xong" hoặc đóng bảng.
+- Bấm nút micro hai lần trong lúc chờ quyền: một luồng **không bao giờ tắt**, kể cả đã đóng bảng.
+- Sửa: khoá nút khi đang chờ quyền; sau `getUserMedia`, nếu `closed || !mic.isConnected || recorder` thì dừng luồng ngay (`src/ui/retell.ts:36-45`).
+
+**L6-5. Chỗ nhỏ (thấp).**
+- Sương quay lại chỉ hiện con Sương ở làng; bảng nhiệm vụ, lời chào không nhắc, người chơi đứng chỗ khác khó biết **[chạy + mã]**.
+- Kể lại: bấm "Kể xong" ba lần không nói gì vẫn được 24 xu (vẫn nằm trong giới hạn ca trả đủ) **[chạy]**.
+- Tải lại giữa ca "Đặt vào đâu?", "Săn", "Chỉ đường", "Kể lại" là mất ca, không hỏi **[chạy]**. Không hỏng file lưu; có thể chấp nhận.
+
+### Đã chạy đúng
+
+- Xuất file lưu: đủ trường. File JSON hỏng không làm mất bản đang chơi.
+- Huy hiệu vàng: đặt mọi từ của làng ở mức nhớ vững thì có thông báo "Làng rực rỡ" và hiện trong Thành tựu.
+- Sương hằng ngày: xuất hiện ở khu đã giải phóng sau khi hết truyện; thoát giữa trận thì vẫn còn, không kẹt.
+- Săn tiếng vọng: đọc "hmm" đúng chỗ, sai thì đọc từ trơn.
+- Kể lại khi từ chối quyền: báo rõ và vẫn làm tiếp được.
+- Tải lại giữa nhiệm vụ truyện: còn nhiệm vụ, có nút "Tiếp tục".
+
+Chưa kiểm: thắng Sương quay lại rồi sang ngày hôm sau, ghi âm bằng micro thật và nghe lại, ngoại tuyến trên điện thoại thật hoặc khi cài như ứng dụng. File cũ thiếu trường chỉ kiểm được bằng đọc `migrate` (`src/core/save.ts:86`, có điền mặc định), vì đường nhập đang hỏng.
+
+### Điểm
+
+| Tiêu chí | Lần 5 | Lần 6 | Lý do ngắn |
+|---|---|---|---|
+| Vui | 6,5 | 6,5 | Săn câu ví dụ thành đoán mò |
+| Dễ tiếp cận | 6,5 | 6,5 | Chưa kiểm lại bàn phím |
+| Học được | 6,5 | 6,5 | Thêm kể lại; săn câu ghi bằng chứng sai |
+| Nhớ lâu | 6 | 6,5 | Huy hiệu vàng và Sương ngày hoạt động |
+| Muốn quay lại | 6,5 | 6,5 | Sương ngày ít được báo |
+| Đồ hoạ | 7 | 7 | Không đánh giá |
+| Điện thoại | 6,5 | 6,5 | Không kiểm lại |
+
+### Nên làm trước
+
+L6-1, L6-2, L6-4, L6-3.
