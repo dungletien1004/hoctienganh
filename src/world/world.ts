@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as kit from './kit';
-import { setModelGrey, wordModel } from './models';
+import { bakeGeometry, bakedMesh, setModelGrey, wordModel } from './models';
+import { landmarks } from './landmarks';
+import { buildGround, buildHalos, buildSea, buildSky, roadDistance } from './scenery';
 import { createLife } from './life';
 import { makeCharacter, makePet, makeWisp, type Character } from './characters';
 import { ISLAND_RADIUS, SPOT_POS, ZONE_INFO, zoneAt } from './layout';
@@ -18,6 +20,7 @@ interface Collider { x: number; z: number; r: number; }
 
 const DAY_SECONDS = 480;
 const SPEED = 9;
+
 
 export class World {
   readonly renderer: THREE.WebGLRenderer;
@@ -39,14 +42,21 @@ export class World {
   private groundBase!: Float32Array;
   private groundZone!: (ZoneId | null)[];
   private foliage: { mesh: THREE.InstancedMesh; base: THREE.Color[]; zones: (ZoneId | null)[] }[] = [];
-  private water!: THREE.Mesh;
+  private sea!: ReturnType<typeof buildSea>;
+  private sky = buildSky();
+  private halos!: THREE.Points;
+  /** baked landmarks, one mesh per area so they can be culled and drained of colour */
+  private statics: { geometry: THREE.BufferGeometry; base: Float32Array; zone: ZoneId | null }[] = [];
+  private glowSpots: THREE.Vector3[] = [];
+  private labelsOn = true;
+  private tmp = new THREE.Color();
   private gardenGroup = new THREE.Group();
   private bosses = new Map<ZoneId, THREE.Group>();
   private life: ReturnType<typeof createLife>;
   private pages = new Map<string, THREE.Group>();
   /** 0 = day, 1 = deep night */
   night = 0;
-  private animated: { flames: THREE.Object3D[]; beams: THREE.Object3D[] } = { flames: [], beams: [] };
+  private animated: { flames: THREE.Object3D[]; beams: THREE.Object3D[]; spins: THREE.Object3D[] } = { flames: [], beams: [], spins: [] };
   private marker: THREE.Group;
   private markerTarget: [number, number] | null = null;
   private rain: THREE.Points;
@@ -71,7 +81,7 @@ export class World {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, high ? 1.75 : 1));
     this.renderer.shadowMap.enabled = high;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
-    this.scene.fog = new THREE.Fog(0xbfe3f2, 60, 190);
+    this.scene.fog = new THREE.Fog(0xbfe3f2, 75, 240);
     this.scene.background = new THREE.Color(0xbfe3f2);
 
     this.sun.castShadow = high;
@@ -79,7 +89,7 @@ export class World {
     const s = this.sun.shadow.camera;
     s.left = s.bottom = -35; s.right = s.top = 35; s.far = 140;
     this.sun.shadow.bias = -0.002;
-    this.scene.add(this.sun, this.sun.target, this.hemi, this.pet.root, this.gardenGroup);
+    this.scene.add(this.sun, this.sun.target, this.hemi, this.pet.root, this.gardenGroup, this.sky.mesh);
 
     this.buildTerrain();
     this.buildLandmarks();
@@ -96,49 +106,12 @@ export class World {
   // ---------- construction ----------
 
   private buildTerrain() {
-    const size = 200, seg = 110;
-    const g = new THREE.PlaneGeometry(size, size, seg, seg).rotateX(-Math.PI / 2).toNonIndexed();
-    const p = g.attributes.position;
-    const colors = new Float32Array(p.count * 3);
-    this.groundZone = new Array(p.count);
-    const rnd = mulberry32(7);
-    const c = new THREE.Color();
-    const paths: [ZoneId, ZoneId][] = [['harbor', 'village'], ['village', 'farm'], ['village', 'forest'], ['village', 'town'], ['town', 'lighthouse'], ['forest', 'lighthouse']];
-    const onPath = (x: number, z: number) => paths.some(([a, b]) => {
-      const A = ZONE_INFO[a], B = ZONE_INFO[b];
-      const dx = B.x - A.x, dz = B.z - A.z;
-      const t = clamp(((x - A.x) * dx + (z - A.z) * dz) / (dx * dx + dz * dz), 0, 1);
-      return Math.hypot(x - A.x - dx * t, z - A.z - dz * t) < 2.2;
-    });
-    for (let tri = 0; tri < p.count; tri += 3) {
-      const cx = (p.getX(tri) + p.getX(tri + 1) + p.getX(tri + 2)) / 3;
-      const cz = (p.getZ(tri) + p.getZ(tri + 1) + p.getZ(tri + 2)) / 3;
-      const d = Math.hypot(cx, cz);
-      const zone = zoneAt(cx, cz);
-      if (d > ISLAND_RADIUS - 6) c.set(0xe8d5a0);
-      else if (onPath(cx, cz)) c.set(0xd2b27c);
-      else if (zone) c.set(ZONE_INFO[zone].ground);
-      else c.set(0x79b35a);
-      c.offsetHSL(0, 0, (rnd() - 0.5) * 0.06);
-      for (let k = 0; k < 3; k++) {
-        const i = tri + k;
-        const r = Math.hypot(p.getX(i), p.getZ(i));
-        p.setY(i, r > ISLAND_RADIUS ? -Math.min(5, (r - ISLAND_RADIUS) * 0.9) : 0);
-        colors.set([c.r, c.g, c.b], i * 3);
-        this.groundZone[i] = zone;
-      }
-    }
-    g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    g.computeVertexNormals();
-    this.groundBase = colors.slice();
-    this.ground = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
-    this.ground.receiveShadow = true;
-    this.water = new THREE.Mesh(
-      new THREE.PlaneGeometry(600, 600, 40, 40).rotateX(-Math.PI / 2),
-      new THREE.MeshLambertMaterial({ color: 0x3aa6c9, transparent: true, opacity: 0.9, flatShading: true }),
-    );
-    this.water.position.y = -1.3;
-    this.scene.add(this.ground, this.water);
+    const ground = buildGround(this.high);
+    this.ground = ground.mesh;
+    this.groundZone = ground.zones;
+    this.groundBase = ground.base;
+    this.sea = buildSea(this.high);
+    this.scene.add(this.ground, this.sea.group);
   }
 
   private place(obj: THREE.Object3D, x: number, z: number, radius = 0, rot = 0) {
@@ -149,13 +122,18 @@ export class World {
     obj.traverse((o) => {
       if (o.name === 'flame') this.animated.flames.push(o);
       if (o.name === 'beam') this.animated.beams.push(o);
+      if (o.name === 'spin') this.animated.spins.push(o);
     });
   }
 
   private buildLandmarks() {
     const at = (s: SpotId, dx = 0, dz = 0) => [SPOT_POS[s][0] + dx, SPOT_POS[s][1] + dz] as const;
     // harbor
-    for (let i = 0; i < 9; i++) this.place(kit.group(kit.mesh(kit.box(4, 0.25, 1.4), 0x9c6b43, 0, 0.05, 0)), 0, 73 + i * 1.5);
+    for (const l of landmarks()) {
+      this.place(l.obj, l.x, l.z, 0, l.rot);
+      const sin = Math.sin(l.rot ?? 0), cos = Math.cos(l.rot ?? 0);
+      for (const [dx, dz, r] of l.solid ?? []) this.colliders.push({ x: l.x + dx * cos + dz * sin, z: l.z - dx * sin + dz * cos, r });
+    }
     this.place(kit.boat(), ...at('boat'), 2, -0.3);
     for (const [dx, dz] of [[0, 0], [1.4, 0.3], [0.4, 1.4]]) this.place(kit.crate(), ...at('harbor_crates', dx - 1.5, dz), 0.9, dx);
     this.place(kit.stall(0x3f88c5), ...at('fish_stall', 0, -2.5), 2, -0.4);
@@ -187,7 +165,9 @@ export class World {
     this.place(kit.clockTower(), ...at('clock_tower', 0, -3), 2.6);
     this.place(kit.columnsHall(0xe9e2d0, 0x40618c), ...at('town_hall', 0, -4), 4.8, 0.2);
     // lighthouse
-    this.place(kit.lighthouseModel(), ...at('lighthouse', 1, -3), 2.8);
+    const tower = kit.lighthouseModel();
+    tower.scale.setScalar(1.3);
+    this.place(tower, ...at('lighthouse', 1, -3), 3.4);
     for (let i = 0; i < 7; i++) this.place(kit.group(kit.mesh(kit.ball(1.4, 0), 0x8f96a3, 0, 0.5, 0)), ...at('cliff', 3 + Math.sin(i * 2) * 3, -3 + i), 1.4);
     this.place(kit.stoneCircle(), ...at('stone_circle'));
     for (const [x, z] of [[-3, 66], [4, 45], [-6, 24], [8, 12], [-20, -24], [-26, -40], [-12, -28], [28, -36]]) this.place(kit.lamp(), x, z, 0.3);
@@ -200,75 +180,138 @@ export class World {
     }
   }
 
-  /** Landmarks never move: bake them into one mesh per material to save draw calls on phones. */
+  /**
+   * Landmarks never move: bake them into one vertex-coloured mesh per area (plus one for all the
+   * window panes and one for all the lamps) to save draw calls on phones.
+   */
   private mergeStatic() {
-    const buckets = new Map<THREE.Material, { geos: THREE.BufferGeometry[]; shadow: boolean }>();
-    const merged: THREE.Mesh[] = [];
+    const areas = new Map<ZoneId | null, THREE.Mesh[]>();
+    const unlit: THREE.Mesh[] = [], panes: THREE.Mesh[] = [];
+    const where = new THREE.Vector3();
     this.scene.updateMatrixWorld(true);
     this.scene.traverse((o) => {
-      if (!(o instanceof THREE.Mesh) || o === this.ground || o === this.water || o.name) return;
-      if (!(o.material instanceof THREE.MeshLambertMaterial) || o.material.transparent) return;
-      for (let p = o.parent; p; p = p.parent) if (p === this.pet.root || p.name === 'beam') return;
-      const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
-      g.deleteAttribute('uv');
-      g.applyMatrix4(o.matrixWorld);
-      const bucket = buckets.get(o.material) ?? { geos: [], shadow: false };
-      bucket.geos.push(g);
-      bucket.shadow ||= o.castShadow;
-      buckets.set(o.material, bucket);
-      merged.push(o);
+      if (!(o instanceof THREE.Mesh) || (o.name && o.name !== 'glow') || o instanceof THREE.InstancedMesh) return;
+      const m = o.material as THREE.Material;
+      if (m.transparent || !(m instanceof THREE.MeshLambertMaterial || m instanceof THREE.MeshBasicMaterial)) return;
+      for (let p = o.parent; p; p = p.parent) if (p === this.pet.root || p.name === 'beam' || p.name === 'spin') return;
+      o.getWorldPosition(where);
+      if (m === kit.glass) {
+        panes.push(o);
+        this.glowSpots.push(where.clone());
+      } else if (m instanceof THREE.MeshBasicMaterial) {
+        unlit.push(o);
+        this.glowSpots.push(where.clone());
+      } else {
+        const zone = zoneAt(where.x, where.z);
+        areas.set(zone, [...(areas.get(zone) ?? []), o]);
+      }
     });
-    for (const m of merged) m.removeFromParent();
-    for (const [material, { geos, shadow }] of buckets) {
-      const mesh = new THREE.Mesh(mergeGeometries(geos), material);
-      mesh.castShadow = shadow;
-      mesh.receiveShadow = true;
-      this.scene.add(mesh);
-      geos.forEach((g) => g.dispose());
+    // bake before detaching: detached meshes would lose their parents' transforms
+    const baked = [...areas].map(([zone, meshes]) => ({ zone, geometry: bakeGeometry(meshes), meshes }));
+    const glow = unlit.length ? bakeGeometry(unlit) : null;
+    const glassGeometry = panes.length ? bakeGeometry(panes) : null;
+    for (const m of [...unlit, ...panes, ...baked.flatMap((b) => b.meshes)]) m.removeFromParent();
+    for (const { zone, geometry } of baked) {
+      this.scene.add(bakedMesh(geometry));
+      this.statics.push({ geometry, zone, base: (geometry.attributes.color.array as Float32Array).slice() });
     }
+    if (glow) this.scene.add(new THREE.Mesh(glow, new THREE.MeshBasicMaterial({ vertexColors: true })));
+    if (glassGeometry) this.scene.add(new THREE.Mesh(glassGeometry, kit.glass));
+    this.halos = buildHalos(this.glowSpots);
+    this.scene.add(this.halos);
   }
 
   private buildNature() {
     const rnd = mulberry32(42);
     const spots = Object.values(SPOT_POS);
+    const solid = [...this.colliders];
     const free = (x: number, z: number, gap: number) =>
       Math.hypot(x, z) < ISLAND_RADIUS - 5 &&
       spots.every(([sx, sz]) => Math.hypot(x - sx, z - sz) > gap) &&
-      // keep the straight walking lanes between zones open
-      !(Math.abs(x) < 4 && z > 10 && z < 72) && !(Math.abs(z - 16) < 4 && Math.abs(x) < 46);
-    const scatter = (n: number, gap: number, accept: (zone: ZoneId | null) => number) => {
-      const out: { x: number; z: number; s: number; zone: ZoneId | null }[] = [];
-      for (let tries = 0; out.length < n && tries < n * 30; tries++) {
+      solid.every((c) => Math.hypot(x - c.x, z - c.z) > c.r + 1.2) &&
+      // keep roads, the straight walking lanes, the squares and the wheat fields open
+      roadDistance(x, z) > 2.8 && !(Math.abs(x) < 4 && z > 10 && z < 90) && !(Math.abs(z - 16) < 4 && Math.abs(x) < 46) &&
+      Math.hypot(x, z - 17) > 9 && !(x > -53 && x < -37 && z > 34 && z < 42);
+    type Item = { x: number; z: number; s: number; zone: ZoneId | null };
+    const scatter = (n: number, gap: number, accept: (zone: ZoneId | null, x: number, z: number) => number) => {
+      const out: Item[] = [];
+      for (let tries = 0; out.length < n && tries < n * 60; tries++) {
         const x = (rnd() - 0.5) * 2 * ISLAND_RADIUS, z = (rnd() - 0.5) * 2 * ISLAND_RADIUS;
         const zone = zoneAt(x, z);
-        if (free(x, z, gap) && rnd() < accept(zone)) out.push({ x, z, s: 0.7 + rnd() * 0.7, zone });
+        if (rnd() < accept(zone, x, z) && free(x, z, gap)) out.push({ x, z, s: 0.7 + rnd() * 0.7, zone });
       }
       return out;
     };
     const dummy = new THREE.Object3D();
-    const instanced = (geom: THREE.BufferGeometry, items: ReturnType<typeof scatter>, y: number, palette: number[], shadow: boolean) => {
-      const m = new THREE.InstancedMesh(geom, new THREE.MeshLambertMaterial({ flatShading: true }), items.length);
+    const instanced = (geom: THREE.BufferGeometry, items: Item[], y: number, palette: number[], shadow: boolean, vertexColors = false) => {
+      const m = new THREE.InstancedMesh(geom, new THREE.MeshLambertMaterial({ flatShading: true, vertexColors }), items.length);
       const base: THREE.Color[] = [];
       items.forEach((it, i) => {
         dummy.position.set(it.x, y * it.s, it.z);
         dummy.scale.setScalar(it.s);
-        dummy.rotation.y = it.x;
+        dummy.rotation.y = it.x * 7;
         dummy.updateMatrix();
         m.setMatrixAt(i, dummy.matrix);
-        base.push(new THREE.Color(palette[i % palette.length]));
+        base.push(new THREE.Color(palette[(i * 7) % palette.length]));
         m.setColorAt(i, base[i]);
       });
       m.castShadow = shadow;
+      m.receiveShadow = true;
       this.scene.add(m);
       this.foliage.push({ mesh: m, base, zones: items.map((i) => i.zone) });
     };
-    const trees = scatter(this.high ? 330 : 200, 7, (z) => (z === 'forest' ? 1 : z === null ? 0.55 : z === 'town' || z === 'harbor' ? 0.05 : 0.12));
-    instanced(new THREE.CylinderGeometry(0.22, 0.34, 2, 5), trees, 1, [0x7a5230], false);
-    instanced(new THREE.ConeGeometry(1.5, 3.4, 6), trees, 3.3, [0x3f8f4f, 0x58a84a, 0x2f7d5a, 0x7cb342], true);
-    for (const t of trees) this.colliders.push({ x: t.x, z: t.z, r: 0.45 * t.s });
-    instanced(new THREE.IcosahedronGeometry(0.6, 0), scatter(80, 5, () => 0.5), 0.25, [0x9a9a94, 0x84878f], true);
-    instanced(new THREE.ConeGeometry(0.18, 0.55, 4), scatter(this.high ? 700 : 250, 3, (z) => (z === 'town' ? 0.1 : 0.7)), 0.25, [0x6ea84a, 0x8fc15c], false);
-    instanced(new THREE.IcosahedronGeometry(0.16, 0), scatter(this.high ? 220 : 90, 3, (z) => (z === 'town' || z === 'forest' ? 0.2 : 0.8)), 0.3, [0xffd24a, 0xff7aa2, 0xffffff, 0xb38cff], false);
+    const solidTrees = (items: Item[], r: number) => {
+      for (const t of items) this.colliders.push({ x: t.x, z: t.z, r: r * t.s });
+    };
+    const merged = (...parts: THREE.BufferGeometry[]) => {
+      const g = mergeGeometries(parts.map((p) => (p.index ? p.toNonIndexed() : p)));
+      parts.forEach((p) => p.dispose());
+      return g;
+    };
+    const trunk = () => new THREE.CylinderGeometry(0.22, 0.34, 2, 5);
+
+    // pines: dense and tall in the forest, a belt of woodland between areas
+    const pines = scatter(this.high ? 225 : 130, 6.5, (z) => (z === 'forest' ? 0.85 : z === null ? 0.4 : z === 'lighthouse' ? 0.06 : 0));
+    for (const t of pines) if (t.zone === 'forest') t.s *= 1.1;
+    instanced(trunk(), pines, 1, [0x7a5230], false);
+    instanced(merged(new THREE.ConeGeometry(1.6, 2.4, 7).translate(0, -0.6, 0), new THREE.ConeGeometry(1.25, 2.2, 7).translate(0, 0.55, 0),
+      new THREE.ConeGeometry(0.85, 1.8, 7).translate(0, 1.6, 0)), pines, 3.2, [0x2f7d5a, 0x3f8f4f, 0x24694d, 0x58a84a], true);
+    solidTrees(pines, 0.45);
+
+    // round broadleaf trees for the village and farm, autumn colours in the old town
+    const crown = () => merged(new THREE.IcosahedronGeometry(1.35, 1), new THREE.IcosahedronGeometry(0.95, 0).translate(0.95, -0.35, 0.2),
+      new THREE.IcosahedronGeometry(0.9, 0).translate(-0.9, -0.25, -0.2), new THREE.IcosahedronGeometry(0.85, 0).translate(0.1, 0.95, -0.1));
+    const round = scatter(this.high ? 75 : 48, 6.5, (z) => (z === 'village' || z === 'farm' ? 0.35 : z === null ? 0.2 : 0));
+    instanced(trunk(), round, 1, [0x8a5f3a], false);
+    instanced(crown(), round, 2.9, [0x6fbf45, 0x86cc4e, 0x55a83f, 0xf2a0b8], true);
+    solidTrees(round, 0.45);
+    // autumn trees ring the old town but leave its square clear
+    const autumn = scatter(this.high ? 24 : 16, 6, (z, x, zz) => (z === 'town' && Math.hypot(x + 22, zz + 34) > 15 ? 0.6 : 0));
+    instanced(trunk(), autumn, 1, [0x6b4a32], false);
+    instanced(crown(), autumn, 2.9, [0xe8842f, 0xd9542f, 0xf2b33d], true);
+    solidTrees(autumn, 0.45);
+
+    // palms along the harbor beach
+    const frond = (i: number) => new THREE.ConeGeometry(0.42, 2.6, 4).scale(1, 1, 0.18).rotateX(Math.PI / 2 + 0.35).translate(0, 0, 1.2).rotateY((i * Math.PI) / 3);
+    const painted = (g: THREE.BufferGeometry, color: number) => {
+      const c = new THREE.Color(color), n = g.attributes.position.count, a = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) c.toArray(a, i * 3);
+      g.deleteAttribute('uv');
+      return g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+    };
+    const palmParts = [
+      ...[0, 1, 2, 3].map((i) => painted(new THREE.CylinderGeometry(0.2 - i * 0.015, 0.26 - i * 0.015, 1.15, 6).translate(i * i * 0.07, 0.55 + i * 1.05, 0), i % 2 ? 0x8a6a44 : 0x9c7a50)),
+      ...[0, 1, 2, 3, 4, 5].map((i) => painted(frond(i).translate(0.65, 4.45, 0), i % 2 ? 0x3fa34d : 0x58b94f)),
+      painted(new THREE.IcosahedronGeometry(0.3, 0).translate(0.65, 4.25, 0), 0x7a5230),
+    ];
+    // palms stay near the water so the middle of the harbor is open
+    const palms = scatter(this.high ? 18 : 12, 5, (z, x, zz) => (Math.hypot(x, zz) > ISLAND_RADIUS - 14 && zz > 30 ? 0.9 : 0));
+    instanced(merged(...palmParts), palms, 0, [0xffffff], true, true);
+    solidTrees(palms, 0.35);
+
+    instanced(new THREE.IcosahedronGeometry(0.6, 0), scatter(this.high ? 130 : 60, 4, (z, x, zz) => (Math.hypot(x, zz) > ISLAND_RADIUS - 14 || z === 'lighthouse' ? 0.9 : 0.25)), 0.25, [0x9a9a94, 0x84878f, 0xb0aca0], true);
+    instanced(new THREE.ConeGeometry(0.2, 0.65, 4), scatter(this.high ? 1100 : 320, 2.5, (z) => (z === 'town' || z === 'harbor' ? 0.06 : 0.8)), 0.28, [0x6ea84a, 0x8fc15c, 0x54994a], false);
+    instanced(new THREE.IcosahedronGeometry(0.19, 0), scatter(this.high ? 420 : 140, 2.5, (z) => (z === 'village' ? 1 : z === 'town' || z === 'forest' || z === 'harbor' ? 0.1 : 0.55)), 0.32, [0xffd24a, 0xff7aa2, 0xffffff, 0xb38cff, 0xff8a5c], false);
   }
 
   private buildMarker() {
@@ -316,6 +359,7 @@ export class World {
       ch.root.position.set(x, 0, z);
       const name = kit.sprite(npc.name, { size: 3.6, font: 52 });
       name.position.y = 3.1;
+      name.name = 'npcName';
       const mark = kit.sprite('', { bubble: true, size: 1.2 });
       mark.position.y = 4.1;
       mark.visible = false;
@@ -369,14 +413,19 @@ export class World {
           setModelGrey(model, !awake);
           node.add(model);
         }
-        const ring = kit.mesh(kit.cyl(0.75, 0.9, 0.18, 12), 0xbdb8c9, 0, 0.09, 0, false);
-        node.add(ring, icon);
+        node.add(icon);
         const obj: WordObj = { word, node, model, icon, label: null, awake, x, z };
         if (awake) this.labelWord(obj);
         this.scene.add(node);
         this.words.push(obj);
       });
     }
+    const rings = new THREE.InstancedMesh(kit.cyl(0.75, 0.9, 0.18, 12), kit.mat(0xcfc9da), this.words.length);
+    const m = new THREE.Matrix4();
+    this.words.forEach((w, i) => rings.setMatrixAt(i, m.makeTranslation(w.x, 0.09, w.z)));
+    rings.receiveShadow = true;
+    rings.computeBoundingSphere();
+    this.scene.add(rings);
   }
 
   private labelWord(o: WordObj) {
@@ -543,7 +592,7 @@ export class World {
   private recolor() {
     const c = new THREE.Color();
     const fade = (base: THREE.Color, zone: ZoneId | null) => {
-      const s = zone ? 0.42 + 0.58 * this.sat[zone] : 0.9;
+      const s = zone ? 0.55 + 0.45 * this.sat[zone] : 0.95;
       const grey = base.r * 0.3 + base.g * 0.59 + base.b * 0.11;
       return c.setRGB(lerp(grey, base.r, s), lerp(grey, base.g, s), lerp(grey, base.b, s));
     };
@@ -555,6 +604,14 @@ export class World {
       attr.setXYZ(i, c.r, c.g, c.b);
     }
     attr.needsUpdate = true;
+    for (const s of this.statics) {
+      const a = s.geometry.attributes.color as THREE.BufferAttribute;
+      for (let i = 0; i < a.count; i++) {
+        fade(base.fromArray(s.base, i * 3), s.zone);
+        a.setXYZ(i, c.r, c.g, c.b);
+      }
+      a.needsUpdate = true;
+    }
     for (const f of this.foliage) {
       f.base.forEach((b, i) => f.mesh.setColorAt(i, fade(b, f.zones[i])));
       f.mesh.instanceColor!.needsUpdate = true;
@@ -576,7 +633,7 @@ export class World {
 
   /** Written names give the answer away during a hunt. */
   setWordLabels(visible: boolean) {
-    for (const w of this.words) if (w.label) w.label.visible = visible;
+    this.labelsOn = visible;
   }
 
   wordPositions() { return this.words.map((w) => ({ id: w.word.id, x: w.x, z: w.z, awake: w.awake, zone: w.word.zone! })); }
@@ -671,10 +728,16 @@ export class World {
       const diff = Math.atan2(Math.sin(want - n.ch.root.rotation.y), Math.cos(want - n.ch.root.rotation.y));
       n.ch.root.rotation.y += diff * Math.min(1, dt * 4);
       n.ch.animate(dt, speed);
+      n.ch.root.visible = d < 60;
+      const name = n.ch.root.getObjectByName('npcName');
+      if (name) name.visible = d < 26;
     }
     for (const w of this.words) {
       // fog hides distant bubbles anyway: skip drawing them
-      w.node.visible = Math.hypot(w.x - this.pos.x, w.z - this.pos.z) < 48;
+      const d = Math.hypot(w.x - this.pos.x, w.z - this.pos.z);
+      w.node.visible = d < 44;
+      w.icon.visible = !w.model || d < 24;
+      if (w.label) w.label.visible = this.labelsOn && d < 17;
       w.icon.position.y = (w.model ? 2.3 : 1.6) + Math.sin(this.clock * 1.8 + w.x) * 0.16;
     }
     this.updateWisps(dt);
@@ -683,7 +746,7 @@ export class World {
       b.rotation.y = Math.atan2(this.pos.x - b.position.x, this.pos.z - b.position.z);
     }
     this.updateEffects(dt);
-    this.updateSky(dt);
+    this.updateSky();
     this.life.update(dt, this.clock, this.pos, this.night);
     for (const p of this.pages.values()) {
       p.rotation.y += dt * 1.5;
@@ -695,7 +758,7 @@ export class World {
   private updateWisps(dt: number) {
     for (const w of this.wisps) {
       w.cooldown -= dt;
-      w.node.visible = w.cooldown <= 0;
+      w.node.visible = w.cooldown <= 0 && Math.hypot(this.pos.x - w.x, this.pos.z - w.z) < 40;
       if (w.cooldown > 0 || this.frozen) continue;
       const zone = ZONE_INFO[w.zone];
       const toPlayer = Math.hypot(this.pos.x - w.x, this.pos.z - w.z);
@@ -719,7 +782,8 @@ export class World {
   private updateEffects(dt: number) {
     for (const f of this.animated.flames) f.scale.set(1, 1 + Math.sin(this.clock * 9) * 0.2, 1);
     for (const b of this.animated.beams) b.rotation.y += dt * 0.6;
-    this.water.position.y = -1.3 + Math.sin(this.clock * 0.8) * 0.12;
+    for (const s of this.animated.spins) s.rotation.z += dt * 0.7;
+    this.sea.update(this.clock);
     if (this.markerTarget) {
       this.marker.position.set(this.markerTarget[0], 5.6 + Math.sin(this.clock * 4) * 0.4, this.markerTarget[1]);
       this.marker.rotation.y += dt * 2;
@@ -751,22 +815,48 @@ export class World {
     }
   }
 
-  private updateSky(dt: number) {
+  private updateSky() {
     const phase = (this.time / DAY_SECONDS) % 1; // 0 dawn, 0.25 noon, 0.5 dusk, 0.75 midnight
     const h = Math.sin(phase * Math.PI * 2);
     const day = clamp(h * 1.6 + 0.45, 0, 1);
     this.night = 1 - day;
-    const dusk = clamp(1 - Math.abs(h) * 3.2, 0, 1);
-    const sky = new THREE.Color(0x1c2448).lerp(new THREE.Color(0xbfe3f2), day).lerp(new THREE.Color(0xf6b58a), dusk * 0.65);
-    if (this.rainLeft > 0) sky.lerp(new THREE.Color(0x7d8ea3), 0.55);
-    (this.scene.background as THREE.Color).lerp(sky, Math.min(1, dt * 2));
-    this.scene.fog!.color.copy(this.scene.background as THREE.Color);
-    this.sun.intensity = 0.35 + 2.1 * day * (this.rainLeft > 0 ? 0.55 : 1);
-    this.sun.color.set(0xfff2d8).lerp(new THREE.Color(0xff9d5c), dusk).lerp(new THREE.Color(0x8fa6ff), 1 - day);
-    this.hemi.intensity = 0.65 + 0.7 * day;
+    const dusk = clamp(1 - Math.abs(h) * 2.4, 0, 1);
+    const rain = this.rainLeft > 0;
+    const c = this.tmp;
+    /** night → day, then tinted towards the dawn/dusk colour */
+    const mix = (out: THREE.Color, night: number, noon: number, golden: number, amount: number) =>
+      out.set(night).lerp(c.set(noon), day).lerp(c.set(golden), dusk * amount);
+
+    const { top, horizon, sunDir, sunColor } = this.sky.uniforms;
+    mix(top.value, 0x0d1540, 0x4a9ae6, 0x6a5aa8, 0.85);
+    mix(horizon.value, 0x2b3668, 0xc6e9f7, 0xffab72, 0.9);
+    if (rain) {
+      top.value.lerp(c.set(0x66758c), 0.6);
+      horizon.value.lerp(c.set(0x93a2b4), 0.6);
+    }
+    this.sky.uniforms.night.value = this.night;
+    this.sky.mesh.position.copy(this.camera.position);
+    (this.scene.background as THREE.Color).copy(horizon.value);
+    this.scene.fog!.color.copy(horizon.value);
+
+    mix(this.sun.color, 0x93a8ff, 0xfff0d2, 0xff8a45, 0.9);
+    sunColor.value.copy(this.sun.color);
+    this.sun.intensity = (0.75 + 1.95 * day) * (rain ? 0.6 : 1);
+    mix(this.hemi.color, 0x6478d0, 0xcde8ff, 0xffb9a0, 0.7);
+    mix(this.hemi.groundColor, 0x262a4a, 0x8c7a52, 0x6a4466, 0.7);
+    this.hemi.intensity = 1.05 + 0.15 * day;
+
+    // the sun crosses the sky so shadows swing and stretch through the day; the moon takes over at night
     const a = phase * Math.PI * 2;
-    this.sun.position.set(this.pos.x + Math.cos(a) * 30, 24 + Math.abs(h) * 30, this.pos.z + 22);
+    this.sun.position.set(this.pos.x + Math.cos(a) * 36, 15 + Math.abs(h) * 34, this.pos.z + 20);
     this.sun.target.position.copy(this.pos);
+    // where the disc is drawn: low over the far shore so it can actually be seen
+    sunDir.value.set(Math.cos(a) * 0.8, 0.06 + Math.abs(h) * 0.22, -0.75).normalize();
+
+    kit.glass.color.set(0x9fd4ee).lerp(c.set(0xffcf6b), clamp(this.night * 1.6 + dusk * 0.4, 0, 1));
+    const halo = this.halos.material as THREE.PointsMaterial;
+    halo.opacity = clamp((this.night - 0.15) * 1.6, 0, 1);
+    this.halos.visible = halo.opacity > 0;
   }
 
   private updateCamera(dt: number) {

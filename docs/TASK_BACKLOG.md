@@ -4,7 +4,8 @@ Còn lại từ `docs/REVIEW.md`:
 - [x] Săn tiếng vọng: nghe rồi chạy tới đúng vật
 - [ ] Đánh thức theo cụm
 - [x] Bài viết dưới B1 là điền khung câu
-- [ ] Đồ họa (đánh giá lần 2 thấy gần như không đổi)
+- [x] Đợt đồ họa 2 (chưa chấm lại)
+- [ ] Cây trong rừng còn che vật ở gần; góc bến 356 draw call; thử FPS máy yếu
 - [ ] Màn 360×640: bong bóng lời thoại, toast và nút nói chuyện còn sát nhau
 - [x] Pháo sắc màu khi mở khu mới
 - [x] NPC phản ứng theo câu trả lời

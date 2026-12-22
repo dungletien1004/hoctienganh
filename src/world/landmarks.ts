@@ -1,0 +1,317 @@
+/**
+ * The big shapes that tell each area apart from far away. Everything is built from kit meshes so
+ * World.mergeStatic can bake it; only the windmill sails move.
+ */
+import * as THREE from 'three';
+import { ball, box, cone, cyl, glassMesh, group, house, mesh, stall } from './kit';
+import { bakeGeometry, bakedMesh } from './models';
+
+export interface Placed { obj: THREE.Object3D; x: number; z: number; rot?: number; /** [dx, dz, r] in local space */ solid?: [number, number, number][]; }
+
+const WOOD = 0x9c6b43, DARKWOOD = 0x6b4226, CREAM = 0xfff6e5, RED = 0xd9483f, BLUE = 0x2f6fa8, STONE = 0xb8b0a2, ROCK = 0x8f96a3, GOLD = 0xf2c14e;
+
+function at(m: THREE.Mesh, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) {
+  m.rotation.set(rx, ry, rz);
+  m.scale.set(sx, sy, sz);
+  return m;
+}
+
+const hemi = new THREE.SphereGeometry(1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+
+function flag(color: number, x: number, y: number, z: number) {
+  return group(mesh(cyl(0.07, 0.07, 2, 5), DARKWOOD, x, y + 1, z), mesh(box(1.3, 0.75, 0.06), color, x + 0.68, y + 1.6, z));
+}
+
+// ---------- harbor ----------
+
+/** hull, deck and two masts of striped sails; floats with its origin at sea level */
+function ship() {
+  const g = group(
+    mesh(box(4.6, 2, 10), 0x7a3b30, 0, 0.5, 0), mesh(box(4.9, 0.4, 10.3), GOLD, 0, 1.45, 0), mesh(box(4.1, 0.3, 9.4), 0xd9a066, 0, 1.75, 0),
+    at(mesh(cone(2.3, 3.4, 4), 0x7a3b30, 0, 0.5, 6.6), Math.PI / 2, Math.PI / 4, 0, 1, 1, 0.62),
+    mesh(box(4.2, 1.9, 2.4), 0x9a4b3c, 0, 2.7, -3.9), mesh(box(4.5, 0.3, 2.7), DARKWOOD, 0, 3.75, -3.9),
+    at(mesh(cyl(0.1, 0.14, 4, 6), DARKWOOD, 0, 2.8, 7.4), 1.1),
+  );
+  for (const [z, h] of [[2, 11], [-1.8, 9]]) {
+    g.add(mesh(cyl(0.16, 0.22, h, 7), DARKWOOD, 0, 1.8 + h / 2, z));
+    for (let i = 0; i < 2; i++) {
+      const w = 5.4 - i * 1.6, sh = h * 0.3, y = 1.8 + h * (0.38 + i * 0.36);
+      for (let s = 0; s < 5; s++) g.add(mesh(box(w / 5, sh, 0.16), s % 2 ? RED : CREAM, -w / 2 + (w / 5) * (s + 0.5), y, z + 0.35 - Math.abs(s - 2) * 0.12));
+      g.add(mesh(box(w + 0.5, 0.14, 0.14), DARKWOOD, 0, y + sh / 2 + 0.05, z + 0.25));
+    }
+    g.add(flag(RED, 0, 1.4 + h, z));
+  }
+  for (let i = -3; i <= 3; i++) for (const x of [-2.32, 2.32]) g.add(mesh(ball(0.22, 0), 0x3a2b22, x, 0.8, i * 1.3));
+  return g;
+}
+
+function rowboat(color: number) {
+  return group(mesh(box(1.6, 0.6, 3), color, 0, 0.2, 0), at(mesh(cone(0.8, 1.2, 4), color, 0, 0.2, 2), Math.PI / 2, Math.PI / 4, 0, 1, 1, 0.55),
+    mesh(box(1.3, 0.14, 2.7), 0xd9a066, 0, 0.55, 0), mesh(box(1.5, 0.14, 0.4), DARKWOOD, 0, 0.68, -0.3));
+}
+
+/** tall timber crane with a crate on its hook: the harbor's silhouette */
+function crane() {
+  const g = group(mesh(cyl(1.5, 1.8, 0.8, 8), STONE, 0, 0.4, 0));
+  for (const x of [-0.7, 0.7]) g.add(at(mesh(box(0.4, 9, 0.4), DARKWOOD, x * 0.6, 5, 0), 0, 0, x * 0.11));
+  for (let y = 2; y < 9; y += 2) g.add(mesh(box(1.3, 0.2, 0.3), WOOD, 0, y, 0));
+  g.add(mesh(box(0.45, 0.45, 9), WOOD, 0, 9.5, 2.4), at(mesh(box(0.2, 0.2, 5.2), DARKWOOD, 0, 8.1, 2), -0.62), mesh(box(1.4, 1.2, 1.4), 0x5a4a42, 0, 9.4, -2),
+    mesh(cyl(0.05, 0.05, 4.4, 4), 0x2b2b30, 0, 7.2, 6.6), mesh(box(1.5, 1.3, 1.5), 0xb07d48, 0, 4.4, 6.6), mesh(box(1.6, 0.2, 1.6), DARKWOOD, 0, 4.4, 6.6),
+    mesh(cone(0.9, 1.1, 4), BLUE, 0, 10.5, 0), flag(GOLD, 0, 10.6, 0));
+  return g;
+}
+
+function warehouse() {
+  const g = group(mesh(box(7, 3.6, 5), 0xd98a4f, 0, 1.8, 0), at(mesh(cyl(3, 3, 7.4, 3), BLUE, 0, 4.35, 0), 0, 0, Math.PI / 2, 0.55, 1, 1),
+    mesh(box(2.2, 2.6, 0.2), DARKWOOD, 0, 1.3, 2.5), glassMesh(box(1, 1, 0.14), -2.4, 2.2, 2.52), glassMesh(box(1, 1, 0.14), 2.4, 2.2, 2.52),
+    mesh(box(2.8, 0.7, 0.16), CREAM, 0, 3.15, 2.56), at(mesh(ball(0.32, 0), BLUE, 0, 3.15, 2.68), 0, 0, 0, 1.8, 0.8, 0.4));
+  for (const [x, z] of [[-4.2, 1.8], [-4.3, 0.4], [4.2, 2]]) g.add(mesh(cyl(0.6, 0.6, 1.3, 9), 0x8d6240, x, 0.65, z), mesh(cyl(0.63, 0.63, 0.16, 9), 0x4a5160, x, 0.95, z));
+  return g;
+}
+
+function pier() {
+  const g = group();
+  for (let i = 0; i < 10; i++) {
+    g.add(mesh(box(4.4, 0.24, 1.32), i % 3 ? WOOD : 0xb07d48, 0, 0.05, 73 + i * 1.45));
+    if (i % 2) for (const x of [-2.3, 2.3]) g.add(mesh(cyl(0.2, 0.22, 3.2, 7), DARKWOOD, x, -0.5, 73 + i * 1.45), mesh(ball(0.24, 0), CREAM, x, 1.2, 73 + i * 1.45));
+  }
+  return g;
+}
+
+/** welcome arch over the dock with a golden fish */
+function dockArch() {
+  const g = group();
+  for (const x of [-3.3, 3.3]) g.add(mesh(cyl(0.3, 0.38, 6, 8), CREAM, x, 3, 0), mesh(cyl(0.45, 0.45, 0.7, 8), RED, x, 1, 0), flag(BLUE, x, 6, 0));
+  g.add(mesh(box(7.4, 1.1, 0.4), BLUE, 0, 5.6, 0), at(mesh(ball(0.6, 1), GOLD, 0.2, 6.75, 0), 0, 0, 0, 1.6, 1, 0.5),
+    at(mesh(cone(0.55, 0.8, 4), GOLD, -1.05, 6.75, 0), 0, 0, -Math.PI / 2, 1, 1, 0.4), mesh(ball(0.1, 0), 0x1d1d28, 0.75, 6.9, 0.3));
+  for (let i = -3; i <= 3; i++) g.add(mesh(ball(0.2, 0), CREAM, i * 0.95, 5.6, 0.24));
+  return g;
+}
+
+// ---------- village ----------
+
+function chapel() {
+  const g = group(
+    mesh(box(5, 3.6, 4.4), CREAM, 0.6, 1.8, -0.4), at(mesh(cyl(2.7, 2.7, 5.4, 3), 0xe8743b, 0.6, 4.3, -0.4), 0, 0, Math.PI / 2, 0.6, 1, 1),
+    mesh(box(2.6, 8.4, 2.6), 0xf6e3b4, -2.4, 4.2, 0.6), mesh(box(3, 0.35, 3), DARKWOOD, -2.4, 8.5, 0.6),
+    at(mesh(cone(2.15, 4.6, 4), 0xe8743b, -2.4, 10.9, 0.6), 0, Math.PI / 4), mesh(ball(0.28, 0), GOLD, -2.4, 13.4, 0.6),
+    mesh(box(1.2, 2.1, 0.2), DARKWOOD, -2.4, 1.05, 1.92), at(mesh(cyl(0.6, 0.6, 0.2, 12), GOLD, -2.4, 4.6, 1.9), Math.PI / 2),
+    glassMesh(box(0.9, 1.5, 0.12), -2.4, 6.6, 1.94), glassMesh(box(0.8, 1.4, 0.12), 0.6, 2.1, 1.82), glassMesh(box(0.8, 1.4, 0.12), 2.3, 2.1, 1.82),
+  );
+  return g;
+}
+
+/** four poles with strings of little flags: the village square reads from across the island */
+function bunting(half: number) {
+  const g = group();
+  const corners = [[-half, -half], [half, -half], [half, half], [-half, half]];
+  const colours = [RED, GOLD, BLUE, 0x58a84a, 0xff7aa2];
+  corners.forEach(([x, z], i) => {
+    g.add(mesh(cyl(0.11, 0.15, 5.6, 6), CREAM, x, 2.8, z), mesh(ball(0.24, 0), GOLD, x, 5.7, z));
+    const [bx, bz] = corners[(i + 1) % 4];
+    const yaw = Math.atan2(-(bz - z), bx - x);
+    for (let k = 1; k < 12; k++) {
+      const t = k / 12;
+      g.add(at(mesh(cone(0.34, 0.75, 3), colours[k % 5], x + (bx - x) * t, 5.1 - Math.sin(t * Math.PI) * 1.1, z + (bz - z) * t, false), Math.PI, yaw, 0, 1, 1, 0.2));
+    }
+  });
+  return g;
+}
+
+function flowerBed(color: number) {
+  const g = group(mesh(box(2.4, 0.35, 1), WOOD, 0, 0.18, 0), mesh(box(2.2, 0.12, 0.8), 0x6b4a32, 0, 0.36, 0));
+  for (let i = 0; i < 9; i++) g.add(mesh(ball(0.2, 0), i % 4 === 3 ? CREAM : color, -0.95 + i * 0.24, 0.55 + (i % 2) * 0.1, (i % 3 - 1) * 0.22, false));
+  return g;
+}
+
+// ---------- farm ----------
+
+function windmill() {
+  const g = group(
+    mesh(cyl(1.9, 3, 9, 8), CREAM, 0, 4.5, 0), mesh(cyl(3.15, 3.15, 0.4, 8), DARKWOOD, 0, 2.4, 0), mesh(cone(2.6, 2.8, 8), RED, 0, 10.4, 0),
+    mesh(box(1.3, 2.1, 0.3), DARKWOOD, 0, 1.05, 2.9), glassMesh(box(0.8, 0.9, 0.3), 0, 4.6, 2.35), glassMesh(box(0.7, 0.8, 0.3), 0, 6.8, 2.05),
+  );
+  const parts: THREE.Mesh[] = [];
+  for (let i = 0; i < 4; i++) {
+    const arm = group(mesh(box(0.22, 6, 0.14), DARKWOOD, 0, 3.1, 0), mesh(box(1.5, 4.4, 0.08), 0xfff0cf, 0.78, 3.7, 0));
+    for (let k = 0; k < 5; k++) arm.add(mesh(box(1.6, 0.1, 0.12), WOOD, 0.75, 1.6 + k * 1.05, 0.03));
+    arm.rotation.z = (i * Math.PI) / 2;
+    arm.updateMatrixWorld(true);
+    arm.traverse((o) => o instanceof THREE.Mesh && parts.push(o));
+  }
+  parts.push(at(mesh(cyl(0.55, 0.55, 0.9, 8), RED, 0, 0, -0.1), Math.PI / 2));
+  const sails = group(bakedMesh(bakeGeometry(parts)));
+  sails.name = 'spin';
+  sails.position.set(0, 8.4, 2.9);
+  g.add(sails);
+  return g;
+}
+
+function silo() {
+  const g = group(mesh(cyl(1.8, 1.8, 7, 12), 0xd8d2c4, 0, 3.5, 0), mesh(hemi, RED, 0, 7, 0));
+  (g.children[1] as THREE.Mesh).scale.set(1.9, 1.7, 1.9);
+  for (const y of [1.4, 3.4, 5.4]) g.add(mesh(cyl(1.86, 1.86, 0.22, 12), 0x8b929c, 0, y, 0));
+  g.add(mesh(ball(0.25, 0), GOLD, 0, 8.8, 0));
+  return g;
+}
+
+function wheatField(w: number, d: number) {
+  const g = group(mesh(box(w + 0.6, 0.08, d + 0.6), 0x8a6a3c, 0, 0.02, 0, false));
+  const nx = Math.floor(w / 0.75), nz = Math.floor(d / 1);
+  for (let i = 0; i < nx; i++)
+    for (let j = 0; j < nz; j++)
+      g.add(mesh(cone(0.2, 1, 4), (i + j) % 3 ? 0xf2c14e : 0xe0a93a, -w / 2 + i * 0.75 + (j % 2) * 0.3, 0.5, -d / 2 + j + 0.5, false));
+  return g;
+}
+
+function scarecrow() {
+  return group(mesh(cyl(0.1, 0.12, 2.4, 6), DARKWOOD, 0, 1.2, 0), mesh(box(2.2, 0.14, 0.14), DARKWOOD, 0, 1.8, 0), mesh(box(0.8, 0.9, 0.4), BLUE, 0, 1.55, 0),
+    mesh(ball(0.38, 1), 0xe3c56a, 0, 2.35, 0), mesh(cyl(0.65, 0.65, 0.08, 10), 0xb8433a, 0, 2.62, 0), mesh(cone(0.38, 0.6, 8), 0xb8433a, 0, 2.95, 0));
+}
+
+function hayBale() {
+  const g = group(at(mesh(cyl(0.9, 0.9, 1.3, 10), 0xe3c56a, 0, 0.9, 0), 0, 0, Math.PI / 2), at(mesh(cyl(0.93, 0.93, 0.14, 10), 0xc79a43, 0, 0.9, 0), 0, 0, Math.PI / 2));
+  return g;
+}
+
+// ---------- forest ----------
+
+function greatTree() {
+  const g = group(mesh(cyl(1.5, 2.3, 9, 9), 0x6b4a32, 0, 4.5, 0));
+  for (let i = 0; i < 6; i++) {
+    const a = i * 1.05;
+    g.add(at(mesh(cone(0.75, 3.4, 5), 0x6b4a32, Math.cos(a) * 2.3, 0.7, Math.sin(a) * 2.3), Math.sin(a) * 1.2, 0, -Math.cos(a) * 1.2));
+  }
+  const crown: [number, number, number, number, number][] = [
+    [0, 13.5, 0, 5.2, 0x2f7d5a], [4, 11.5, 1, 3.4, 0x3f8f4f], [-4, 11.8, -0.5, 3.6, 0x58a84a], [0.5, 11.2, 4, 3, 0x58a84a],
+    [-0.5, 11.5, -4, 3.2, 0x3f8f4f], [1, 17, -0.5, 3.4, 0x7cb342], [-2.4, 15.6, 2, 2.6, 0x3f8f4f],
+  ];
+  for (const [x, y, z, r, c] of crown) g.add(mesh(ball(r, 1), c, x, y, z));
+  for (let i = 0; i < 12; i++) {
+    const a = i * 2.4;
+    g.add(mesh(ball(0.26, 0), 0xffe38a, Math.cos(a) * (3.5 + (i % 3)), 8.6 + (i % 4) * 0.6, Math.sin(a) * (3.5 + (i % 3)), false),
+      mesh(cyl(0.02, 0.02, 1.4, 4), DARKWOOD, Math.cos(a) * (3.5 + (i % 3)), 9.5 + (i % 4) * 0.6, Math.sin(a) * (3.5 + (i % 3)), false));
+  }
+  // tree-house
+  g.add(mesh(cyl(3, 3, 0.3, 9), WOOD, 0, 6.2, 0), mesh(box(1.9, 1.7, 1.6), 0xc79a63, 0, 7.2, 1.9), at(mesh(cone(1.7, 1.3, 4), RED, 0, 8.7, 1.9), 0, Math.PI / 4),
+    glassMesh(box(0.6, 0.6, 0.1), 0, 7.3, 2.72));
+  for (const x of [-0.35, 0.35]) g.add(mesh(box(0.1, 6.4, 0.1), DARKWOOD, x, 3.1, 2.75));
+  for (let y = 0.6; y < 6; y += 0.7) g.add(mesh(box(0.8, 0.09, 0.09), WOOD, 0, y, 2.75));
+  return g;
+}
+
+function cabin() {
+  const g = house(0x8d6240, 0x3f6b46, 5.6, 4.4);
+  for (const y of [0.6, 1.4, 2.2, 3]) g.add(mesh(box(5.75, 0.14, 4.55), 0x6b4a32, 0, y, 0));
+  return g;
+}
+
+function giantMushroom(s: number) {
+  const g = group(mesh(cyl(0.45 * s, 0.65 * s, 2.2 * s, 8), CREAM, 0, 1.1 * s, 0), mesh(cone(1.9 * s, 1.3 * s, 10), RED, 0, 2.7 * s, 0),
+    mesh(cyl(1.75 * s, 1.9 * s, 0.14 * s, 10), 0xf6ecd2, 0, 2.02 * s, 0));
+  for (let i = 0; i < 6; i++) g.add(mesh(ball(0.2 * s, 0), CREAM, Math.cos(i) * 1.05 * s, 2.7 * s, Math.sin(i) * 1.05 * s));
+  return g;
+}
+
+// ---------- old town ----------
+
+function townGate() {
+  const g = group();
+  for (const x of [-5, 5]) {
+    g.add(mesh(cyl(1.5, 1.7, 7, 8), STONE, x, 3.5, 0), mesh(cyl(1.85, 1.85, 0.5, 8), 0x9a9284, x, 7.1, 0), mesh(cone(2.1, 2.8, 8), 0x8a3f55, x, 8.7, 0),
+      flag(GOLD, x, 9.6, 0), glassMesh(box(0.5, 0.9, 0.3), x, 4.6, 1.5), mesh(box(1.1, 2.4, 0.12), 0x8a3f55, x, 3, 1.7), mesh(ball(0.28, 0), GOLD, x, 3.4, 1.8));
+  }
+  g.add(mesh(box(7.4, 1.5, 1.4), STONE, 0, 6, 0), mesh(box(3, 0.9, 0.2), CREAM, 0, 6, 0.75));
+  for (let i = -3; i <= 3; i++) g.add(mesh(box(0.55, 0.6, 1.4), STONE, i * 1.1, 7.05, 0));
+  return g;
+}
+
+function dome() {
+  const g = group(mesh(cyl(2.1, 2.1, 1.6, 12), 0xf2ede2, 0, 0.8, 0), mesh(hemi, 0x3fae9a, 0, 1.6, 0), mesh(cyl(0.45, 0.45, 0.9, 8), 0xf2ede2, 0, 4.1, 0),
+    mesh(cone(0.6, 1.6, 8), GOLD, 0, 5.3, 0));
+  (g.children[1] as THREE.Mesh).scale.set(2.3, 2.4, 2.3);
+  for (let i = 0; i < 8; i++) g.add(glassMesh(box(0.5, 0.9, 0.2), Math.cos(i * 0.785) * 2.1, 0.8, Math.sin(i * 0.785) * 2.1));
+  return g;
+}
+
+function school() {
+  const g = group(mesh(box(8, 4.2, 4.6), 0xc4573f, 0, 2.1, 0), at(mesh(cyl(2.9, 2.9, 8.4, 3), 0x4a5a70, 0, 5, 0), 0, 0, Math.PI / 2, 0.55, 1, 1),
+    mesh(box(8.2, 0.3, 4.8), CREAM, 0, 4.2, 0), mesh(box(2.4, 6.6, 1), 0xf6e3b4, 0, 3.3, 2.1), at(mesh(cone(1.9, 2, 4), 0x4a5a70, 0, 7.6, 2.1), 0, Math.PI / 4, 0, 1, 1, 0.55),
+    mesh(box(1.3, 2.2, 0.16), DARKWOOD, 0, 1.1, 2.64), at(mesh(cyl(0.7, 0.7, 0.16, 14), CREAM, 0, 5.3, 2.66), Math.PI / 2),
+    mesh(box(0.08, 0.5, 0.05), 0x222222, 0, 5.5, 2.76), mesh(box(0.36, 0.08, 0.05), 0x222222, 0.14, 5.3, 2.76), flag(RED, 0, 8.4, 2.1));
+  for (const x of [-3, -1.9, 1.9, 3]) for (const y of [1.4, 3]) g.add(glassMesh(box(0.75, 0.9, 0.12), x, y, 2.33));
+  return g;
+}
+
+/** narrow tall houses with stepped colours */
+function townhouse(wall: number, roof: number, h: number) {
+  const g = group(mesh(box(3, h, 3), wall, 0, h / 2, 0), at(mesh(cone(2.3, 2, 4), roof, 0, h + 1, 0), 0, Math.PI / 4), mesh(box(0.9, 1.6, 0.14), DARKWOOD, 0, 0.8, 1.52),
+    mesh(box(3.2, 0.2, 3.2), CREAM, 0, 2.2, 0));
+  for (let y = 3; y < h - 0.3; y += 1.6) for (const x of [-0.75, 0.75]) g.add(glassMesh(box(0.7, 0.9, 0.12), x, y, 1.52));
+  return g;
+}
+
+// ---------- lighthouse ----------
+
+function rocks(radius: number, n: number, size: number, y = 0.3) {
+  const g = group();
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    g.add(at(mesh(ball(size, 0), i % 3 ? ROCK : 0x767d8c, Math.cos(a) * radius, y, Math.sin(a) * radius), i, i * 2, 0, 1, 0.7 + (i % 3) * 0.25, 1));
+  }
+  return g;
+}
+
+function seaStack(h: number) {
+  return group(at(mesh(cone(h * 0.28, h, 6), ROCK, 0, h / 2 - 1.5, 0), 0, 0.4), at(mesh(cone(h * 0.2, h * 0.65, 5), 0x767d8c, h * 0.22, h * 0.32 - 1.5, 0.4), 0, 1),
+    mesh(cone(h * 0.09, h * 0.14, 6), CREAM, 0, h * 0.95 - 1.5, 0));
+}
+
+function placed(obj: THREE.Object3D, x: number, z: number, rot = 0, solid?: [number, number, number][]): Placed {
+  return { obj, x, z, rot, solid };
+}
+
+export function landmarks(): Placed[] {
+  const lift = (o: THREE.Object3D, y: number) => ((o.position.y = y), o);
+  const townAxis = 0.41; // faces back down the road to the village
+  return [
+    // harbor
+    placed(pier(), 0, 0),
+    placed(dockArch(), 0, 78, 0, [[-3.3, 0, 0.45], [3.3, 0, 0.45]]),
+    placed(lift(ship(), -1), -17, 93, 1.25),
+    placed(lift(rowboat(BLUE), -1.1), 8, 91, 0.7),
+    placed(lift(rowboat(0xf2a93b), -1.1), 25, 87, -0.9),
+    placed(crane(), -16, 56, 0.7, [[0, 0, 1.8]]),
+    placed(warehouse(), 19, 64, -0.7, [[-2, 0, 2.8], [2, 0, 2.8]]),
+    // village
+    placed(chapel(), 9.5, -1, -0.35, [[-2.4, 0.6, 1.8], [1.2, -0.4, 2.8]]),
+    placed(bunting(6.2), 0, 17, 0, [[-6.2, -6.2, 0.2], [6.2, -6.2, 0.2], [6.2, 6.2, 0.2], [-6.2, 6.2, 0.2]]),
+    placed(flowerBed(0xff7aa2), -5, 22.5, 0.7), placed(flowerBed(0xffd24a), 5, 22.5, -0.7),
+    placed(flowerBed(0xb38cff), -5, 11.5, -0.7), placed(flowerBed(0xff9b45), 5, 11.5, 0.7),
+    placed(house(0xfbe3a2, 0xe8743b, 4.6, 3.8), -15.5, 2, 0.9, [[0, 0, 2.7]]),
+    placed(house(0xd9ecc2, 0xc4573f, 4.6, 3.8), 13, 33, -2.4, [[0, 0, 2.7]]),
+    // farm
+    placed(windmill(), -55.5, 30, 1.9, [[0, 0, 3]]),
+    placed(silo(), -59.5, 6.5, 0, [[0, 0, 2]]),
+    placed(wheatField(13, 5), -45, 38),
+    placed(wheatField(6, 8), -56, 20),
+    placed(scarecrow(), -45, 37.8, 0.3, [[0, 0, 0.4]]),
+    placed(hayBale(), -49.5, 13.5, 0.4, [[0, 0, 1]]), placed(hayBale(), -47.5, 11, 1.7, [[0, 0, 1]]), placed(hayBale(), -30, 27, 0.9, [[0, 0, 1]]),
+    // forest
+    placed(greatTree(), 35, -5, -0.6, [[0, 0, 2.6]]),
+    placed(cabin(), 58.5, 17, -1.7, [[0, 0, 3.2]]),
+    placed(giantMushroom(1), 31.5, 27, 0, [[0, 0, 0.8]]), placed(giantMushroom(0.65), 33.8, 28.8, 1, [[0, 0, 0.5]]), placed(giantMushroom(1), 57, 4, 2, [[0, 0, 0.7]]),
+    // old town
+    placed(townGate(), -12.6, -12.2, townAxis, [[-5, 0, 1.7], [5, 0, 1.7]]),
+    placed(lift(dome(), 4.9), -30, -53, 0.2),
+    placed(school(), -41.5, -40, 0.9, [[-2.2, 0, 2.6], [2.2, 0, 2.6]]),
+    placed(townhouse(0xf2a07b, 0x8a3f55, 6), -6.5, -44, -0.5, [[0, 0, 2.1]]),
+    placed(townhouse(0xf6e3b4, 0x3f6fa8, 7.4), -3.5, -41, -0.6, [[0, 0, 2.1]]),
+    placed(townhouse(0x9fc7d9, 0x8a3f55, 5.4), -0.8, -37.5, -0.7, [[0, 0, 2.1]]),
+    placed(stall(0x8a5a9e), -28, -17, 0.4, [[0, 0, 2]]), placed(stall(0x3fae9a), -34, -20, 0.7, [[0, 0, 2]]), placed(stall(0xf2a93b), -39, -24, 0.9, [[0, 0, 2]]),
+    // lighthouse
+    placed(rocks(4.3, 11, 1.25), 40, -62),
+    placed(house(CREAM, RED, 4.8, 4), 30, -64.5, 0.5, [[0, 0, 2.8]]),
+    placed(seaStack(13), 60, -74), placed(seaStack(8), 67, -66, 1), placed(seaStack(10), 47, -84, 2),
+  ];
+}

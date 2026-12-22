@@ -35,12 +35,23 @@ export function group(...children: THREE.Object3D[]) {
   return g;
 }
 
+/** Window panes share one unlit material so they can light up together after dark. */
+export const glass = new THREE.MeshBasicMaterial({ color: 0x9fd4ee });
+export function glassMesh(g: THREE.BufferGeometry, x = 0, y = 0, z = 0) {
+  const m = new THREE.Mesh(g, glass);
+  m.position.set(x, y, z);
+  return m;
+}
+
 export function house(wall: number, roof: number, w = 6, d = 5) {
   const g = group(
     mesh(box(w, 3.4, d), wall, 0, 1.7, 0),
     mesh(box(1.1, 2, 0.15), 0x6b4226, 0, 1, d / 2),
-    mesh(box(1, 1, 0.12), 0xffe9a8, -w / 3.2, 2, d / 2),
-    mesh(box(1, 1, 0.12), 0xffe9a8, w / 3.2, 2, d / 2),
+    glassMesh(box(1, 1, 0.12), -w / 3.2, 2, d / 2),
+    glassMesh(box(1, 1, 0.12), w / 3.2, 2, d / 2),
+    mesh(box(1.25, 0.16, 0.3), 0x8a5a44, -w / 3.2, 1.45, d / 2),
+    mesh(box(1.25, 0.16, 0.3), 0x8a5a44, w / 3.2, 1.45, d / 2),
+    mesh(box(w + 0.15, 0.35, d + 0.15), 0x9a8f84, 0, 0.17, 0),
     mesh(box(0.6, 1.6, 0.6), 0x8a5a44, w / 4, 5, -d / 5),
   );
   const top = mesh(cone(Math.hypot(w, d) / 2 + 0.5, 2.4, 4), roof, 0, 4.6, 0);
