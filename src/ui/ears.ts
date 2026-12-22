@@ -1,8 +1,8 @@
 /** "Tai thính": hear one word of a minimal pair and say which it was. */
 import { PAIRS, type Pair } from '../content/pairs';
-import { shuffle } from '../core/util';
+import { pickPairs } from '../learning/pairs';
 import { applyAttempt } from '../game/rules';
-import { canSpeak, sfx } from '../audio/audio';
+import { canSpeak, say, sfx } from '../audio/audio';
 import { h, modal } from './dom';
 import { speak, type Ctx } from './context';
 
@@ -14,7 +14,7 @@ export function earGame(c: Ctx) {
     m.body.append(h('p', {}, 'Máy này không có giọng đọc tiếng Anh nên chưa chơi được phần luyện nghe.'));
     return;
   }
-  const queue: Pair[] = shuffle(PAIRS).slice(0, ROUNDS);
+  const queue: Pair[] = pickPairs(PAIRS, c.save.errors, ROUNDS);
   let n = 0, right = 0;
 
   const next = () => {
@@ -26,6 +26,9 @@ export function earGame(c: Ctx) {
       return;
     }
     const pair = queue[n];
+    // a different voice and pace each round: ears learn the sound, not one speaker
+    const voiceNo = Math.floor(Math.random() * 6), rate = c.save.settings.voiceRate * (0.92 + Math.random() * 0.16);
+    const sayTarget = () => say(pair[target], rate, voiceNo);
     const target = Math.random() < 0.5 ? 'a' : 'b';
     const feedback = h('div', { class: 'feedback', 'aria-live': 'polite' });
     let answered = false;
@@ -53,11 +56,11 @@ export function earGame(c: Ctx) {
     });
     m.body.replaceChildren(
       h('div', { class: 'instruction' }, `Câu ${n + 1}/${queue.length} — bạn nghe thấy từ nào?`),
-      h('button', { class: 'speak huge', 'aria-label': 'Nghe lại', onclick: () => speak(c, pair[target]) }, '🔊'),
+      h('button', { class: 'speak huge', 'aria-label': 'Nghe lại', onclick: sayTarget }, '🔊'),
       h('div', { class: 'answers' }, ...choices),
       feedback,
     );
-    speak(c, pair[target]);
+    sayTarget();
   };
   next();
 }

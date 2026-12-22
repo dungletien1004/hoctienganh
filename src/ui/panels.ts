@@ -18,6 +18,14 @@ import { practice } from './challenge';
 export const LEVEL_NAMES: Record<Level, string> = { PreA1: 'Pre-A1', A1: 'A1', A2: 'A2', B1: 'B1', B2: 'B2', C1: 'C1', C2: 'C2' };
 const SKILL_NAMES: Record<Skill, string> = { listening: '👂 Nghe', speaking: '🗣️ Nói', reading: '📖 Đọc', writing: '✍️ Viết', vocabulary: '🔤 Từ vựng', grammar: '🧱 Ngữ pháp' };
 
+function memory(c: Ctx) {
+  const rows = ([[1, 'Sau ít nhất 1 ngày'], [7, 'Sau ít nhất 1 tuần']] as const).map(([days, label]) => {
+    const list = c.save.recall.filter((r) => r.gapDays >= days);
+    return h('div', {}, `${label}: `, h('b', {}, list.length >= 10 ? `nhớ ${Math.round((list.filter((r) => r.ok).length / list.length) * 100)}%` : `cần thêm dữ liệu (${list.length}/10)`));
+  });
+  return h('div', { class: 'clue' }, h('b', {}, '🧠 Trí nhớ'), ...rows);
+}
+
 export function notebook(c: Ctx) {
   const m = modal('📒 Sổ tay', { wide: true });
   const tabs: Record<string, () => Node> = {
@@ -32,6 +40,7 @@ export function notebook(c: Ctx) {
           h('div', { class: 'bar' }, h('i', { style: `width:${recent}%` })),
           h('b', {}, lv ? LEVEL_NAMES[lv] : best >= MIN_SAMPLES ? 'đang luyện' : `cần thêm dữ liệu (${best}/${MIN_SAMPLES})`));
       })),
+      memory(c),
       h('p', { class: 'hint' }, 'Chỉ tính từ câu trả lời của bạn (tối đa 40 câu gần nhất mỗi kỹ năng), không tính XP hay thời gian chơi. Đây là ước lượng trong game, không phải chứng chỉ CEFR.')),
     'Từ của tôi': () => {
       const mine = c.words.filter((w) => c.save.cards[w.id]).sort((a, b) => stage(c.save.cards, a.id) - stage(c.save.cards, b.id));

@@ -31,6 +31,12 @@ export interface Attempt {
 export function applyAttempt(s: SaveData, a: Attempt, now = new Date()) {
   rollDay(s, dayKey(now));
   touchStreak(s, now);
+  const last = s.cards[a.id]?.last_review;
+  const gapDays = last ? (now.getTime() - new Date(last).getTime()) / 86_400_000 : 0;
+  if (gapDays >= 1) {
+    s.recall.push({ gapDays: Math.floor(gapDays), ok: a.ok });
+    if (s.recall.length > 500) s.recall.shift();
+  }
   review(s.cards, a.id, a.ok, a.hinted, now);
   // a hinted success proves less than a clean one: keep it out of the ability estimate
   if (!a.noEvidence && !(a.ok && a.hinted)) record(s.evidence[a.skill], a.level, a.ok);

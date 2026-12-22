@@ -80,3 +80,15 @@ describe('echo hunt', () => {
     expect(h.right).toBe(1);
   });
 });
+
+describe('retention log', () => {
+  it('records only answers given a day or more later, with the gap', () => {
+    const s = newSave();
+    const a = { id: 'w_apple', level: 'PreA1', skill: 'reading', ok: true } as const;
+    applyAttempt(s, a, new Date('2026-01-01T10:00:00Z'));
+    applyAttempt(s, a, new Date('2026-01-01T11:00:00Z'));
+    expect(s.recall).toEqual([]);
+    applyAttempt(s, { ...a, ok: false }, new Date('2026-01-09T12:00:00Z'));
+    expect(s.recall).toEqual([{ gapDays: 8, ok: false }]);
+  });
+});

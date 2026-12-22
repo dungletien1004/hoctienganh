@@ -3,6 +3,8 @@ import { review, dueIds, stage, type Cards } from '../src/learning/srs';
 import { record, skillLevel, workingLevel } from '../src/learning/proficiency';
 import { answer, isDone, result, startPlacement } from '../src/learning/placement';
 import { blank, isCorrect, wordChallenge } from '../src/learning/challenge';
+import { pickPairs } from '../src/learning/pairs';
+import { mulberry32 } from '../src/core/util';
 import { migrate, newSave } from '../src/core/save';
 import type { Word } from '../src/content/types';
 import { touchStreak } from '../src/game/rules';
@@ -115,5 +117,16 @@ describe('question choice', () => {
   const word = { id: 'w_cat', en: 'cat', vi: 'con mèo', topic: 'animals', icon: '🐱', ex: 'I see a cat.', exVi: 'Tôi thấy một con mèo.', level: 'PreA1' } as Word;
   it('asks for a kind the learner has not passed yet', () => {
     for (let i = 0; i < 20; i++) expect(wordChallenge(word, [word], 2, { mic: false, passed: ['listen', 'recall'] }).kind).toBe('spell');
+  });
+});
+
+describe('ear training choice', () => {
+  const pairs = ['s-z', 't-d', 'k-g'].flatMap((focus) => [0, 1, 2].map((i) => ({ a: `${focus}${i}a`, b: 'b', aVi: '', bVi: '', focus, tipVi: '' })));
+  it('favours the sound that keeps being missed', () => {
+    const errors = [{ id: 'pair:back-bag', point: 'k-g', given: '', expected: '', at: 0, count: 4 }];
+    const rnd = mulberry32(5);
+    let kg = 0;
+    for (let i = 0; i < 300; i++) kg += pickPairs(pairs, errors, 3, rnd).filter((p) => p.focus === 'k-g').length;
+    expect(kg / 900).toBeGreaterThan(0.5);
   });
 });

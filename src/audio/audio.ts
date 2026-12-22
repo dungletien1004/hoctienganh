@@ -110,12 +110,13 @@ export const canSpeak = () => typeof speechSynthesis !== 'undefined' && speechSy
 
 if (typeof speechSynthesis !== 'undefined') speechSynthesis.getVoices();
 
-export function say(text: string, rate = 0.9) {
+export function say(text: string, rate = 0.9, voice?: number) {
   if (typeof speechSynthesis === 'undefined') return;
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
   const voices = speechSynthesis.getVoices().filter((v) => v.lang.startsWith('en'));
-  u.voice = voices.find((v) => v.localService && v.lang === 'en-US') ?? voices.find((v) => v.lang === 'en-US') ?? voices[0] ?? null;
+  // ear training passes a number to rotate through the English voices the machine has
+  u.voice = voice !== undefined && voices.length ? voices[voice % voices.length] : voices.find((v) => v.localService && v.lang === 'en-US') ?? voices.find((v) => v.lang === 'en-US') ?? voices[0] ?? null;
   u.lang = u.voice?.lang ?? 'en-US';
   u.rate = rate;
   speechSynthesis.speak(u);
