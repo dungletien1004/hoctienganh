@@ -462,3 +462,56 @@ Chưa kiểm: thắng Sương quay lại rồi sang ngày hôm sau, ghi âm bằ
 ### Nên làm trước
 
 L6-1, L6-2, L6-4, L6-3.
+
+## Lần 7 (kiểm ở `8101ad8`, 2026-12-23) và tổng kết
+
+Bản chụp `git archive 8101ad8`, server riêng (dev và `vite preview`), tắt toàn bộ âm thanh. Chỉ kiểm hồi quy của các sửa sau Lần 6; nội dung B2–C2 mới thêm không được đọc lại. `vitest` 58/58 đạt. Không có lỗi JavaScript. **Số dòng theo `8101ad8`.**
+
+### Lỗi còn lại
+
+Không thấy lỗi nặng.
+
+**L7-1. 360×640: vòng của "Đặt vào đâu?" vẫn bị bảng nhiệm vụ che (vừa; L5-4 chưa hết) [chạy].**
+- Đứng cách mốc 10 đơn vị: bảng kéo tới y=265, vòng sau/trái/phải ở y=186–227. Cách 19 đơn vị: cả bốn vòng ở y=141–199. Bật "Chữ to" thì bảng tới y=298, che cả vòng trước khi đứng cách 10.
+- Sửa: trên màn thấp, từ câu thứ hai bỏ dòng giải thích và đưa "Bỏ ca" lên cùng hàng tiêu đề; hoặc đặt bảng xuống đáy khi đang chơi trò này.
+
+**L7-2. Đóng bảng thì mất tiêu điểm (thấp) [chạy].**
+- `src/ui/dom.ts:37-38` gọi `before.focus()` khi HUD còn `visibility: hidden` (lớp `behind` chỉ được gỡ ở `onChange`), nên tiêu điểm về `body`. Người dùng bàn phím phải Tab lại từ đầu sau mỗi lần đóng.
+- Sửa: gọi `onChange` trước, rồi mới `focus()`.
+
+**L7-3. Máy không có giọng đọc thì gợi ý chữ cái đầu không hiện (thấp) [mã].** `src/main.ts:329`.
+
+### Đã chạy đúng
+
+- Nhập file lưu: bản nhập (tên, 777 xu, B1) còn nguyên sau tải lại và chơi tiếp; file hỏng không đụng bản đang chơi; file cũ thiếu trường được điền mặc định.
+- Ngoại tuyến trên bản build: tải lại được ngay sau lần vào đầu.
+- Săn tiếng vọng bằng câu: có chữ cái đầu; chọn sai không còn vào sổ lỗi hay bằng chứng nghe.
+- Bàn phím: mở bảng thì tiêu điểm vào trong, Esc đóng.
+- Chữ to ở 360×640: các bảng không tràn ngang.
+- Mưa dạng vệt hiện đúng.
+
+Chưa kiểm: micro thật (phần nhả micro chỉ đọc mã ở lần này), điện thoại thật.
+
+## Tổng kết sau 7 lần
+
+| Tiêu chí | Điểm | Ghi chú |
+|---|---|---|
+| Vui | 6,5 | Nhiều việc làm hơn, nhịp đầu game còn nặng thẻ |
+| Dễ tiếp cận | 7 | Bàn phím và ngoại tuyến đã dùng được |
+| Học được | 6,5 | Có đọc, nghe, viết, kể; bằng chứng đã trung thực hơn |
+| Nhớ lâu | 6,5 | Có ôn cách ngày, chưa có số đo trên người thật |
+| Muốn quay lại | 6,5 | Sau truyện còn việc, lý do hằng ngày còn mỏng |
+| Đồ hoạ | 7 | Ổn cho web game |
+| Điện thoại | 6,5 | Bảng nhiệm vụ chiếm nhiều màn hình; chưa thử máy thật |
+
+Điểm do một người đánh giá và kịch bản tự động, không phải người học thật.
+
+### 5 việc đáng làm nhất
+
+1. **Cho 3–5 người Việt ở mức A0–A2 chơi 20 phút, có quan sát.** Mọi điểm "dễ hiểu", "vui", "học được" ở đây vẫn là suy đoán. Ghi chỗ họ dừng, hỏi, bỏ qua; một tuần sau kiểm lại 10 từ.
+2. **Rút nhịp 15 phút đầu:** xen đi lại giữa các thẻ (nhiệm vụ "Grey Boxes" hiện khoảng 12 màn liền trước khi được đi), để thẻ mẫu câu sau lúc đã cần dùng nó.
+3. **Màn nhỏ:** thu gọn bảng nhiệm vụ khi đang đi (L7-1), rồi thử trên điện thoại thật, gồm cần điều khiển, giọng đọc và tốc độ khung hình.
+4. **Lý do quay lại ngày mai:** một việc mới mỗi ngày nhìn thấy được ngay khi vào (từ đến hạn, Sương quay lại, câu thư mới) gom vào một chỗ.
+5. **Kiểm tra người học dùng được tiếng Anh:** thêm vài tình huống phải tự viết hoặc nói câu trọn vẹn ở A2 trở lên (đã có "Chỉ đường" và kể lại, nhưng kể lại không kiểm gì).
+
+Việc nhỏ đi kèm: L7-2, L7-3.

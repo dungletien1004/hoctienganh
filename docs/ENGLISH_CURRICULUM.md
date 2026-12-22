@@ -9,10 +9,10 @@
 | A2 | Farm, Forest | Kể việc đã qua, hỏi đường, so sánh | quá khứ đơn và tiếp diễn, so sánh, going to/will, must/should | 114 | 45 | 5 | 2 / 2 |
 | B1 | Forest, Town | Sắp xếp sự việc, viết báo cáo ngắn, suy đoán | hiện tại hoàn thành, quá khứ hoàn thành, bị động, mệnh đề quan hệ | 84 | 69 | 4 | 2 / 4 |
 | B2 | Town | Lập luận, đề xuất, nói về điều đã không xảy ra | điều kiện loại 3 và hỗn hợp, wish, causative | 37 | 73 | 3 | 2 / 3 |
-| C1 | Lighthouse | Đọc ẩn ý, phản hồi khéo léo | đảo ngữ, câu chẻ, giả định cách, mệnh đề phân từ | 27 | 75 | 4 | 1 / 4 |
-| C2 | Lighthouse | Nắm sắc thái, văn phong, thành ngữ | đảo ngữ nhấn mạnh, fronting, ellipsis, register | 16 | 69 | 3 | 1 / 1 |
+| C1 | Lighthouse | Đọc ẩn ý, phản hồi khéo léo | đảo ngữ, câu chẻ, giả định cách, mệnh đề phân từ | 47 | 75 | 4 | 1 / 4 |
+| C2 | Lighthouse | Nắm sắc thái, văn phong, thành ngữ | đảo ngữ nhấn mạnh, fronting, ellipsis, register | 36 | 69 | 3 | 1 / 1 |
 
-Tổng: 527 từ và cụm từ (86 từ gắn với vật thể trong thế giới 3D), 425 câu ngữ pháp, 28 trang đọc, 10 nhân vật (mỗi người 12 câu thoại nền), 31 nhiệm vụ, 10 truyện kể lại (mức 2 có 6).
+Tổng: 567 từ và cụm từ (86 từ gắn với vật thể trong thế giới 3D), 425 câu ngữ pháp, 28 trang đọc, 10 nhân vật (mỗi người 12 câu thoại nền), 31 nhiệm vụ, 10 truyện kể lại (mức 2 có 6).
 
 ## Phương pháp
 
@@ -28,7 +28,7 @@ Tổng: 527 từ và cụm từ (86 từ gắn với vật thể trong thế gi�
 
 Đây là một bản lát cắt chạy xuyên từ PreA1 đến C2, **chưa phải giáo trình đủ để đạt bất kỳ cấp nào**.
 
-- **Từ vựng rất mỏng so với CEFR.** 527 mục chỉ là phần nhỏ, và đợt bổ sung tập trung ở PreA1 đến B1 nên B2 đến C2 còn mỏng hơn hẳn. Các ước lượng thường gặp cho C2 lên tới nhiều nghìn họ từ.
+- **Từ vựng rất mỏng so với CEFR.** 567 mục chỉ là phần nhỏ, và đợt bổ sung tập trung ở PreA1 đến B1 nên B2 đến C2 còn mỏng hơn hẳn. Các ước lượng thường gặp cho C2 lên tới nhiều nghìn họ từ.
 - **Cấp độ gán theo đánh giá của người soạn**, chưa đối chiếu với English Vocabulary Profile hay English Grammar Profile.
 - **Ngữ pháp:** mọi điểm từ B1 trở lên có ít nhất 3 câu, B1 đến C2 có 69 đến 75 câu mỗi cấp. Một số điểm ở PreA1 đến A2 vẫn chỉ có 1 đến 2 câu. Ba câu một điểm đủ để giới thiệu và ôn, chưa đủ để thành thạo.
 - **Nhiệm vụ ở cấp cao còn ít:** C1 có 5, C2 có 2.
@@ -51,6 +51,8 @@ Người soạn tự đọc lại nội dung, không có người thứ hai ki�
 - **Từ vựng:** câu ví dụ và bản dịch gượng hoặc thiếu (good, where, he, she, shirt, hand, visitor, manage, lonely, significant).
 - **Nhiệm vụ:** vài câu tiếng Anh và bản dịch gượng.
 - **Cấp CEFR:** giữ nguyên. Một số từ như borrow và worry thường được xếp A2 nhưng đang ở B1; chưa chuyển vì chưa đối chiếu với English Vocabulary Profile.
+
+Đợt 11: thêm 20 từ C1 và 20 từ C2 (không gắn vật trên đảo). Viết lại câu ví dụ của các từ có vật trên đảo để khi che từ trong "săn tiếng vọng" còn một đáp án trong khu; đây là đánh giá của người soạn, chưa thử với người học.
 
 ## Hướng mở rộng
 
