@@ -704,6 +704,24 @@ export class World {
     this.goalRing.visible = true;
   }
 
+  private lean = 1;
+
+  /** Bend the walking direction around whatever is just ahead. Short-sighted, not a path finder. */
+  private steer(dx: number, dz: number, ahead: number): [number, number] {
+    for (const turn of [0, 0.6, 1.2, 1.8]) {
+      for (const side of turn ? [this.lean, -this.lean] : [1]) {
+        const c = Math.cos(turn * side), s = Math.sin(turn * side);
+        const x = dx * c - dz * s, z = dx * s + dz * c;
+        if (!this.blocked(this.pos.x + x * ahead, this.pos.z + z * ahead) && !this.blocked(this.pos.x + x * ahead * 0.5, this.pos.z + z * ahead * 0.5)) {
+          // keep to the same side so the walker does not dither in front of a wall
+          if (turn) this.lean = side;
+          return [x, z];
+        }
+      }
+    }
+    return [dx, dz];
+  }
+
   private stopWalking() {
     this.goal = null;
     if (this.goalRing) this.goalRing.visible = false;
@@ -726,8 +744,7 @@ export class World {
       const gap = Math.hypot(this.goal.x - this.pos.x, this.goal.z - this.pos.z);
       if (gap < 0.5) this.stopWalking();
       else {
-        dx = (this.goal.x - this.pos.x) / gap;
-        dz = (this.goal.z - this.pos.z) / gap;
+        [dx, dz] = this.steer((this.goal.x - this.pos.x) / gap, (this.goal.z - this.pos.z) / gap, Math.min(gap, 1.8));
         pace = 1;
       }
     }

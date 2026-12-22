@@ -176,6 +176,18 @@ for (let i = 0; i < 4; i++) {
 }
 if (!(await page.locator('.overlay').innerText()).includes('Chỉ đúng')) jobErrors.push('guiding did not finish');
 
+// tapping beyond the fountain walks round it instead of stopping against it
+await close();
+const round = await page.evaluate(async () => {
+  const g = window.__game, [fx, fz] = g.SPOT_POS.fountain;
+  g.world.teleport(fx, fz + 6);
+  await new Promise((r) => setTimeout(r, 300));
+  g.world.goal = { x: fx, z: fz - 6, stuck: 0 };
+  for (let i = 0; i < 60 && g.world.goal; i++) await new Promise((r) => setTimeout(r, 500));
+  return Math.hypot(g.world.pos.x - fx, g.world.pos.z - (fz - 6));
+});
+if (round > 2) jobErrors.push('did not get round the fountain: ' + round.toFixed(1));
+
 // after the story: today's sentence of Wren's letter clears once
 await close();
 await page.evaluate(() => { const g = window.__game; if (!g.save.questsDone.includes('q_last_letter')) g.save.questsDone.push('q_last_letter'); });
