@@ -425,6 +425,7 @@ async function finishQuest(q: Quest) {
 /** Closing the story deserves more than a toast: the whole island answers, then what was done. */
 function ending() {
   for (const z of openZones(save)) world.celebrate(z);
+  world.party();
   sfx.quest();
   const m = modal('🌈 Đảo đã có tiếng nói trở lại');
   const words = new Set(save.awakened).size;

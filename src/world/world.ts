@@ -8,6 +8,7 @@ import { createLife } from './life';
 import { makeCharacter, makePet, makeWisp, type Character } from './characters';
 import { ISLAND_RADIUS, SPOT_POS, ZONE_INFO, zoneAt } from './layout';
 import { ringPositions } from '../game/place';
+import { createFinale } from './finale';
 import { clamp, lerp, mulberry32 } from '../core/util';
 import { ZONES, type Npc, type SpotId, type Word, type ZoneId } from '../content/types';
 
@@ -177,6 +178,7 @@ export class World {
       const z = ZONE_INFO[id];
       const sign = kit.sprite(z.en, { size: 6.5 });
       sign.position.set(z.x, 10, z.z);
+      this.bigSigns.push(sign);
       this.scene.add(sign);
     }
   }
@@ -505,6 +507,7 @@ export class World {
     wall.position.y = 2.5;
     const lock = kit.sprite(`🔒 ${z.vi}`, { size: 10, font: 52 });
     lock.position.y = 5.5;
+    this.bigSigns.push(lock);
     const g = kit.group(wall, lock);
     g.position.set(z.x, 0, z.z);
     this.scene.add(g);
@@ -965,6 +968,15 @@ export class World {
     return this.rings.findIndex((r) => Math.hypot(r.position.x - this.pos.x, r.position.z - this.pos.z) < 1.9);
   }
 
+  private finale: ReturnType<typeof createFinale> | null = null;
+  private partyUntil = -1;
+
+  /** Lanterns, fireworks and a rainbow, once the last letter has been answered. */
+  party() {
+    this.partyUntil = this.clock + 30;
+    (this.finale ??= createFinale(this.scene)).start();
+  }
+
   setCarry(id: string | null) {
     if ((id ?? '') === this.carriedId) return;
     this.carriedId = id ?? '';
@@ -973,6 +985,17 @@ export class World {
     if (!this.carried) return;
     this.carried.scale.setScalar(0.55);
     this.scene.add(this.carried);
+  }
+
+  /** area names and locks: large, so they must not sit in front of the lens */
+  private bigSigns: THREE.Sprite[] = [];
+
+  private fadeBigSigns() {
+    const at = new THREE.Vector3();
+    for (const s of this.bigSigns) {
+      const d = s.getWorldPosition(at).distanceTo(this.camera.position);
+      s.material.opacity = THREE.MathUtils.clamp((d - 16) / 8, 0, 1);
+    }
   }
 
   /** the player's position as the camera sees it, shared by the foliage shaders */
@@ -990,11 +1013,14 @@ export class World {
   }
 
   private updateCamera(dt: number) {
+    this.finale?.update(dt, this.pos);
     this.placeRings();
     this.carried?.position.set(this.pos.x, 2.9 + Math.sin(this.clock * 3) * 0.08, this.pos.z);
     // tall pines hide the ground in the forest: look down a bit more there
-    this.lift += ((zoneAt(this.pos.x, this.pos.z) === 'forest' ? 0.25 : 0) - this.lift) * Math.min(1, dt * 2);
-    const pitch = Math.min(1.25, this.camPitch + this.lift);
+    // during the party the camera drops to take in the sky
+    const tilt = this.clock < this.partyUntil ? -0.45 : zoneAt(this.pos.x, this.pos.z) === 'forest' ? 0.25 : 0;
+    this.lift += (tilt - this.lift) * Math.min(1, dt * 2);
+    const pitch = THREE.MathUtils.clamp(this.camPitch + this.lift, 0.22, 1.25);
     const flat = Math.cos(pitch) * this.camDist;
     const want = new THREE.Vector3(
       this.pos.x + Math.sin(this.camYaw) * flat,
@@ -1004,6 +1030,7 @@ export class World {
     this.camera.position.lerp(want, Math.min(1, dt * 9));
     this.camera.lookAt(this.pos.x, 1.8, this.pos.z);
     this.camera.updateMatrixWorld();
+    this.fadeBigSigns();
     this.playerInView.value.set(this.pos.x, 1.4, this.pos.z).applyMatrix4(this.camera.matrixWorldInverse);
   }
 
