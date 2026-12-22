@@ -1,5 +1,4 @@
 /** Quest steps that are their own mini-games. Each resolves true when completed, false if closed. */
-import { levelIndex } from '../learning/proficiency';
 import type { Step, Skill, Level } from '../content/types';
 import { shuffle } from '../core/util';
 import { applyAttempt } from '../game/rules';
@@ -220,7 +219,7 @@ export function write(c: Ctx, key: string, step: Of<'write'>, lv: Level): Promis
       win();
     } }, 'Kiểm tra');
     // beginners finish sentences by choosing instead of facing an empty box
-    if (step.frame && levelIndex(lv) < levelIndex('B1')) return frameTask(c, m, win, step, key, lv);
+    if (step.frame) return frameTask(c, m, win, step, key, lv);
     m.body.replaceChildren(lineEl(c, step.prompt), area, list, peek, check, feedback);
   });
 }

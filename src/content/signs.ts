@@ -54,7 +54,7 @@ const A2: Row[] = [
   ['must', 'You must to close the gate.', 'You must close the gate.', 'You must closing the gate.', 'You must closes the gate.', 'Bạn phải đóng cổng.', 'Sau "must" không có "to".'],
   ['countable', 'How many money is the ticket?', 'How much money is the ticket?', 'How many moneys is the ticket?', 'How much moneys is the ticket?', 'Vé hết bao nhiêu tiền?', '"Money" không đếm được: "how much".'],
   ['gerund-like', 'Do you enjoy to swim? Join us!', 'Do you enjoy swimming? Join us!', 'Do you enjoy swim? Join us!', 'Do you enjoy for swim? Join us!', 'Bạn thích bơi không? Tham gia nhé!', 'Sau "enjoy" là V-ing.'],
-  ['preposition-move', 'No jumping in to the pond from of the bridge.', 'No jumping into the pond from the bridge.', 'No jumping at the pond from the bridge.', 'No jumping into the pond since the bridge.', 'Cấm nhảy từ cầu xuống ao.', 'Chuyển động vào trong dùng "into", xuất phát từ đâu dùng "from".'],
+  ['preposition-move', 'No jumping into the pond from of the bridge.', 'No jumping into the pond from the bridge.', 'No jumping at the pond from the bridge.', 'No jumping into the pond since the bridge.', 'Cấm nhảy từ cầu xuống ao.', 'Chuyển động vào trong dùng "into", xuất phát từ đâu dùng "from".'],
   ['too-enough', 'This water is not enough clean to drink.', 'This water is not clean enough to drink.', 'This water is not too clean enough to drink.', 'This water is not clean to enough drink.', 'Nước này không đủ sạch để uống.', '"Enough" đứng sau tính từ.'],
 ];
 

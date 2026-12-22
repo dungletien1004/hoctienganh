@@ -56,7 +56,10 @@ function patternCard(c: Ctx, p: Pattern, body: HTMLElement): Promise<void> {
 }
 
 /** Show one challenge; resolves with what the player did (null = skipped, no penalty). */
-export function ask(c: Ctx, ch: Challenge, body: HTMLElement, opts: { grade?: boolean } = {}): Promise<{ ok: boolean; given: string; hinted: boolean } | null> {
+/** `kind` and `skill` are how it was really answered: the player may choose to type instead. */
+export interface Answer { ok: boolean; given: string; hinted: boolean; kind?: Challenge['kind']; skill?: Challenge['skill'] }
+
+export function ask(c: Ctx, ch: Challenge, body: HTMLElement, opts: { grade?: boolean } = {}): Promise<Answer | null> {
   return new Promise((resolve) => {
     let hinted = false;
     let answered = false;
@@ -67,6 +70,7 @@ export function ask(c: Ctx, ch: Challenge, body: HTMLElement, opts: { grade?: bo
     const submit = (given: string, button?: HTMLElement) => {
       if (answered) return;
       answered = true;
+      body.querySelector('.forgot')?.remove();
       const ok = isCorrect(ch, given);
       area.querySelectorAll('button, input').forEach((b) => ((b as HTMLButtonElement).disabled = true));
       button?.classList.add(ok ? 'right' : 'wrong');
@@ -80,7 +84,7 @@ export function ask(c: Ctx, ch: Challenge, body: HTMLElement, opts: { grade?: bo
         h('strong', {}, ok ? '✨ Chính xác!' : '💡 Chưa đúng'),
         h('div', {}, label),
         !ok || ch.drill ? h('div', { class: 'why' }, why) : '',
-        h('button', { class: 'primary', onclick: () => resolve({ ok, given, hinted }) }, 'Tiếp tục →'),
+        h('button', { class: 'primary', onclick: () => resolve({ ok, given, hinted, kind: ch.kind, skill: ch.skill }) }, 'Tiếp tục →'),
       );
       (feedback.querySelector('button') as HTMLButtonElement).focus();
     };
@@ -165,17 +169,18 @@ export function ask(c: Ctx, ch: Challenge, body: HTMLElement, opts: { grade?: bo
     } else options();
 
     // admitting it beats a lucky guess: it counts as a miss and shows the answer
-    const forgot = opts.grade !== false && (ch.options || ch.tiles) ? h('button', { class: 'ghost small forgot', onclick: () => { forgot!.remove(); submit('—'); } }, '🤷 Chưa nhớ') : null;
+    const forgot = opts.grade !== false && ch.kind !== 'speak' ? h('button', { class: 'ghost small forgot', onclick: () => { forgot!.remove(); submit('—'); } }, '🤷 Chưa nhớ') : null;
     body.replaceChildren(h('div', { class: 'challenge' }, ...head, area, forgot ?? '', feedback));
     if (opts.grade === false) return;
   });
 }
 
-export function record(c: Ctx, ch: Challenge, r: { ok: boolean; given: string; hinted: boolean }, rehearsal = false) {
-  if (r.ok && ch.word && !c.save.passed[ch.id]?.includes(ch.kind)) (c.save.passed[ch.id] ??= []).push(ch.kind);
+export function record(c: Ctx, ch: Challenge, r: Answer, rehearsal = false) {
+  const kind = r.kind ?? ch.kind;
+  if (r.ok && ch.word && !c.save.passed[ch.id]?.includes(kind)) (c.save.passed[ch.id] ??= []).push(kind);
   applyAttempt(c.save, {
     noEvidence: rehearsal,
-    id: ch.id, level: ch.level, skill: ch.skill, ok: r.ok, hinted: r.hinted,
+    id: ch.id, level: ch.level, skill: r.skill ?? ch.skill, ok: r.ok, hinted: r.hinted,
     point: ch.drill?.point ?? ch.word?.topic, given: ch.options?.find((o) => o.value === r.given)?.label ?? r.given,
     expected: ch.word && (ch.kind === 'listen' || ch.kind === 'meaning') ? ch.word.vi : ch.answer,
   });

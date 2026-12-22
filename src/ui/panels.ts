@@ -9,6 +9,7 @@ import { dueIds, stage } from '../learning/srs';
 import { DAILY, newWords, reviewQueue, openZones, rollDay } from '../game/rules';
 import { wordModel } from '../world/models';
 import { GAPS, LETTER } from '../content/letter';
+import { SIGNS } from '../content/signs';
 import { PAGES } from '../content/pages';
 import { readPage } from './pages';
 import { BADGES } from '../game/achievements';
@@ -27,6 +28,16 @@ function memory(c: Ctx) {
     return h('div', {}, `${label}: `, h('b', {}, list.length >= 10 ? `nhớ ${Math.round((list.filter((r) => r.ok).length / list.length) * 100)}%` : `cần thêm dữ liệu (${list.length}/10)`));
   });
   return h('div', { class: 'clue' }, h('b', {}, '🧠 Trí nhớ'), ...rows);
+}
+
+function errorTitle(id: string) {
+  const [kind, rest] = id.split(':');
+  if (kind === 'sign') return `🪧 ${SIGNS.find((s) => s.id === rest)?.wrong ?? 'Biển hiệu'}`;
+  if (kind === 'letter') return `✉️ ${LETTER[Number(rest)]?.en ?? 'Lá thư'}`;
+  if (kind === 'price') return '💰 Nghe giá tiền';
+  if (kind === 'place') return '🧺 Đặt vào đâu?';
+  if (kind === 'pair') return `👂 Tai thính: ${rest}`;
+  return 'Nhiệm vụ';
 }
 
 export function notebook(c: Ctx) {
@@ -56,7 +67,7 @@ export function notebook(c: Ctx) {
       const d = c.drills.find((x) => x.id === e.id);
       const w = c.words.find((x) => x.id === e.id);
       return h('div', { class: 'error-note' },
-        h('b', {}, d ? d.prompt : w ? `${w.en} — ${w.vi}` : 'Nhiệm vụ'),
+        h('b', {}, d ? d.prompt : w ? `${w.en} — ${w.vi}` : errorTitle(e.id)),
         h('div', {}, `Bạn trả lời: ${e.given || '—'} · Đúng: ${e.expected} · Sai ${e.count} lần`),
         d ? h('div', { class: 'why' }, d.explainVi) : '');
     })) : h('p', {}, 'Chưa có lỗi nào được ghi lại.')),
