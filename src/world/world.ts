@@ -244,7 +244,9 @@ export class World {
     };
     const dummy = new THREE.Object3D();
     const instanced = (geom: THREE.BufferGeometry, items: Item[], y: number, palette: number[], shadow: boolean, vertexColors = false) => {
-      const m = new THREE.InstancedMesh(geom, new THREE.MeshLambertMaterial({ flatShading: true, vertexColors }), items.length);
+      const leaves = new THREE.MeshLambertMaterial({ flatShading: true, vertexColors });
+      this.seeThrough(leaves);
+      const m = new THREE.InstancedMesh(geom, leaves, items.length);
       const base: THREE.Color[] = [];
       items.forEach((it, i) => {
         dummy.position.set(it.x, y * it.s, it.z);
@@ -943,6 +945,20 @@ export class World {
     this.scene.add(this.carried);
   }
 
+  /** the player's position as the camera sees it, shared by the foliage shaders */
+  private playerInView = { value: new THREE.Vector3() };
+
+  /** Dither away leaves that stand between the camera and the player. */
+  private seeThrough(mat: THREE.Material) {
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uPlayer = this.playerInView;
+      shader.fragmentShader = 'uniform vec3 uPlayer;\n' + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+        vec3 seen = -vViewPosition;
+        if (seen.z > uPlayer.z + 1.5 && distance(seen.xy / -seen.z, uPlayer.xy / -uPlayer.z) < 0.22
+          && mod(floor(gl_FragCoord.x) + 2.0 * floor(gl_FragCoord.y), 4.0) > 0.5) discard;`);
+    };
+  }
+
   private updateCamera(dt: number) {
     this.carried?.position.set(this.pos.x, 2.9 + Math.sin(this.clock * 3) * 0.08, this.pos.z);
     // tall pines hide the ground in the forest: look down a bit more there
@@ -956,6 +972,8 @@ export class World {
     );
     this.camera.position.lerp(want, Math.min(1, dt * 9));
     this.camera.lookAt(this.pos.x, 1.8, this.pos.z);
+    this.camera.updateMatrixWorld();
+    this.playerInView.value.set(this.pos.x, 1.4, this.pos.z).applyMatrix4(this.camera.matrixWorldInverse);
   }
 
   orbit(dx: number, dy: number) {
