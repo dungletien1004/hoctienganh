@@ -10,3 +10,4 @@
 - Đóng bảng giữa chừng một nhiệm vụ: bước đó làm lại từ đầu.
 - Nhân vật có thể đi ra mặt nước ở vài mép đảo; chưa có va chạm với mọi vật trang trí.
 - Cây trong rừng đôi lúc che vật ở gần.
+- Chơi ngoại tuyến chỉ có sau lần tải thứ hai (service worker lưu cache khi đã kiểm soát trang). Đã kiểm trên bản build bằng Edge ẩn.

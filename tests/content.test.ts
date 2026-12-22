@@ -107,6 +107,19 @@ describe('quests', () => {
     }
   });
 
+  it('give carried objects a real, visible word that the instruction names', () => {
+    let carried = 0;
+    for (const { quest, step } of steps) {
+      if (step.type !== 'find' || !step.carry) continue;
+      carried++;
+      const word = words.get(step.carry);
+      expect(word?.icon, `${quest} carry ${step.carry}`).toBeTruthy();
+      expect(step.instruction.en.toLowerCase(), quest).toContain(word!.en.toLowerCase());
+      expect(step.done?.en && step.done.vi, `${quest} done`).toBeTruthy();
+    }
+    expect(carried).toBeGreaterThan(0);
+  });
+
   it('only serve menu items that exist and have an icon', () => {
     for (const { quest, step } of steps) {
       if (step.type !== 'serve') continue;

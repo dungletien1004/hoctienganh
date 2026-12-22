@@ -149,8 +149,8 @@ const MAIN: Quest[] = [
     requires: ['q_recipe'],
     steps: [
       { type: 'practice', words: ['w_cow', 'w_sheep', 'w_horse', 'w_chicken', 'w_rabbit'], drills: ['g_a1_08', 'g_a1_09'], intro: l('Call each animal by its name.', 'Gọi đúng tên từng con.') },
-      { type: 'find', instruction: l('The horse is waiting in the barn. Go and see it.', 'Con ngựa đang đợi trong kho. Vào xem nó đi.'), spot: 'barn' },
-      { type: 'find', instruction: l('Now find the sheep. They like the apple tree.', 'Giờ đi tìm đàn cừu. Chúng thích chỗ cây táo.'), spot: 'apple_tree' },
+      { type: 'find', instruction: l('Take this carrot to the horse in the barn.', 'Mang củ cà rốt này vào kho cho ngựa.'), spot: 'barn', carry: 'w_carrot', done: l('The horse eats the carrot.', 'Con ngựa ăn củ cà rốt.') },
+      { type: 'find', instruction: l('Take this apple to the sheep by the apple tree.', 'Mang quả táo này cho đàn cừu ở chỗ cây táo.'), spot: 'apple_tree', carry: 'w_apple', done: l('The sheep like the apple.', 'Đàn cừu thích quả táo.') },
       { type: 'build', prompt: l('Tell Rosa the good news about the animals.', 'Nói với Rosa: bây giờ đàn vật vui rồi.'), answer: 'The animals are happy now' },
     ],
     reward: { coins: 60, xp: 80, item: 'w_egg' },
@@ -192,7 +192,7 @@ const MAIN: Quest[] = [
     hookVi: 'Trong rừng có một lối đi chỉ hiện ra khi bạn hiểu chỉ dẫn.',
     requires: ['q_harvest'],
     steps: [
-      { type: 'find', instruction: l('Start at the forest gate. Do not go left.', 'Bắt đầu ở cổng rừng. Đừng rẽ trái.'), spot: 'forest_gate' },
+      { type: 'find', instruction: l('Take this torch to the forest gate. Do not go left.', 'Cầm đuốc này tới cổng rừng. Đừng rẽ trái.'), spot: 'forest_gate', carry: 'w_torch', done: l('The torch lights the path.', 'Ngọn đuốc soi sáng lối đi.') },
       { type: 'practice', words: ['w_footprint', 'w_torch', 'w_owl', 'w_fox'], drills: ['g_a2_04', 'g_a2_05', 'g_a2_14'], intro: l('Before we go, tell me what you saw and where you went.', 'Trước khi đi, kể tôi nghe bạn thấy gì, đã đi đâu.') },
       { type: 'find', instruction: l('Walk past the gate to the pond. Stop where the frogs are.', 'Qua cổng rồi đi tới cái ao. Dừng ở chỗ có ếch.'), spot: 'pond' },
       {
@@ -331,7 +331,7 @@ const MAIN: Quest[] = [
     hookVi: 'Ione không đuổi bạn đi. Bà chỉ không chịu nói thành lời điều đã xảy ra.',
     requires: ['q_council'],
     steps: [
-      { type: 'find', instruction: l('If you must pry, start where I watched her go: out on the cliff.', 'Nếu cứ muốn đào bới thì bắt đầu ở nơi ta nhìn con bé đi: ngoài vách đá.'), spot: 'cliff' },
+      { type: 'find', instruction: l('If you must pry, take my spyglass out to the cliff, where I watched her go.', 'Nếu cứ muốn đào bới thì cầm ống nhòm của ta ra vách đá, nơi ta đã nhìn con bé đi.'), spot: 'cliff', carry: 'w_spyglass', done: l('Through the spyglass, the clock tower is perfectly clear.', 'Qua ống nhòm, tháp đồng hồ hiện rõ mồn một.') },
       {
         type: 'mystery', title: l('The keeper\'s logbook', 'Sổ nhật trình'),
         clues: [
@@ -392,7 +392,7 @@ const MAIN: Quest[] = [
         mustInclude: ['I never meant', 'had I', 'come home'], minWords: 40,
         sample: 'Dear Wren, I never meant what I said that night. Had I found the courage to ring the bell, you might have stayed, and I have regretted my pride every day since. The lamp is lit. Please come home, if you still wish to.',
       },
-      { type: 'find', instruction: l('Now go to the lighthouse lamp. I will follow you. It is time.', 'Giờ đi đến chỗ đèn hải đăng. Ta sẽ theo sau. Đến lúc rồi.'), spot: 'lighthouse' },
+      { type: 'find', instruction: l('Now carry your letter up to the lighthouse lamp. It is time.', 'Giờ mang lá thư của bạn lên chỗ đèn hải đăng. Đến lúc rồi.'), spot: 'lighthouse', carry: 'w_letter', done: l('Ione reads the letter once more and lights the lamp.', 'Ione đọc lại lá thư lần nữa rồi thắp đèn.') },
     ],
     reward: { coins: 300, xp: 500, item: 'w_beacon' },
     outro: [
@@ -410,7 +410,7 @@ const SIDE: Quest[] = [
     requires: ['q_arrival'],
     steps: [
       { type: 'practice', words: ['w_cat', 'w_dog', 'w_bird'], drills: ['g_prea1_15', 'g_prea1_18'], intro: l('My cat! Where is my cat?', 'Mèo của mình! Mèo đâu rồi?') },
-      { type: 'find', instruction: l('Look! The cat is at the fish stall.', 'Kìa! Mèo ở chỗ sạp cá.'), spot: 'fish_stall' },
+      { type: 'find', instruction: l('Take this fish. Go to the fish stall.', 'Cầm con cá này. Ra sạp cá.'), spot: 'fish_stall', carry: 'w_fish', done: l('Look! The cat likes the fish.', 'Nhìn kìa! Mèo thích con cá.') },
       { type: 'build', prompt: l('Tell Pip: the cat is black.', 'Nói với Pip: con mèo màu đen.'), answer: 'The cat is black' },
     ],
     reward: { coins: 25, xp: 30 },
@@ -449,7 +449,7 @@ const SIDE: Quest[] = [
     requires: ['q_cafe'],
     steps: [
       { type: 'practice', drills: ['g_a1_14', 'g_a1_16', 'g_a1_20'], words: ['w_fountain', 'w_happy'], intro: l('The children used to play there. Let us wake it.', 'Lũ trẻ từng chơi ở đó. Ta đánh thức nó đi.') },
-      { type: 'find', instruction: l('Go to the fountain in the square.', 'Ra đài phun nước ở quảng trường.'), spot: 'fountain' },
+      { type: 'find', instruction: l('Take this flower to the fountain in the square.', 'Mang bông hoa này ra đài phun nước ở quảng trường.'), spot: 'fountain', carry: 'w_flower', done: l('You put the flower by the water.', 'Bạn đặt bông hoa cạnh mặt nước.') },
       {
         type: 'write', prompt: l('Write at least eight words about your family. Use "I have" and "My".', 'Viết ít nhất tám từ về gia đình. Dùng "I have" và "My".'),
         mustInclude: ['I have', 'My'], minWords: 8,
@@ -494,7 +494,7 @@ const SIDE: Quest[] = [
     hookVi: 'Người xưa khắc lên đá lời cảnh báo về một màn sương khác.',
     requires: ['q_forest'],
     steps: [
-      { type: 'find', instruction: l('Head to the ring of ancient stones beyond the trees.', 'Đến vòng đá cổ sau rặng cây.'), spot: 'stone_circle' },
+      { type: 'find', instruction: l('Take this map to the ring of ancient stones beyond the trees.', 'Mang bản đồ này đến vòng đá cổ sau rặng cây.'), spot: 'stone_circle', carry: 'w_map', done: l('The map matches the marks on the stones.', 'Bản đồ khớp với các dấu khắc trên đá.') },
       {
         type: 'mystery', title: l('The old warning', 'Lời cảnh báo xưa'),
         clues: [
@@ -543,7 +543,7 @@ const SIDE: Quest[] = [
           l('We therefore recommend holding it on a single evening this spring.', 'Do đó chúng tôi đề nghị tổ chức một tối mùa xuân này.'),
         ],
       },
-      { type: 'find', instruction: l('We will hang the lanterns at the town hall. Go and look at the doors.', 'Ta sẽ treo đèn lồng ở toà thị chính. Ra xem cửa chính đi.'), spot: 'town_hall' },
+      { type: 'find', instruction: l('Take the first lantern to the town hall and hang it above the doors.', 'Mang chiếc đèn lồng đầu tiên đến toà thị chính và treo trên cửa.'), spot: 'town_hall', carry: 'w_lantern', done: l('The first lantern is up.', 'Chiếc đèn lồng đầu tiên đã được treo.') },
       { type: 'practice', drills: ['g_b2_13', 'g_b2_15'], words: ['w_postpone', 'w_persuade', 'w_budget'], intro: l('Now help me draft the announcement.', 'Giờ giúp tôi thảo thông báo.') },
     ],
     reward: { coins: 130, xp: 170, item: 'w_lantern' },
