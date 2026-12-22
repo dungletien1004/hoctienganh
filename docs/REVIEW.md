@@ -279,3 +279,61 @@ Lượt chơi hết truyện không bị kẹt. Một lượt trước đó kị
 ### Nên làm trước
 
 L3-1 (sửa một dòng), L3-2, rồi L3-3.
+
+## Lần 4 (kiểm ở `cf15d7f`, 2026-12-22)
+
+Bản chụp `git archive cf15d7f`, server riêng, tắt toàn bộ âm thanh, khung 1280×800 và 360×640 (cảm ứng giả lập). Không có lỗi JavaScript. **Số dòng theo `cf15d7f`**; các commit sau đó chưa được đánh giá. Phần lớn trạng thái được dựng bằng cách sửa file lưu (chế độ dev).
+
+### Lỗi tìm được
+
+Không thấy lỗi chặn chơi.
+
+**L4-1. Bấm "Tự gõ" nhưng vẫn ghi là câu chọn đáp án (vừa) [chạy].**
+- `src/ui/challenge.ts:160` gán `ch` mới bên trong `ask()`, còn nơi gọi (`:207-212`) vẫn giữ `ch` cũ khi `record`.
+- Gõ đúng "boat": file lưu ghi `passed: recall` và bằng chứng **từ vựng**; không có `type`, không có bằng chứng **viết**.
+- Hệ quả: dạng gõ luôn bị coi là "chưa thử", kỹ năng viết không lên dù người học tự gõ.
+- Sửa: `ask()` trả về `kind` và `skill` thực tế, `record` dùng giá trị đó.
+
+**L4-2. Câu phải gõ không có "Chưa nhớ" và không có lối đi tiếp (vừa) [chạy].**
+- `src/ui/challenge.ts:168` chỉ tạo nút khi câu có lựa chọn hoặc mảnh ghép. Ở câu "Viết bằng tiếng Anh", ô trống bấm "Kiểm tra" không có gì xảy ra; người quên từ chỉ còn gõ bừa hoặc đóng bảng.
+- Đây là chỗ cần "Chưa nhớ" nhất. Sửa: hiện nút cho cả `type` và `cloze`.
+
+**L4-3. "Sửa biển hiệu" trả xu không giới hạn (thấp) [chạy + mã].**
+- `src/ui/signs.ts:26`: 2 xu mỗi biển đúng, không đi qua trần ca làm như phục vụ và săn tiếng vọng. Bấm bừa cũng được 2–3 trên 6.
+- Sửa: dùng `payShift`.
+
+**L4-4. Sổ lỗi không đọc được với các trò mới (thấp) [chạy].**
+- `src/ui/panels.ts:55-61`: biển hiệu, lá thư, tính tiền đều mang tiêu đề "Nhiệm vụ". Lỗi lá thư chỉ còn "Bạn trả lời: an · Đúng: the", không có câu.
+- Sửa: tra `id` theo tiền tố `sign:`, `letter:`, `price:` và hiện câu gốc.
+
+**L4-5. Vài chỗ nhỏ (thấp).**
+- Người chơi C2 gặp biển cấp A1–A2 ("There is many apples", "I lose my cat"): không đủ biển gần cấp thì lấy cả kho (`src/ui/signs.ts:15-16`). **[chạy]**
+- Biển `preposition-move` có hai lỗi ("in to" và "from of") trong khi mỗi biển được giới thiệu là một lỗi. **[mã]**
+- Chọn sai biển thì câu đúng không được tô xanh trong danh sách, chỉ ghi ở dưới. **[chạy]**
+- Trả lời xong, nút "Chưa nhớ" vẫn còn, nằm giữa câu trả lời và phản hồi. **[chạy]**
+- Chạm để đi không tự vòng qua vật cản: nhân vật dừng lại, phải chạm thêm. **[chạy]**
+
+### Đã chạy đúng
+
+- Đánh thức cụm 3 từ: đủ ba dạng (nghe, ghép chữ, chọn), ba từ cùng trở lại ở cả hai khung; đóng giữa chừng không kẹt.
+- Chạm để đi: nhân vật đi tới, có vòng đích; chạm vào nhân vật thường đến đủ gần để nói chuyện.
+- "Chưa nhớ" ở câu chọn: hiện đáp án và lý do.
+- Lá thư: chọn sai thì báo và cho chọn lại, chọn đúng thì câu hiện đầy đủ.
+- Tính tiền: ba khách, chọn sai có giải thích -teen/-ty và phát lại.
+- Sổ Trí nhớ: báo "cần thêm dữ liệu" khi chưa đủ 10 câu. Phần trăm khi đủ dữ liệu chưa được kiểm.
+- File lưu cũ (thiếu `letter`, `recall`, `yard`, `passed`) nạp được; bảng "Chào mừng trở lại" mở đúng.
+- L3-1, L3-2 đã sửa trong mã. L3-4: cây không còn che nhân vật; tán ở mép dưới khung máy tính vẫn đặc.
+
+### Điểm
+
+| Tiêu chí | Lần 3 | Lần 4 | Lý do ngắn |
+|---|---|---|---|
+| Vui | 6 | 6,5 | Đánh thức theo cụm, có chuỗi thưởng; thêm việc để làm |
+| Dễ tiếp cận | 6,5 | 7 | Chạm để đi, thẻ mẫu nêu đủ quy tắc |
+| Học được | 5,5 | 6 | Biển hiệu đúng lỗi người Việt, luyện -teen/-ty; câu gõ ghi sai dạng |
+| Nhớ lâu | 5,5 | 6 | Nhớ lại trước khi xem lựa chọn, có đo sau 1 ngày |
+| Muốn quay lại | 5 | 6 | Thư phải giải mỗi ngày, sân nhà để trang trí, lời chào khi quay lại |
+| Đồ hoạ | 7 | 7 | Không đánh giá thay đổi nhân vật và con vật một cách riêng |
+| Điện thoại | 7 | 7 | Các bảng mới vừa khung 360×640 |
+
+Điểm vẫn là cảm nhận của một người đánh giá chơi qua kịch bản, chưa có người học thật.

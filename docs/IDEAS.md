@@ -67,3 +67,32 @@ Mã nhắc tới theo `69b030a`; `main.ts`, `audio.ts` đang được sửa nên
 
 ## Thứ tự làm đêm nay
 1 → 2 → 3 → 4. Mục 5 nên vào sớm vì dữ liệu không thu lại được về sau. Mục 10 không nên bắt đầu khi chưa xong các mục trên.
+
+## Sau kết truyện
+
+Theo `main` tại `cf15d7f`. "Xong truyện" = `save.questsDone.includes('q_last_letter')` (viết một hàm `ended(save)` dùng chung). Mỗi việc ước chừng ≤1 giờ, gồm test; chỉ dùng cơ chế đã có. Sức hút của cả 5 việc là **[GĐ]**, chưa thử với người chơi. Xếp theo nên làm trước.
+
+### E1. Mục tiêu mới: "Đảo rực rỡ"
+- **Làm:** thay dòng "Hãy chăm vườn từ…" ở cuối `drawTracker` (`main.ts`) khi `ended`: cho khu có tỉ lệ từ `stage(cards,id) >= 3` thấp nhất, hiện "Làm <khu> rực rỡ: x/y từ nhớ vững" và nút "Ôn khu này" gọi `practice()` tối đa 8 từ của khu (ưu tiên đến hạn, rồi `stability` thấp). Đủ 100% thì thêm huy hiệu `gold_<zone>` trong `achievements.ts`, +150 xu, `world.celebrate(zone)`.
+- Không còn từ nào đến hạn thì ghi "Mai quay lại", không cho ôn dồn để cày.
+- **Kiểm chứng:** unit cho hàm chọn khu và danh sách ôn; huy hiệu chỉ cấp một lần.
+
+### E2. Sương về theo ngày
+- **Làm:** sau kết truyện, mỗi ngày một khu (chọn theo `dayKey()`) có Sương Chúa trở lại: thêm vào `bossZones()` nếu `save.fogDay !== dayKey()`. `bossFight` dùng 7 từ đến hạn hoặc yếu nhất của khu thay vì ngẫu nhiên. Thắng: +60 xu, đặt `save.fogDay`, không `push` huy hiệu lần nữa. Bỏ qua không mất gì, không cộng dồn.
+- **Kiểm chứng:** unit: hôm nay đã thắng thì không xuất hiện, sang ngày thì có; e2e đổi ngày giả.
+
+### E3. Khách du lịch hỏi đường (người chơi trả lời, không chỉ nghe)
+- **Làm:** thêm việc trong `jobBoard`: nghe và đọc câu đố từ `PLACES` của `jobs.ts` ("Where is the place where you can borrow books?"), người chơi trả lời. Dưới A2 chọn 1 trong 4; từ A2 ghép mảnh hoặc gõ ("It is the library."), chấm bằng `normalize`, chấp nhận "the library". 4 khách mỗi ca, trả qua `payShift`. Chọn 1/4 ghi `hinted` khi đúng; gõ đúng ghi skill `writing`.
+- **Kiểm chứng:** unit: nhiễu không trùng đáp án, mọi địa danh có đáp án được chấp nhận; e2e một ca.
+
+### E4. Săn tiếng vọng nâng cao: nghe cả câu
+- **Làm:** khi `ended` hoặc trình độ ≥B1, `sayHunt` đọc `word.ex` với từ đích thay bằng tiếng "hmm" ("I put my book on the… hmm"), hoặc đọc nguyên câu nếu `blank()` không tách được. Người chơi vẫn chạm vật như cũ. Máy không có giọng đọc thì hiện câu có chỗ trống. Thưởng 8 xu mỗi vòng đúng ngay.
+- Lưu ý: câu ví dụ phải đủ gợi ý để đoán được từ; lọc trước những từ mà câu có thể khớp hai vật trong khu (danh sách loại trừ viết tay). Không lọc được thì giữ cách đọc nguyên câu.
+- **Kiểm chứng:** test: mọi từ có vật 3D cho ra câu đọc khác rỗng; duyệt tay một khu.
+
+### E5. Wren về đảo: thư mới có chỗ trống
+- **Làm:** thêm `LETTER_AFTER` (14 câu, cùng định dạng `LETTER`, mỗi câu một chỗ trống mạo từ, -s hoặc thì) kể chuyện phà mùa xuân và Wren sống lại ở đảo ("Yesterday I walked to the harbor."). `letter()` trong `panels.ts` chuyển sang mảng này khi `ended`, với bộ đếm riêng `save.afterLetter` và `save.afterDay` (mỗi ngày tối đa mở một câu, không dùng `streak.days` vì người chơi lâu sẽ mở hết ngay).
+- Nên có giáo viên hoặc người thứ hai đọc lại câu.
+- **Kiểm chứng:** test nội dung: đáp án có trong lựa chọn; unit: cùng ngày không mở hai câu.
+
+**Gợi ý thứ tự:** E1 → E2 (tạo nhịp ngày), rồi E3. E4, E5 khi còn giờ. E5 hết sau 14 ngày nên không thay được E1, E2.

@@ -253,3 +253,31 @@ describe('signs', () => {
     for (const i of [0, 1, 2]) expect(SIGNS.filter((s) => s.answer === i).length).toBeGreaterThanOrEqual(10);
   });
 });
+
+describe('writing frames', () => {
+  const writes = QUESTS.flatMap((q) => q.steps.flatMap((s) => (s.type === 'write' ? [{ q, s }] : [])));
+  /** every sentence a player can build from the correct choices, joined the way the UI joins it */
+  const correct = (frame: (string | string[])[]) => frame.reduce<string[]>((all, part) => {
+    const next = Array.isArray(part) ? part.filter((o) => !o.startsWith('*')) : [part];
+    return all.flatMap((head) => next.map((p) => `${head} ${p}`));
+  }, ['']).map((t) => t.replace(/\s+/g, ' ').replace(/ \./g, '.').trim());
+
+  it('exist for every write step from B1 up, with at least three graded gaps', () => {
+    for (const { q, s } of writes) {
+      if (rank(q.level) < rank('B1')) continue;
+      const graded = (s.frame ?? []).filter((p) => Array.isArray(p) && p.some((o) => o.startsWith('*')));
+      expect(graded.length, q.id).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('meet the requirements and punctuate cleanly in every correct combination', () => {
+    for (const { q, s } of writes) {
+      if (!s.frame) continue;
+      for (const text of correct(s.frame)) {
+        expect(text, q.id).not.toMatch(/ [,;:?!.]/);
+        expect(countWords(text), q.id).toBeGreaterThanOrEqual(s.minWords);
+        for (const phrase of s.mustInclude) expect(text.toLowerCase(), `${q.id} "${phrase}"`).toContain(phrase.toLowerCase());
+      }
+    }
+  });
+});

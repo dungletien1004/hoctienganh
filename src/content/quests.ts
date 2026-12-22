@@ -241,6 +241,7 @@ const MAIN: Quest[] = [
       {
         type: 'write', prompt: l('Write Fern a short report. Use "have found" and "because".', 'Viết báo cáo ngắn cho Fern. Dùng "have found" và "because".'),
         mustInclude: ['have found', 'because'], minWords: 15,
+        frame: ['I have', ['found', '*find', '*finding'], 'a message on the bridge. Wren', ['waited', '*wait', '*waiting'], 'there because she', ['wanted', '*want', '*wanting'], 'her sister', ['to stop', '*stop', '*stopping'], 'her.'],
         sample: 'I have found a message on the bridge. Wren waited there because she wanted her sister to stop her.',
       },
     ],
@@ -318,6 +319,7 @@ const MAIN: Quest[] = [
       {
         type: 'write', prompt: l('Write a short proposal to reopen the lighthouse. Use "evidence", "therefore" and "propose".', 'Viết đề xuất ngắn xin mở lại hải đăng. Dùng "evidence", "therefore" và "propose".'),
         mustInclude: ['evidence', 'therefore', 'propose'], minWords: 30,
+        frame: ['There is clear evidence that the fog', ['began', '*begun', '*has began'], 'on the night the lighthouse', ['went', '*gone', '*going'], 'dark. I therefore propose that the council', ['reopen', '*reopening', '*to reopen'], 'it for one week and', ['record', '*recording', '*to recording'], 'any change in the harbor.'],
         sample: 'There is clear evidence that the fog began on the night the lighthouse went dark. I therefore propose that the council reopen it for one week and record any change in the harbor.',
       },
     ],
@@ -390,7 +392,8 @@ const MAIN: Quest[] = [
       {
         type: 'write', prompt: l('Help Ione reply. Include "I never meant", "had I" and "come home".', 'Giúp Ione viết thư đáp. Có "I never meant", "had I" và "come home".'),
         mustInclude: ['I never meant', 'had I', 'come home'], minWords: 40,
-        sample: 'Dear Wren, I never meant what I said that night. Had I found the courage to ring the bell, you might have stayed, and I have regretted my pride every day since. The lamp is lit. Please come home, if you still wish to.',
+        frame: ['I never meant', ['what I said', '*what did I say', '*that what I said'], 'that night. Had I', ['found', '*find', '*finding'], 'the courage to ring the bell, you might', ['have stayed', '*had stayed', '*stayed have'], '. I', ['have regretted', '*am regretting', '*regret have'], 'my pride every day since. The lamp', ['is', '*are', '*be'], 'lit now. Please come home, if you still wish', ['to', '*for', '*too'], '.'],
+        sample: 'I never meant what I said that night. Had I found the courage to ring the bell, you might have stayed. I have regretted my pride every day since. The lamp is lit now. Please come home, if you still wish to.',
       },
       { type: 'find', instruction: l('Now carry your letter up to the lighthouse lamp. It is time.', 'Giờ mang lá thư của bạn lên chỗ đèn hải đăng. Đến lúc rồi.'), spot: 'lighthouse', carry: 'w_letter', done: l('Ione reads the letter once more and lights the lamp.', 'Ione đọc lại lá thư lần nữa rồi thắp đèn.') },
     ],
@@ -522,7 +525,8 @@ const SIDE: Quest[] = [
       {
         type: 'write', prompt: l('Write a polite notice to the borrower. Use "return" and "would".', 'Viết thông báo lịch sự cho người mượn. Dùng "return" và "would".'),
         mustInclude: ['return', 'would'], minWords: 15,
-        sample: 'Dear reader, your book is ten years late. We would be very grateful if you could return it soon.',
+        frame: ['Dear reader, your book', ['is', '*are', '*has'], 'ten years late. We would be very grateful if you', ['could', '*can to', '*will can'], 'return it soon. The library', ['has kept', '*has keep', '*keeping'], 'a place for it.'],
+        sample: 'Dear reader, your book is ten years late. We would be very grateful if you could return it soon. The library has kept a place for it.',
       },
     ],
     reward: { coins: 90, xp: 110, item: 'w_book' },
@@ -683,6 +687,7 @@ const SIDE: Quest[] = [
       {
         type: 'write', prompt: l('Draft a short public statement. Use "should have", "however" and "from now on".', 'Soạn thông báo ngắn. Dùng "should have", "however" và "from now on".'),
         mustInclude: ['should have', 'however', 'from now on'], minWords: 25,
+        frame: ['The council should have', ['explained', '*explain', '*explaining'], 'why the lighthouse', ['was closed', '*was it closed', '*closed was'], '. The reasons were personal; however, the decision', ['was not', '*did not', '*not was'], '. From now on, every vote', ['will be published', '*will publish by', '*will be publish'], '.'],
         sample: 'The council should have explained why the lighthouse was closed. The reasons were personal; however, the decision was not. From now on, every vote will be published.',
       },
     ],
@@ -746,6 +751,7 @@ const SIDE: Quest[] = [
       {
         type: 'write', prompt: l('Write an invitation from Ione. Use "would be", "no matter" and "whenever".', 'Viết lời mời thay Ione. Dùng "would be", "no matter" và "whenever".'),
         mustInclude: ['would be', 'no matter', 'whenever'], minWords: 25,
+        frame: ['Nothing would be', ['dearer', '*dearest', '*more dearer'], 'to me than', ['to share', '*share to', '*sharing to'], 'a cake with you again. Come whenever you', ['are', '*will be', '*being'], 'ready; no matter how long it', ['takes,', '*will take,', '*is take,'], 'your chair', ['will be', '*will being', '*is be'], 'waiting.'],
         sample: 'Nothing would be dearer to me than to share a cake with you again. Come whenever you are ready; no matter how long it takes, your chair will be waiting.',
       },
       { type: 'practice', drills: ['g_c1_29', 'g_c1_33', 'g_c1_35'], words: ['w_reconcile', 'w_dwell_on'], intro: l('Humour an old woman, dear, while the cake settles.', 'Chiều bà già này một chút trong lúc chờ bánh nguội.') },

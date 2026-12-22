@@ -39,14 +39,22 @@ const SHAPES = {
   crab: (): M[] => [scaled(mesh(ball(0.26, 1), RED, 0, 0.22, 0), 1.3, 0.6, 1), ...eyes(0.09, 0.45, 0.16, 0.05), mesh(box(0.03, 0.14, 0.03), RED, -0.09, 0.36, 0.14), mesh(box(0.03, 0.14, 0.03), RED, 0.09, 0.36, 0.14),
     ...[-1, 1].flatMap((s) => [mesh(ball(0.13, 0), 0xf26b4a, s * 0.45, 0.3, 0.2), ...[0, 1, 2].map((i) => scaled(mesh(box(0.26, 0.05, 0.05), RED, s * 0.38, 0.14, -0.14 + i * 0.13), 1, 1, 1, 0, -s * 0.5))])],
   buoy: (): M[] => [mesh(cyl(0.45, 0.6, 0.7, 9), RED, 0, 0.35, 0), mesh(cyl(0.3, 0.45, 0.45, 9), WHITE, 0, 0.92, 0), mesh(cyl(0.06, 0.06, 0.8, 5), INK, 0, 1.5, 0), mesh(ball(0.18, 0), 0xffd24a, 0, 1.95, 0)],
+  drop: (): M[] => [scaled(mesh(ball(0.17, 0), 0xe8fbff, 0, 0, 0), 1, 2.2, 0.6)],
+  whale: (): M[] => [scaled(mesh(ball(1.6, 1), 0x3d5f86, 0, 0, 0), 1, 0.75, 2.2), scaled(mesh(ball(1.35, 1), 0xdfe9f2, 0, -0.35, 0.5), 0.92, 0.6, 2),
+    ...eyes(1.42, 0.2, 2.1, 0.17), scaled(mesh(cone(0.55, 2.2, 5), 0x3d5f86, 0, 0.3, -3.8), 1, 1, 0.7, -1.25),
+    ...[-1, 1].flatMap((s) => [scaled(mesh(cone(0.6, 1.5, 4), 0x3d5f86, s * 0.8, 1, -4.8), 1, 1, 0.3, 0, -s * 1.15), scaled(mesh(cone(0.5, 1.6, 4), 0x3d5f86, s * 1.8, -0.4, 0.6), 1, 1, 0.3, 0, -s * 1.9)]),
+    ...[0, 1, 2, 3, 4].map((i) => mesh(ball(0.3 - i * 0.02, 0), 0xf2fdff, Math.sin(i * 2) * 0.35 * (i / 3), 1.5 + i * 0.5, 1.6))],
 };
 
 type Kind = keyof typeof SHAPES;
 /** peck: walk a little then dip the head; hop: bounding moves; side: crabs walk sideways */
-type Gait = 'peck' | 'graze' | 'circle' | 'hop' | 'side' | 'bob';
+type Gait = 'peck' | 'graze' | 'circle' | 'hop' | 'side' | 'bob' | 'fall' | 'whale';
 interface Herd { kind: Kind; gait: Gait; x: number; z: number; spread: number; n: number; size: number; /** flee distance from the player */ shy: number; y?: number; }
 
 const HERDS: Herd[] = [
+  // the waterfall's spray: falls in front of the ribbon built in landmarks.ts
+  { kind: 'drop', gait: 'fall', x: 49.9, z: 30.7, spread: 1.2, n: 22, size: 1, shy: 0 },
+  { kind: 'whale', gait: 'whale', x: 72, z: -70, spread: 20, n: 1, size: 1.3, shy: 0 },
   { kind: 'buoy', gait: 'bob', x: 4, z: 97, spread: 26, n: 5, size: 1, shy: 0, y: -1.5 },
   { kind: 'crab', gait: 'side', x: -27, z: 75, spread: 6, n: 6, size: 1, shy: 3 },
   { kind: 'pigeon', gait: 'peck', x: 0, z: 17, spread: 7.5, n: 12, size: 1, shy: 3.5 },
@@ -121,6 +129,22 @@ export function createCritters(high: boolean) {
           x += Math.cos(c.dir) * s; z -= Math.sin(c.dir) * s;
           y += Math.abs(Math.sin(k * 11)) * 0.04;
           roll = Math.sin(k * 11) * 0.08;
+        } else if (h.gait === 'fall') {
+          // a sheet of falling streaks across the face of the waterfall (which faces -0.6, -0.8)
+          const f = (t * 0.9 + i / h.animals.length + (c.phase % 1) * 0.1) % 1;
+          const across = (((i * 7) % h.animals.length) / h.animals.length - 0.5) * h.spread * 1.8;
+          x = h.x - across * 0.8; z = h.z + across * 0.6;
+          y = 7 - f * f * 6.8;
+          yaw = -2.5;
+          stretch = 0.8;
+        } else if (h.gait === 'whale') {
+          // surfaces, spouts and slips under again while circling slowly offshore
+          const a = t * 0.06;
+          x = h.x + Math.cos(a) * 5; z = h.z + Math.sin(a) * 5;
+          yaw = -a;
+          const up = Math.sin(t * 0.55);
+          y = -3.1 + Math.max(0, up) * 3.8;
+          pitch = -Math.cos(t * 0.55) * 0.22;
         } else {
           y += Math.sin(t * 1.4 + c.phase) * 0.16;
           roll = Math.sin(t * 1.1 + c.phase) * 0.18;

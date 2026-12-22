@@ -213,6 +213,64 @@ function giantMushroom(s: number) {
   return g;
 }
 
+/** an unlit mesh: World.mergeStatic keeps it bright at night and gives it a halo */
+function glow(g: THREE.BufferGeometry, color: number, x: number, y: number, z: number) {
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color }));
+  m.position.set(x, y, z);
+  return m;
+}
+
+/** a mossy cliff with a waterfall feeding the pond; faces +z. The falling drops live in critters.ts */
+function waterfall() {
+  const g = group();
+  const rock = (x: number, y: number, z: number, r: number, c: number) => g.add(at(mesh(ball(r, 0), c, x, y, z), x, y * 2, 0, 1, 1.15, 0.85));
+  for (const [x, y, r] of [[-3.6, 1.4, 2.4], [3.6, 1.6, 2.6], [-2.6, 4.4, 2], [2.7, 4.8, 2.1], [0, 3, 2.6], [-1.5, 7, 1.5], [1.6, 7.4, 1.6], [-5.4, 0.8, 1.6], [5.6, 0.9, 1.7]])
+    rock(x, y, -1.6, r, (x + y) % 2 > 0 ? ROCK : 0x6f7b80);
+  for (const [x, y] of [[-3, 6.2], [3, 6.7], [-4.8, 2.9], [4.9, 3.1], [-1.4, 8.3], [1.9, 8.7]]) g.add(mesh(ball(0.75, 0), 0x5da84a, x, y, -1.2));
+  // the water itself: a wide ribbon, lighter streaks and a foaming pool
+  g.add(mesh(box(2.4, 7, 0.4), 0x58c4e4, 0, 3.5, 0.55, false), mesh(box(2.8, 0.5, 2.4), 0x58c4e4, 0, 7, -0.5, false));
+  for (const [x, w] of [[-0.75, 0.22], [0.1, 0.34], [0.8, 0.18]]) g.add(mesh(box(w, 6.8, 0.1), 0xd8f6ff, x, 3.5, 0.78, false));
+  g.add(mesh(cyl(2.6, 2.6, 0.12, 14), 0x4fb3cf, 0, 0.08, 1.6, false));
+  for (let i = 0; i < 9; i++) g.add(mesh(ball(0.34 - (i % 3) * 0.07, 0), 0xf2fdff, -1.4 + i * 0.35, 0.25, 1 + (i % 2) * 0.3, false));
+  return g;
+}
+
+/** a ring of tall mushrooms that light up the forest after dark */
+function glowCaps() {
+  const g = group();
+  for (let i = 0; i < 7; i++) {
+    const a = i * 0.9, r = i ? 1.7 : 0, h = i ? 0.8 + (i % 3) * 0.45 : 2.4;
+    g.add(mesh(cyl(0.09, 0.14, h, 6), 0xe8f4ee, Math.cos(a) * r, h / 2, Math.sin(a) * r),
+      glow(cone(i ? 0.42 : 0.9, i ? 0.36 : 0.7, 8), i % 2 ? 0x7ff0d8 : 0x8fc8ff, Math.cos(a) * r, h + 0.1, Math.sin(a) * r));
+  }
+  return g;
+}
+
+/** a natural stone arch over the road: the doorway to the headland */
+function rockArch() {
+  const g = group();
+  for (let i = 0; i <= 12; i++) {
+    const a = (i / 12) * Math.PI;
+    const thick = 1.25 + Math.abs(Math.cos(a)) * 0.75;
+    g.add(at(mesh(ball(thick, 0), i % 3 ? ROCK : 0x767d8c, Math.cos(a) * 5.4, Math.sin(a) * 6.6 + 0.6, Math.sin(i * 7) * 0.25), i, i * 2.1, 0, 1, 1, 0.8));
+  }
+  g.add(mesh(ball(0.8, 0), 0x6ea84a, -1.2, 8.2, 0), mesh(ball(0.6, 0), 0x6ea84a, 1.6, 7.9, 0.2), flag(RED, 0, 8.2, 0));
+  for (const x of [-3.6, 3.6]) g.add(mesh(box(0.1, 1.2, 0.1), DARKWOOD, x, 4.6, 0.9), glow(box(0.45, 0.6, 0.45), 0xffd27a, x, 3.8, 0.9));
+  return g;
+}
+
+/** ribs, keel and a leaning mast of a ship that did not make it past the rocks */
+function wreck() {
+  const g = group(at(mesh(box(0.5, 0.5, 8), DARKWOOD, 0, 0.3, 0)));
+  for (let i = -3; i <= 3; i++) for (const s of [-1, 1]) {
+    const h = 2.4 - Math.abs(i) * 0.3 - (s > 0 && i % 2 ? 0.8 : 0);
+    g.add(at(mesh(box(0.24, h, 0.3), WOOD, s * 1.25, h / 2, i * 1.1), 0, 0, -s * 0.35));
+  }
+  g.add(at(mesh(box(2.6, 1.8, 0.3), 0x7a3b30, 0, 1.1, -3.8), -0.2), at(mesh(cyl(0.14, 0.2, 6, 6), DARKWOOD, 0.7, 2.6, 0.5), 0, 0, -0.55),
+    at(mesh(box(2.2, 1.6, 0.06), 0xd8d2c0, 1.9, 3.7, 0.5), 0, 0, -0.55));
+  return g;
+}
+
 // ---------- old town ----------
 
 function townGate() {
@@ -301,6 +359,9 @@ export function landmarks(): Placed[] {
     placed(greatTree(), 35, -5, -0.6, [[0, 0, 2.6]]),
     placed(cabin(), 58.5, 17, -1.7, [[0, 0, 3.2]]),
     placed(giantMushroom(1), 31.5, 27, 0, [[0, 0, 0.8]]), placed(giantMushroom(0.65), 33.8, 28.8, 1, [[0, 0, 0.5]]), placed(giantMushroom(1), 57, 4, 2, [[0, 0, 0.7]]),
+    placed(waterfall(), 50.5, 31.5, -2.5, [[-3.4, -1.4, 2.4], [3.4, -1.4, 2.4], [0, -1.4, 2.4]]),
+    placed(glowCaps(), 29, -1, 0, [[0, 0, 1]]),
+    placed(glowCaps(), 61, 7, 1.4, [[0, 0, 1]]),
     // old town
     placed(townGate(), -12.6, -12.2, townAxis, [[-5, 0, 1.7], [5, 0, 1.7]]),
     placed(lift(dome(), 4.9), -30, -53, 0.2),
@@ -312,6 +373,8 @@ export function landmarks(): Placed[] {
     // lighthouse
     placed(rocks(4.3, 11, 1.25), 40, -62),
     placed(house(CREAM, RED, 4.8, 4), 30, -64.5, 0.5, [[0, 0, 2.8]]),
+    placed(rockArch(), 34.6, -36, 0.2, [[-5.4, 0, 1.7], [5.4, 0, 1.7]]),
+    placed(wreck(), 58, -56, 0.9, [[0, -2, 1.8], [0, 2, 1.8]]),
     placed(seaStack(13), 60, -74), placed(seaStack(8), 67, -66, 1), placed(seaStack(10), 47, -84, 2),
   ];
 }

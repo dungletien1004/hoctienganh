@@ -276,6 +276,16 @@ const B2: Row[] = [
   ['unless', 'I\'ll lend you the key ___ you bring it back tonight.', 'as long as', ['unless', 'in case of'], '"As long as" = miễn là.', '"As long as" sets a condition.'],
   ['have-been-ing', 'Her eyes were red. She ___.', 'had been crying', ['has been crying', 'would cry since'], 'Dấu vết ở một mốc quá khứ: had been + V-ing.', 'Past perfect continuous explains a past state.'],
   ['have-been-ing', 'By June, I ___ English for a year.', 'will have been studying', ['am studying', 'have studied since'], 'Kéo dài đến mốc tương lai: will have been + V-ing.', 'Future perfect continuous shows duration.'],
+  ['third-conditional', 'If the ferry had left later, Ione ___ it in time.', 'might have reached', ['might reach yesterday', 'had reached'], 'Loại 3 với khả năng: might have + V3.', 'Use "might have" for a possible past result.'],
+  ['mixed-conditional', 'If Bram had helped, the lamp ___ still be burning today.', 'might', ['had', 'will have'], 'Giả định quá khứ, khả năng ở hiện tại: might + V.', 'A past condition with a possible present result.'],
+  ['wish-past', 'If only I ___ my temper that evening.', 'had kept', ['would keep', 'keep'], '"If only + had V3": tiếc quá khứ.', '"If only" with past perfect shows regret.'],
+  ['passive-report', 'Wren was reported ___ the island at nine fifteen.', 'to have left', ['to leaving', 'that she left'], 'Bị động tường thuật việc trước đó: to have + V3.', 'Perfect infinitive for an earlier action.'],
+  ['causative', 'We\'re having the old lamp ___ by an expert next week.', 'examined', ['examine', 'to examine'], '"Have + vật + V3".', 'Have + object + past participle.'],
+  ['modal-past', 'The window is broken. Somebody must ___ in during the night.', 'have climbed', ['had climbed', 'climbed'], '"Must have + V3".', '"Must have" plus past participle.'],
+  ['inversion-conditional', '___ you require any further help, please ring.', 'Should', ['Would', 'Had'], '"Should you..." = nếu bạn cần (trang trọng).', 'A formal condition.'],
+  ['linking', 'The survey was small. ___, its results are worth reading.', 'Even so', ['Because', 'Whereas'], '"Even so" = dù vậy.', '"Even so" concedes and continues.'],
+  ['comparative-double', 'The less he said, ___ she trusted him.', 'the less', ['less', 'the least'], '"The less..., the less...".', 'A double comparative.'],
+  ['verb-pattern', 'I\'ll never forget ___ that horn for the first time.', 'hearing', ['to hear', 'heard'], '"Forget + V-ing": việc đã trải qua.', '"Forget + -ing" looks back.'],
 ];
 
 const C1: Row[] = [
@@ -324,6 +334,16 @@ const C1: Row[] = [
   ['hedging', 'It is ___ that the ink faded naturally.', 'unlikely', ['improbably', 'hardly'], '"It is unlikely that..." = khó có khả năng.', '"Unlikely" is the adjective to use.'],
   ['dependent-prep', 'She has never been capable ___ lying.', 'of', ['to', 'for'], '"Capable of + V-ing".', 'Use "capable of".'],
   ['dependent-prep', 'He insisted ___ paying for the repairs.', 'on', ['to', 'for'], '"Insist on + V-ing".', 'Use "insist on".'],
+  ['inversion-negative', 'Seldom ___ such a generous offer.', 'have we received', ['we have received', 'we received have'], 'Đảo ngữ sau "Seldom".', 'Invert after "Seldom".'],
+  ['inversion-negative', 'At no time ___ she admit that she was lonely.', 'did', ['was', 'had'], '"At no time + did + S + V".', 'Invert with "did".'],
+  ['inversion-only', 'Only by rebuilding the lamp ___ save the ships.', 'can we', ['we can', 'we could to'], '"Only by..." đầu câu thì đảo.', 'Invert after "Only by".'],
+  ['cleft', 'It was not until dawn ___ the fog lifted.', 'that', ['when it', 'than'], '"It was not until ... that".', 'A fixed cleft pattern.'],
+  ['cleft-what', 'What surprised me most ___ her calm.', 'was', ['it was', 'were'], 'Mệnh đề "What" đi với động từ số ít ở đây.', 'A "what" clause followed by "was".'],
+  ['subjunctive', 'The committee recommends that the bridge ___ closed.', 'be', ['is being', 'to be'], '"Recommend that + S + be".', 'Mandative subjunctive.'],
+  ['participle-clause', 'Not wishing ___ anyone, he slipped out quietly.', 'to wake', ['waking', 'wake'], '"Wish + to V" trong mệnh đề phân từ.', '"Wish" takes the infinitive.'],
+  ['concession', 'However ___ it seems, we must try.', 'hopeless', ['hopelessly', 'hopelessness'], '"However + tính từ + it seems".', '"However" + adjective.'],
+  ['hedging', 'This would ___ to be the earliest record.', 'appear', ['look like', 'seeming'], '"Would appear to be": nói thận trọng.', 'A cautious formal claim.'],
+  ['dependent-prep', 'He takes great pride ___ his clocks.', 'in', ['of', 'for'], '"Take pride in".', 'A fixed preposition.'],
 ];
 
 const C2: Row[] = [
@@ -365,6 +385,15 @@ const C2: Row[] = [
   ['fronting', 'Try ___ she might, the words would not come.', 'as', ['so', 'like'], '"Try as she might" = dù cố đến đâu.', 'A fronted concessive pattern.'],
   ['concession', '___ it may be painful, the truth must be told.', 'Though', ['Despite', 'However much of'], '"Though + mệnh đề" = dù.', '"Though" introduces a clause.'],
   ['concession', 'No matter ___ long it takes, I will wait.', 'how', ['what', 'so'], '"No matter how + trạng từ/tính từ".', '"No matter how long".'],
+  ['inversion-so', 'So absorbed ___ in the logbook that she missed the bell.', 'was she', ['she was', 'did she'], '"So + tính từ + was + S + that".', 'Invert after "So + adjective".'],
+  ['inversion-not-until', 'Not for one moment ___ that she would answer.', 'did I imagine', ['I imagined', 'imagined I'], '"Not for one moment" đầu câu thì đảo.', 'Invert after a negative phrase.'],
+  ['conditional-inverted', 'Had it not ___ for the fog, the truth might never have surfaced.', 'been', ['being', 'be'], '"Had it not been for...".', 'An inverted third conditional.'],
+  ['register', 'We should be grateful if you would ___ us of your decision.', 'apprise', ['tell to', 'say'], '"Apprise someone of" = thông báo (rất trang trọng).', 'A very formal "inform".'],
+  ['nuance', 'His apology was ___ sincere, but I had my doubts.', 'ostensibly', ['ostentatiously', 'obviously not'], '"Ostensibly" = bề ngoài thì; "ostentatiously" = phô trương.', '"Ostensibly" means on the surface.'],
+  ['idiom', 'Let sleeping dogs ___, the old man said.', 'lie', ['lay', 'to lie'], '"Let sleeping dogs lie" = đừng khơi lại chuyện cũ.', 'It means do not stir up old trouble.'],
+  ['collocation', 'The news ___ a heavy toll on her.', 'took', ['made', 'did'], '"Take a toll on" = gây tổn hại.', '"Take a toll" is fixed.'],
+  ['ellipsis', 'He may not have said it, but he certainly ought to ___.', 'have', ['had', 'has'], '"Ought to have" + lược V3.', 'Ellipsis after "have".'],
+  ['fronting', 'Strange as it may ___, I miss the silence.', 'sound', ['be sounding like', 'sounds'], '"Strange as it may sound".', 'A fronted concession.'],
 ];
 
 const build = (level: Level, rows: Row[]): Drill[] =>
