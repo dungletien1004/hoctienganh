@@ -46,6 +46,8 @@ export class World {
   private foliage: { mesh: THREE.InstancedMesh; base: THREE.Color[]; zones: (ZoneId | null)[] }[] = [];
   private sea!: ReturnType<typeof buildSea>;
   private sky = buildSky();
+  /** a warm lantern round the player after dark: the near ground turns amber while the rest stays moonlit */
+  private lantern: THREE.PointLight | null = null;
   private halos!: THREE.Points;
   /** baked landmarks, one mesh per area so they can be culled and drained of colour */
   private statics: { geometry: THREE.BufferGeometry; base: Float32Array; zone: ZoneId | null }[] = [];
@@ -93,6 +95,8 @@ export class World {
     this.sun.shadow.bias = -0.002;
     this.scene.add(this.sun, this.sun.target, this.hemi, this.pet.root, this.gardenGroup, this.sky.mesh);
 
+    // high quality only: a point light costs every lit pixel, though no extra draw call
+    if (high) this.scene.add((this.lantern = new THREE.PointLight(0xffa04a, 0, 19, 1.2)));
     this.buildTerrain();
     this.buildLandmarks();
     this.mergeStatic();
@@ -249,7 +253,8 @@ export class World {
     const dummy = new THREE.Object3D();
     const instanced = (geom: THREE.BufferGeometry, items: Item[], y: number, palette: number[], shadow: boolean, vertexColors = false) => {
       const leaves = new THREE.MeshLambertMaterial({ flatShading: true, vertexColors });
-      this.seeThrough(leaves);
+      // trees and palms (not rocks, grass or flowers) also duck out of the way
+      this.seeThrough(leaves, y === 0 || y >= 1);
       const m = new THREE.InstancedMesh(geom, leaves, items.length);
       const base: THREE.Color[] = [];
       items.forEach((it, i) => {
@@ -884,8 +889,8 @@ export class World {
       out.set(night).lerp(c.set(noon), day).lerp(c.set(golden), dusk * amount);
 
     const { top, horizon, sunDir, sunColor } = this.sky.uniforms;
-    mix(top.value, 0x0d1540, 0x4a9ae6, 0x6a5aa8, 0.85);
-    mix(horizon.value, 0x2b3668, 0xc6e9f7, 0xffab72, 0.9);
+    mix(top.value, 0x101445, 0x4a9ae6, 0x6a5aa8, 0.85);
+    mix(horizon.value, 0x4b3f78, 0xc6e9f7, 0xffab72, 0.9);
     if (rain) {
       top.value.lerp(c.set(0x66758c), 0.6);
       horizon.value.lerp(c.set(0x93a2b4), 0.6);
@@ -895,21 +900,27 @@ export class World {
     (this.scene.background as THREE.Color).copy(horizon.value);
     this.scene.fog!.color.copy(horizon.value);
 
-    mix(this.sun.color, 0x93a8ff, 0xfff0d2, 0xff8a45, 0.9);
+    // night is layered: cyan moonlight from the side, violet from the sky, plum bounced off the ground
+    mix(this.sun.color, 0x7fd6f0, 0xfff0d2, 0xff8a45, 0.9);
     sunColor.value.copy(this.sun.color);
-    this.sun.intensity = (0.75 + 1.95 * day) * (rain ? 0.6 : 1);
-    mix(this.hemi.color, 0x6478d0, 0xcde8ff, 0xffb9a0, 0.7);
-    mix(this.hemi.groundColor, 0x262a4a, 0x8c7a52, 0x6a4466, 0.7);
+    this.sun.intensity = (1.25 + 1.45 * day) * (rain ? 0.6 : 1);
+    mix(this.hemi.color, 0x7463d6, 0xcde8ff, 0xffb9a0, 0.7);
+    mix(this.hemi.groundColor, 0x47283c, 0x8c7a52, 0x6a4466, 0.7);
     this.hemi.intensity = 1.05 + 0.15 * day;
 
     // the sun crosses the sky so shadows swing and stretch through the day; the moon takes over at night
     const a = phase * Math.PI * 2;
-    this.sun.position.set(this.pos.x + Math.cos(a) * 36, 15 + Math.abs(h) * 34, this.pos.z + 20);
+    // the moon hangs lower and to one side, so faces and shadows stay distinct
+    this.sun.position.set(this.pos.x + Math.cos(a) * 36 + this.night * 30, 15 + Math.abs(h) * (34 - this.night * 16), this.pos.z + 20 - this.night * 10);
     this.sun.target.position.copy(this.pos);
     // where the disc is drawn: low over the far shore so it can actually be seen
     sunDir.value.set(Math.cos(a) * 0.8, 0.06 + Math.abs(h) * 0.22, -0.75).normalize();
 
     kit.glass.color.set(0x9fd4ee).lerp(c.set(0xffcf6b), clamp(this.night * 1.6 + dusk * 0.4, 0, 1));
+    if (this.lantern) {
+      this.lantern.intensity = clamp((this.night - 0.2) * 1.5, 0, 1) * 13 * (1 + Math.sin(this.clock * 7) * 0.03);
+      this.lantern.position.set(this.pos.x + 0.6, 3.6, this.pos.z + 0.8);
+    }
     const halo = this.halos.material as THREE.PointsMaterial;
     halo.opacity = clamp((this.night - 0.15) * 1.6, 0, 1);
     this.halos.visible = halo.opacity > 0;
@@ -1007,10 +1018,25 @@ export class World {
   /** the player's position as the camera sees it, shared by the foliage shaders */
   private playerInView = { value: new THREE.Vector3() };
 
-  /** Dither away leaves that stand between the camera and the player. */
-  private seeThrough(mat: THREE.Material) {
+  /**
+   * Keep the view of the player open: a tree standing between them and the camera shrinks to a
+   * sapling, and any leaves still in the way are dithered. (Shadows keep the full height.)
+   */
+  private seeThrough(mat: THREE.Material, duck: boolean) {
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.uPlayer = this.playerInView;
+      shader.uniforms.uDuck = { value: duck ? 1 : 0 };
+      shader.vertexShader = 'uniform vec3 uPlayer;\nuniform float uDuck;\n' + shader.vertexShader.replace('#include <project_vertex>', `
+        vec4 placed = instanceMatrix * vec4(transformed, 1.0);
+        vec3 root = instanceMatrix[3].xyz;
+        vec3 foot = (viewMatrix * vec4(root.x, 1.4, root.z, 1.0)).xyz;
+        float nearer = smoothstep(-0.5, 1.8, foot.z - uPlayer.z);
+        float aside = abs(foot.x / max(-foot.z, 1.0) - uPlayer.x / -uPlayer.z);
+        float k = uDuck * nearer * (1.0 - smoothstep(0.42, 0.6, aside));
+        placed.y *= 1.0 - 0.68 * k;
+        placed.xz = mix(placed.xz, root.xz, 0.3 * k);
+        vec4 mvPosition = modelViewMatrix * placed;
+        gl_Position = projectionMatrix * mvPosition;`);
       shader.fragmentShader = 'uniform vec3 uPlayer;\n' + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
         vec3 seen = -vViewPosition;
         if (seen.z > uPlayer.z + 1.5 && distance(seen.xy / -seen.z, uPlayer.xy / -uPlayer.z) < 0.22
