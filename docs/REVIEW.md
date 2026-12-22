@@ -210,3 +210,72 @@ Chạy trên bản chụp `git archive c689607`, server riêng, tắt toàn bộ
 ### Nên làm trước
 
 L2-1, L2-2, L2-6, rồi L2-4 và L2-3.
+
+## Lần 3 (kiểm ở `15fcc22`, 2026-12-22)
+
+Bản chụp `git archive 15fcc22`, server riêng, tắt toàn bộ âm thanh. **Số dòng theo `15fcc22`**; các commit sau đó chưa được đánh giá.
+
+**Cách chơi thử người mới:** một kịch bản bấm qua giao diện thật, luôn trả lời đúng, **dịch chuyển tức thời** thay cho đi bộ. Đi hết được 23 nhiệm vụ tới dòng "Bạn đã hoàn thành mọi nhiệm vụ", 0 lỗi JavaScript. Kịch bản không cảm được "vui", không trả lời sai, không chơi việc làm. Đường đi bộ được kiểm riêng bằng cách quét va chạm: mọi mốc, nhân vật, bong bóng từ và trang sách đều tới được (chưa xét rào khu bị khoá).
+
+### Điểm
+
+| Tiêu chí | Lần 2 | Lần 3 | Lý do ngắn |
+|---|---|---|---|
+| Vui | 5,5 | 6 | Đảo có cảnh để khám phá; vòng đánh thức từ vẫn lặp |
+| Dễ tiếp cận | 6 | 6,5 | Viết có khung câu; thẻ mẫu còn gây rối |
+| Học được | 5 | 5,5 | Số liệu đúng hơn; thẻ mẫu hay dạy lệch câu đang hỏi |
+| Nhớ lâu | 5,5 | 5,5 | Không đổi đáng kể |
+| Muốn quay lại | 5 | 5 | Thư đã khớp truyện; sau kết truyện chỉ còn chăm vườn |
+| Đồ hoạ | 5 | 7 | Bến, làng, hải đăng, biển, địa hình khác hẳn nhau và có nét riêng |
+| Điện thoại | 6 | 7 | Menu mở không còn đè chữ; nút "Nhận" không cần cuộn |
+
+### Trạng thái mục lần 2
+
+| Mục | Trạng thái |
+|---|---|
+| L2-1 bằng chứng ngữ pháp | Đã sửa **[mã]**; chơi hết truyện có 13 bằng chứng ngữ pháp |
+| L2-2 thẻ mẫu lộ đáp án | Sửa một phần, xem L3-2 |
+| L2-3 viết vô nghĩa | Dưới B1 đã sửa bằng khung câu (có lỗi mới L3-1). Từ B1 vẫn kiểm như cũ **[mã]** |
+| L2-4 xu săn tiếng vọng | Đã sửa **[mã]**: chung trần với việc làm, quá trần còn 1/3 |
+| L2-5 không có giọng đọc | Đã sửa **[mã]** |
+| L2-6 lá thư | Đã sửa **[chạy]** |
+| L2-7 xếp cấp cao bỏ truyện | Có đoạn tóm tắt cho B1 trở lên **[mã]** |
+| L2-8 đoán bừa | Cải thiện **[mô phỏng]**: người đoán lên A1+ còn 16,5% (trước 24%). Người chỉ biết PreA1 vẫn 22% |
+| Giao diện 360×640, 📅 | Đã sửa **[chạy]** |
+| Trang sách (lần 2 chưa mở) | Chạy được **[chạy]**: nhặt, đọc, trả lời sai thì nhắc đọc lại, rồi giải thích; lần đầu ghi bằng chứng đọc |
+
+### Cao
+
+**L3-1. Khung câu viết in ra chữ dính nhau [chạy].**
+- Kết quả hiện và được đọc to: "My grandmother**is** a doctor", "close the gate**tonight**". Câu thứ ba, "I helped**Nana**", suy từ cùng cấu trúc **[mã]**.
+- `src/ui/steps.ts:184`: hai ô chọn đứng liền nhau được nối không có dấu cách; trên màn hình hai ô cũng sát nhau.
+- Đây là câu mẫu người học đem theo, nên phải đúng. Sửa: nối các phần bằng `' '` (phần dọn dấu cách đã có sẵn ở cùng dòng), thêm test cho cả ba khung.
+
+### Vừa
+
+**L3-2. Thẻ "Mẫu câu mới" lấy câu cùng điểm ngữ pháp nhưng khác đáp án, nên thường dạy lệch [chạy].**
+- `src/ui/challenge.ts:188-191`. Cả 11 lượt thẻ ở PreA1/A1 đều có đáp án khác câu hỏi.
+- "Đi với I thì dùng am" → hỏi "It ___ a boat". "Câu phủ định dùng any" → hỏi "I would like ___ water" (đáp án "some"). "I can swim: biết làm gì" → hỏi xin bánh "___ I have a sandwich".
+- Ở `q_farm`, hai thẻ in sẵn chéo nhau: thẻ trước câu 1 là nguyên câu 2, thẻ trước câu 2 là câu 1 vừa làm.
+- Sửa: mỗi điểm ngữ pháp một thẻ viết tay nêu đủ quy tắc (am/is/are, a/an, some/any), ví dụ không trùng câu nào trong bài.
+
+**L3-3. Đánh thức từ là phần chán nhất, và chiếm nhiều nhất [chạy].**
+- Đường chính buộc đánh thức 56 từ: 280 trên 684 màn hình của cả lượt chơi (41%), màn nào cũng theo đúng một khuôn thẻ → nghe → chọn tiếng Anh (`src/main.ts:425`).
+- Bị dồn thành từng đợt 5, 9, 12, 14, 16 từ giữa các chương; càng về sau đợt càng dài.
+- Câu thứ hai hỏi ngay sau thẻ nên gần như không phải nghĩ.
+- Sửa: đánh thức theo cụm 3 từ (xem 3 thẻ rồi hỏi xen kẽ), đổi dạng theo khu (nghe rồi chạy tới, kéo vật về chỗ), và giảm mốc mở khu.
+
+**L3-4. Cây trong rừng che mất màn hình [chạy].** Ở khu rừng, thông đứng giữa máy quay và nhân vật chiếm gần nửa khung 1280×800 và một mảng lớn trên 360×640, che cả bong bóng từ. Sửa: làm mờ cây chắn máy quay, hoặc dọn cây quanh đường đi.
+
+### Thấp
+
+- Bài viết từ B1 vẫn là ô trống cộng "Xem mẫu" chép được. Không còn ghi bằng chứng nên chỉ ảnh hưởng việc học **[mã]**.
+- Kết truyện hay nhưng khép bằng một toast như nhiệm vụ thường; chưa có khoảnh khắc đóng chương (đảo đổi trời, trang tổng kết) **[chạy]**.
+
+### Không thấy chỗ kẹt
+
+Lượt chơi hết truyện không bị kẹt. Một lượt trước đó kịch bản đứng ở đợt đánh thức thứ ba vì không thấy nút "Đánh thức"; lần chạy lại có thử nhiều hướng tiếp cận thì qua. Chưa xác định được do nhân vật đứng gần che nút hay do kịch bản.
+
+### Nên làm trước
+
+L3-1 (sửa một dòng), L3-2, rồi L3-3.
