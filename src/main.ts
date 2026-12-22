@@ -10,7 +10,7 @@ import { SPOT_POS, ZONE_INFO, zoneAt } from './world/layout';
 import { applyAttempt, charLevel, openZones, questState, reviewQueue, rollDay, zoneSaturation } from './game/rules';
 import { dueIds, stage } from './learning/srs';
 import { levelIndex } from './learning/proficiency';
-import { sfx } from './audio/audio';
+import { canSpeak, sfx } from './audio/audio';
 import { h, modal, onModalChange, toast, ui } from './ui/dom';
 import { level, lineEl, speak, speakButton, viMode, type Ctx } from './ui/context';
 import { ask, challengeFor, learnCard, practice, record } from './ui/challenge';
@@ -141,10 +141,9 @@ function huntPick(id: string) {
   toast(`✨ ${word.en} = ${word.vi}`);
   if (r.done) {
     const coins = 5 * hunt!.right;
-    save.coins += coins;
-    save.xp += 20;
-    toast(`🔊 Săn xong: ${hunt!.right}/${hunt!.total} lần đúng ngay · +${coins} 🪙`, 4500);
+    toast(`🔊 Săn xong: ${hunt!.right}/${hunt!.total} lần đúng ngay`, 4500);
     endHunt();
+    payShift(ctx, coins);
   } else {
     drawTracker();
     setTimeout(() => { if (hunt) sayHunt(); }, 900);
@@ -228,7 +227,7 @@ function drawTracker() {
   if (hunt) {
     world.setMarker(null);
     tracker.replaceChildren(h('b', {}, `🔊 Săn tiếng vọng (${hunt.total - hunt.queue.length + 1}/${hunt.total})`),
-      h('div', {}, 'Nghe rồi tới đúng vật đó.'),
+      h('div', {}, canSpeak() ? 'Nghe rồi tới đúng vật đó.' : `Tới đúng vật: “${huntWord().en}” (máy không có giọng đọc)`),
       h('div', { class: 'row' },
         h('button', { class: 'speak', onclick: sayHunt }, '🔊 Nghe lại'),
         h('button', { class: 'ghost small', onclick: endHunt }, 'Thôi')));

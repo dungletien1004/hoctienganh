@@ -98,7 +98,7 @@ export function drillChallenge(d: Drill, rnd = Math.random): Challenge {
   };
 }
 
-const SPELLING: [RegExp, string][] = [[/\bapologize/g, 'apologise'], [/\bfavorite/g, 'favourite'], [/\bneighbor/g, 'neighbour'], [/\bcolor/g, 'colour'], [/\bgray\b/g, 'grey'], [/\bmom\b/g, 'mum'], [/\bharbor/g, 'harbour'], [/\brealize/g, 'realise']];
+const SPELLING: [RegExp, string][] = [[/\bapologize/g, 'apologise'], [/\bfavorite/g, 'favourite'], [/\bneighbor/g, 'neighbour'], [/\bcolor/g, 'colour'], [/\bgray\b/g, 'grey'], [/\bmom\b/g, 'mum'], [/\bmother\b/g, 'mum'], [/\bfather\b/g, 'dad'], [/\bharbor/g, 'harbour'], [/\brealize/g, 'realise']];
 
 export function normalize(s: string): string {
   const base = s.toLowerCase().replace(/[’']/g, "'").replace(/[.,!?;:"]/g, '').replace(/\s+/g, ' ').trim();

@@ -21,16 +21,15 @@ export function isDone(p: Placement): boolean {
   return p.asked >= 3 && p.history.slice(-3).every((h) => h.level === 0 && !h.ok);
 }
 
-/** Highest level answered correctly at least twice, or once without any miss there. */
+/**
+ * Highest level with two correct answers and at most one miss. Placing too high hurts more than
+ * too low: in simulation this keeps guessers' over-placement under one in five.
+ */
 export function result(p: Placement): Level {
-  for (let i = LEVELS.length - 1; i >= 0; i--) {
+  for (let i = LEVELS.length - 1; i > 0; i--) {
     const at = p.history.filter((h) => h.level === i);
     const right = at.filter((h) => h.ok).length;
-    if (right >= 2 && right >= at.length / 2) return LEVELS[i];
-  }
-  for (let i = LEVELS.length - 1; i >= 0; i--) {
-    const at = p.history.filter((h) => h.level === i);
-    if (at.length && at.every((h) => h.ok)) return LEVELS[Math.max(0, i - 1)];
+    if (right >= 2 && at.length - right <= 1) return LEVELS[i];
   }
   return 'PreA1';
 }

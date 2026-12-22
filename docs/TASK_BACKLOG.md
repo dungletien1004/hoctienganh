@@ -3,6 +3,9 @@
 Còn lại từ `docs/REVIEW.md`:
 - [x] Săn tiếng vọng: nghe rồi chạy tới đúng vật
 - [ ] Đánh thức theo cụm
+- [ ] Bài viết dưới B1 đổi sang điền khung câu (vẫn qua được bằng câu vô nghĩa, L2-3)
+- [ ] Đồ họa (đánh giá lần 2 thấy gần như không đổi)
+- [ ] Màn 360×640: bong bóng lời thoại, toast và nút nói chuyện còn sát nhau
 - [x] Pháo sắc màu khi mở khu mới
 - [x] NPC phản ứng theo câu trả lời
 - [x] Lý do quay lại: thư của Wren hiện thêm câu mỗi ngày ghé đảo

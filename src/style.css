@@ -36,6 +36,8 @@ button.danger { color: var(--no); }
   .menus.open { grid-template-columns: 52px 52px 52px; }
   .menus:not(.open) .extra { display: none; }
   .menus .more { display: grid; }
+  .hud:has(.menus.open) .tracker { display: none; }
+  button.small { min-height: 44px; }
   .top-left { max-width: calc(100vw - 76px); }
   #toasts .toast:not(:last-child) { display: none; }
   .menu-btn { width: 52px; }

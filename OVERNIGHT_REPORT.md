@@ -1,6 +1,6 @@
 # Báo cáo qua đêm (bắt đầu 2026-12-22, khoảng 21:40)
 
-*Cập nhật lần cuối: khoảng 22:10 ngày 22/12.*
+*Cập nhật lần cuối: khoảng 22:25 ngày 22/12.*
 
 ## Chạy bản mới nhất
 ```powershell
@@ -33,7 +33,7 @@ Mở http://localhost:5173.
 - Thêm nút "Không biết" ở bài đầu vào; mẫu câu trước ngữ pháp mới; xáo đáp án.
 - "Chơi mới" không đặt lại màu đảo; chính tả Mỹ bị chấm sai; vài lỗi nội dung.
 
-Người đánh giá chấm bản trước khi sửa: vui 4,5 · dễ tiếp cận 4 · học được 4 · nhớ lâu 4,5 · quay lại 4 · đồ họa 5 · điện thoại 5 (trên 10). Chưa chấm lại.
+Người đánh giá chấm bản trước khi sửa: vui 4,5 · dễ tiếp cận 4 · học được 4 · nhớ lâu 4,5 · quay lại 4 · đồ họa 5 · điện thoại 5 (trên 10). Chấm lại ở bản `c689607`: vui 5,5 · dễ tiếp cận 6 · học được 5 · nhớ lâu 5,5 · quay lại 5 · đồ họa 5 · điện thoại 6. Sau đó đã sửa: bằng chứng ngữ pháp, thẻ mẫu lộ đáp án, lá thư lệch truyện, xu săn từ không trần, máy không có giọng đọc, xếp cấp quá cao, vài chỗ chồng giao diện; chưa chấm lại lần ba.
 
 ## Kiểm thử thực tế
 - `npm test` đạt. `npm run e2e` (Edge ẩn, tắt âm): 23/23 nhiệm vụ, ca phục vụ, giao hàng, trận Sương Chúa; nhặt trang sách; không lỗi trang; 249 draw call ở làng. Đóng bảng đánh thức giữa chừng không còn kẹt.

@@ -128,3 +128,85 @@ Chưa rà kỹ nội dung mới thêm ở `644f6b1` (từ, câu ngữ pháp, 24 
 3. Lỗi 5, 6, 7, 9, 10 (số liệu học đang sai, càng để lâu file lưu càng lệch).
 4. Lỗi 4, 8, 14, 19.
 5. Phần còn lại.
+
+## Lần 2 (kiểm ở `c689607`, 2026-12-22)
+
+Chạy trên bản chụp `git archive c689607`, server riêng, tắt toàn bộ âm thanh. Điện thoại là giả lập cảm ứng 390×844, 360×640, 844×390, 667×375. Không có lỗi JavaScript trong các lượt chơi. **Số dòng theo `c689607`.**
+
+### Điểm
+
+| Tiêu chí | Lần 1 | Lần 2 | Lý do ngắn |
+|---|---|---|---|
+| Vui | 4,5 | 5,5 | Săn tiếng vọng bắt người chơi đi và nghe; hết kẹt game |
+| Dễ tiếp cận | 4 | 6 | Tường 5 từ có chỉ dẫn, câu báo Rosa giải được, có "Không biết" |
+| Học được | 4 | 5 | Nghe gọi món đã là nghe thật, ít đoán theo độ dài; thẻ mẫu câu lại lộ đáp án |
+| Nhớ lâu | 4,5 | 5,5 | Số liệu bớt thổi phồng; đổi lại lại thiếu bằng chứng |
+| Muốn quay lại | 4 | 5 | Có lá thư và săn tiếng vọng; thư hết sau 14 ngày |
+| Đồ hoạ | 5 | 5 | Gần như không đổi |
+| Điện thoại | 5 | 6 | Menu gập gọn, phản hồi tự cuộn tới; còn vài chỗ chồng nhau |
+
+### Trạng thái mục lần 1
+
+| Mục | Trạng thái |
+|---|---|
+| 1, 2, 3, 7, G | Đã sửa **[chạy]** |
+| 6, 9, 13, 15, 18, 21–27 | Đã sửa **[mã]**. Còn lại: `mother` cho `mum` vẫn sai; nút nhỏ 36px, chưa tới 44px |
+| 8 | Đã sửa phần lớn: đáp án đúng dài nhất còn 5/17 (trước 14/17), lựa chọn được xáo |
+| 12 | Gần xong **[chạy]**: hiện tên món và câu khách; tiêu đề vẫn chỉ là "Nhiệm vụ" |
+| 4, 10, 11, 14 | Mới sửa một phần, xem dưới |
+| 5 | Đã sửa trong mã **[mã]** |
+| 16, 17, 19, 20 | 19, 20 cải thiện, xem điện thoại; 16, 17 không kiểm lại |
+
+### Cao
+
+**L2-1. Câu ngữ pháp gặp lần đầu ở cấp cao không còn được tính là bằng chứng [mã, chạy một phần].**
+- `src/ui/challenge.ts:184-197`: mọi mục chưa có thẻ đều `record(..., fresh)` → `noEvidence`. Với từ vừa xem thẻ, hoặc câu vừa xem mẫu, thế là đúng. Nhưng từ B1 trở lên không có thẻ mẫu (`:188` chỉ hiện ở chế độ `show`), câu hỏi là câu lạ thật sự mà vẫn bị bỏ.
+- Đánh thức từ không bao giờ được tính (`src/main.ts:435`), đã chạy: đánh thức xong, bằng chứng rỗng.
+- Hệ quả: lên cấp cần 20 câu đúng ≥85% ở cấp đó (`src/learning/proficiency.ts:40`), nay tích rất chậm; C2 chỉ có 12 câu ngữ pháp nên gần như phải đợi ôn lại.
+- Sửa: chỉ đặt `noEvidence` khi người chơi **thật sự** vừa được cho xem đáp án (`learnCard` hoặc `patternCard` đã hiện).
+
+**L2-2. Thẻ "Mẫu câu mới" in đúng đáp án của câu hỏi ngay sau nó (lần 1, mục 14) [chạy].**
+- `src/ui/challenge.ts:49-57` điền đáp án vào chính `prompt`: thấy "It is a boat.", bấm, rồi bị hỏi "It ___ a boat." Người học chỉ chép.
+- Sửa: ví dụ dùng câu khác cùng mẫu ("It is a fish.").
+
+### Vừa
+
+**L2-3. Bài viết vẫn qua được bằng câu vô nghĩa (mục 4) [chạy].**
+- "I have my a a a a a" đã bị chặn, nhưng "I have My one two three four five" và "my xx yy zz I have qq ww" vẫn "Đủ yêu cầu" (`src/ui/steps.ts:179-181`). Bài mẫu xem rồi chép lại được.
+- Viết không còn ghi bằng chứng, nên chỉ còn là vấn đề học, không làm sai số liệu. Sửa: dưới B1 đổi sang điền khung câu.
+
+**L2-4. Săn tiếng vọng kiếm xu không giới hạn [mã].**
+- `src/main.ts:143`: 5 xu mỗi lần đúng, chơi lại bao nhiêu lần cũng được, trong khi việc làm có trần ngày. Sửa: dùng chung trần.
+
+**L2-5. Máy không có giọng tiếng Anh thì không chơi được săn tiếng vọng [mã].**
+- `startHunt` (`src/main.ts:114`) không kiểm `canSpeak`; thanh theo dõi không có chữ. Sửa: hiện từ tiếng Anh khi không có giọng.
+
+**L2-6. Lá thư của Wren lệch cốt truyện.**
+- `src/content/letter.ts` câu 8–10: Wren thấy sương tràn vào làng, mọi người quên tên đồ vật, cô muốn giúp. Theo `src/content/quests.ts:11-13`, Wren đi phà lúc 9:15, rồi Ione mới tắt đèn và sương mới bắt đầu. **[mã]**
+- Câu 2 lộ tên Wren ngay ngày đầu, trước khi người chơi phá ra chữ "W". **[chạy]**
+- Sửa: viết lại 8–10 theo góc nhìn người đi xa; câu đầu ký "W.".
+
+**L2-7. Xếp cấp cao vẫn bỏ qua phần lớn truyện (mục 11) [mã].**
+- `src/main.ts:96-101`: C2 nay được chỉ tới đoạn A2 ở nông trại thay vì "Ione cần bạn", vẫn bỏ bến cảng và làng. Commit sau `c689607` có thêm phần tóm tắt truyện; lần này không kiểm.
+
+**L2-8. Người đoán bừa vẫn dễ bị xếp cao (mục 10).**
+- "Không biết" chạy tốt: toàn bấm "Không biết" thì ra Pre-A1 nhanh, 0 thẻ bị tạo. **[chạy]** Nhưng `result()` (`src/learning/placement.ts:25`) không đổi, nên ai đoán vẫn có khoảng 24% lên A1+.
+
+### Thấp (giao diện)
+
+- **360×640, mở menu ☰:** lưới 3 cột đè lên bảng nhiệm vụ, chữ bị cắt ngang **[chạy]**. Sửa: ẩn bảng theo dõi khi menu mở.
+- **360×640, đầu game:** bong bóng lời thoại, toast và nút "Nói chuyện" xếp sát, chiếm gần nửa dưới; nút "VI" bị ép mép **[chạy]**.
+- **📅 Hôm nay:** lá thư dài đẩy nút "Nhận 🪙" ra ngoài màn ở cả bốn khung; phải cuộn mới thấy **[chạy]**. Sửa: đặt mục tiêu ngày lên trước thư, hoặc thu thư lại chỉ còn câu mới nhất.
+- **Màn ngang, phục vụ:** phản hồi sai đã nhìn thấy, nhưng nút nghe bị cuộn khuất một phần **[chạy]**.
+- **Lá thư:** "Mai quay lại…" nhưng ngày chỉ tăng khi trả lời ít nhất một câu, ghé chơi thôi thì không; không có dấu hiệu báo câu mới **[mã]**.
+
+### Phần mới chạy được
+
+- Săn tiếng vọng: đủ 5 vòng, chọn sai có "Đó là quả cam. Nghe lại nhé.", nhãn từ được ẩn, lần chọn đầu ghi bằng chứng nghe.
+- Lá thư: hiện đúng số câu theo số ngày, bản dịch ẩn sau "Dịch".
+- Menu gập: mở đủ 9 nút ở cả bốn khung.
+- **Trang sách:** chỉ đọc mã (ẩn dòng tiếng Việt, xáo lựa chọn); **chưa mở thử trong trình duyệt**.
+
+### Nên làm trước
+
+L2-1, L2-2, L2-6, rồi L2-4 và L2-3.

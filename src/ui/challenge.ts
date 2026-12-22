@@ -185,7 +185,12 @@ export function practice(c: Ctx, title: string, ids: string[], opts: { intro?: N
         if (fresh && c.words.some((w) => w.id === item.id)) await learnCard(c, item.id, m.body);
         // #14 a beginner is shown a grammar pattern before being asked about it
         const drill = c.drills.find((d) => d.id === item.id);
-        if (fresh && drill && viMode(c) === 'show') await patternCard(c, drill, m.body);
+        const sibling = drill && (c.drills.find((d) => d.point === drill.point && d.id !== drill.id && d.answer !== drill.answer)
+          ?? c.drills.find((d) => d.point === drill.point && d.id !== drill.id));
+        const pattern = fresh && sibling && viMode(c) === 'show' ? sibling : null;
+        if (pattern) await patternCard(c, pattern, m.body);
+        // only an answer given right after seeing a card is rehearsal
+        const rehearsal = fresh && (!drill || !!pattern);
         if (closed) return;
         const ch = challengeFor(c, item.id, item.kind);
         if (!ch) continue;
@@ -194,7 +199,7 @@ export function practice(c: Ctx, title: string, ids: string[], opts: { intro?: N
         if (!item.retry) {
           total++;
           if (r.ok) right++;
-          record(c, ch, r, fresh);
+          record(c, ch, r, rehearsal);
           c.commit();
         }
         if (!r.ok && queue.filter((q) => q.id === item.id).length < 3) queue.push({ id: item.id, retry: true, kind: undefined });

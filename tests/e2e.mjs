@@ -168,7 +168,7 @@ await page.getByRole('button', { name: 'Thêm' }).click();
 if (!(await page.getByRole('button', { name: 'Cài đặt' }).isVisible())) errors.push('phone menu did not unfold');
 await shot('10-phone-menu');
 await page.getByRole('button', { name: 'Hôm nay' }).click();
-if (!(await page.getByText(/Lá thư của Wren/).isVisible())) errors.push('no letter');
+if (!(await page.getByText(/Lá thư ký tên/).isVisible())) errors.push('no letter');
 await shot('12-letter');
 await page.locator('.overlay .x').click();
 await page.getByRole('button', { name: 'Thêm' }).click();

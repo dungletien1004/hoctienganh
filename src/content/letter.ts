@@ -4,16 +4,16 @@ import type { Line } from './types';
 const l = (en: string, vi: string): Line => ({ en, vi });
 
 export const LETTER: Line[] = [
-  l('Hello, my friend.', 'Chào bạn của tôi.'),
-  l('My name is Wren.', 'Tên tôi là Wren.'),
+  l('Hello, my friend. My name starts with W.', 'Chào bạn của tôi. Tên tôi bắt đầu bằng chữ W.'),
+  l('I am far away from you now.', 'Bây giờ tôi đang ở rất xa bạn.'),
   l('I like the sea and honey cake.', 'Tôi thích biển và bánh mật ong.'),
   l('This island is my home.', 'Hòn đảo này là nhà của tôi.'),
-  l('In the morning, I walk to the harbor.', 'Buổi sáng, tôi đi bộ ra bến cảng.'),
-  l('Nana makes tea for me every day.', 'Ngày nào bà Nana cũng pha trà cho tôi.'),
+  l('Every morning, I think about the harbor.', 'Sáng nào tôi cũng nghĩ về bến cảng.'),
+  l('Old Nana made tea for me every day.', 'Ngày trước, hôm nào bà Nana cũng pha trà cho tôi.'),
   l('My sister reads many books.', 'Chị tôi đọc rất nhiều sách.'),
-  l('One night, the fog came to the village.', 'Một đêm nọ, sương mù tràn vào làng.'),
-  l('People forgot the names of things.', 'Mọi người quên mất tên của đồ vật.'),
-  l('I wanted to help them, but I was afraid.', 'Tôi muốn giúp họ, nhưng tôi sợ.'),
+  l('One night, I took the last boat and left.', 'Một đêm nọ, tôi lên chuyến thuyền cuối và ra đi.'),
+  l('I was angry, and I did not look back.', 'Tôi giận, và tôi không ngoảnh lại.'),
+  l('I wanted to come home, but I was afraid.', 'Tôi muốn về nhà, nhưng tôi sợ.'),
   l('If you can read this, the words are coming back.', 'Nếu bạn đọc được dòng này, thì các từ đang trở lại.'),
   l('Every word you learn makes the island a little brighter.', 'Mỗi từ bạn học làm hòn đảo sáng thêm một chút.'),
   l('I have been waiting for someone who does not give up.', 'Tôi đã chờ một người không bỏ cuộc.'),

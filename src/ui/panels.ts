@@ -156,9 +156,9 @@ export function garden(c: Ctx) {
 function letter(c: Ctx) {
   const shown = Math.min(Math.max(1, c.save.streak.days), LETTER.length);
   return h('div', { class: 'clue' },
-    h('b', {}, `✉️ Lá thư của Wren (${shown}/${LETTER.length} câu)`),
+    h('b', {}, `✉️ Lá thư ký tên “W.” (${shown}/${LETTER.length} câu)`),
     ...LETTER.slice(0, shown).map((line) => lineEl(c, line, undefined, true)),
-    shown < LETTER.length ? h('p', { class: 'hint' }, 'Mai quay lại, nét chữ sẽ hiện thêm một câu.') : '');
+    shown < LETTER.length ? h('p', { class: 'hint' }, 'Ngày mai ghé đảo và trả lời một câu, nét chữ sẽ hiện thêm.') : '');
 }
 
 export function daily(c: Ctx) {
@@ -173,7 +173,6 @@ export function daily(c: Ctx) {
   const done = rows.every(([, a, b]) => a >= b);
   m.body.append(
     h('p', {}, `📆 Số ngày bạn đã ghé đảo: ${c.save.streak.days}`),
-    letter(c),
     h('div', { class: 'skills' }, ...rows.map(([name, a, b]) => h('div', { class: 'skill' }, h('span', {}, name), h('div', { class: 'bar' }, h('i', { style: `width:${Math.min(100, (a / b) * 100)}%` })), h('b', {}, `${Math.min(a, b)}/${b}`)))),
     h('button', { class: 'primary', disabled: !done || d.claimed, onclick: () => {
       d.claimed = true;
@@ -183,6 +182,7 @@ export function daily(c: Ctx) {
       m.close();
       toast(`+${DAILY.reward} 🪙`);
     } }, d.claimed ? 'Đã nhận hôm nay' : `Nhận 🪙 ${DAILY.reward}`),
+    letter(c),
   );
 }
 
