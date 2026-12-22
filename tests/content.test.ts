@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CHATTER } from '../src/content/chatter';
 import { DRILLS } from '../src/content/drills';
 import { PAGES } from '../src/content/pages';
+import { SIGNS } from '../src/content/signs';
 import { NPCS } from '../src/content/npcs';
 import { QUESTS } from '../src/content/quests';
 import { LEVELS, SPOTS, ZONES, type Level, type Step, type ZoneId } from '../src/content/types';
@@ -222,5 +223,33 @@ describe('advanced grammar depth', () => {
   it('gives every B1+ grammar point at least 3 questions, so a pattern card has other examples', () => {
     const thin = advanced.filter((d) => DRILLS.filter((x) => x.point === d.point).length < 3);
     expect([...new Set(thin.map((d) => d.point))]).toEqual([]);
+  });
+});
+
+describe('signs', () => {
+  it('cover PreA1 to B2 with unique ids and sentences', () => {
+    expect(SIGNS.length).toBeGreaterThanOrEqual(40);
+    expect(duplicates(SIGNS.map((s) => s.id))).toEqual([]);
+    expect(duplicates(SIGNS.map((s) => s.wrong))).toEqual([]);
+    for (const level of LEVELS.slice(0, rank('B2') + 1)) expect(SIGNS.some((s) => s.level === level), level).toBe(true);
+    expect(SIGNS.filter((s) => rank(s.level) > rank('B2'))).toEqual([]);
+  });
+
+  it('offer three different fixes of similar length, none equal to the broken sign', () => {
+    for (const s of SIGNS) {
+      expect(s.options.length, s.id).toBe(3);
+      expect(duplicates(s.options), s.id).toEqual([]);
+      expect(s.options[s.answer], s.id).toBeDefined();
+      expect(s.options, s.id).not.toContain(s.wrong);
+      const lengths = s.options.map((o) => o.length);
+      expect(Math.max(...lengths) - Math.min(...lengths), s.id).toBeLessThanOrEqual(8);
+      expect(s.vi && s.explainVi, s.id).toBeTruthy();
+    }
+  });
+
+  it('use grammar points that the drills teach, and vary the answer position', () => {
+    const points = new Set(DRILLS.map((d) => d.point));
+    for (const s of SIGNS) expect(points.has(s.point), `${s.id} ${s.point}`).toBe(true);
+    for (const i of [0, 1, 2]) expect(SIGNS.filter((s) => s.answer === i).length).toBeGreaterThanOrEqual(10);
   });
 });

@@ -5,6 +5,8 @@ import { applyAttempt, questState } from '../src/game/rules';
 import { normalize } from '../src/learning/challenge';
 import { huntTargets, pick } from '../src/game/hunt';
 import { priceQuestions } from '../src/game/jobs';
+import { SIGNS } from '../src/content/signs';
+import { pickSigns, SIGN_ROUNDS } from '../src/ui/signs';
 import { mulberry32 } from '../src/core/util';
 import { GAPS, LETTER } from '../src/content/letter';
 import { newSave } from '../src/core/save';
@@ -113,5 +115,15 @@ describe('prices', () => {
       expect(q.choices).toContain((teen - 10) * 10);
       expect(new Set(q.choices).size).toBe(3);
     }
+  });
+});
+
+describe('sign choice', () => {
+  it('stays near the level and puts missed points first', () => {
+    const picked = pickSigns(SIGNS, 2, new Set(['plural']));
+    expect(picked).toHaveLength(SIGN_ROUNDS);
+    expect(picked.every((s) => s.level === 'A1' || s.level === 'A2')).toBe(true);
+    const missed = picked.map((s) => s.point === 'plural');
+    expect(missed).toEqual([...missed].sort((a, b) => Number(b) - Number(a)));
   });
 });

@@ -2,6 +2,7 @@
 import { cafeShift, delivery, priceQuestions, FULL_PAY_SHIFTS, type Errand } from '../game/jobs';
 import { applyAttempt, openZones, rollDay } from '../game/rules';
 import { levelIndex } from '../learning/proficiency';
+import { signGame } from './signs';
 import { SPOT_POS, zoneAt } from '../world/layout';
 import { canSpeak, sfx } from '../audio/audio';
 import { h, modal, toast } from './dom';
@@ -80,5 +81,9 @@ export function jobBoard(c: Ctx, onErrands: (list: Errand[]) => void, onHunt: ()
       m.close();
       onHunt();
     } }, h('span', {}, '🔊 Săn tiếng vọng'), h('small', {}, 'Nghe tên rồi tìm đúng vật trên đảo, chữ bị giấu đi')),
+    h('button', { class: 'option quest', onclick: () => {
+      m.close();
+      signGame(c);
+    } }, h('span', {}, '🪧 Sửa biển hiệu'), h('small', {}, 'Sương làm sai ngữ pháp trên các biển, chọn câu đúng')),
   );
 }

@@ -140,6 +140,16 @@ await page.evaluate(() => window.__game.world.teleport(0, 66));
 await page.waitForTimeout(1200);
 await shot('13-yard');
 
+// broken signs: a round of fixes reaches the summary
+await close();
+await page.getByRole('button', { name: 'Việc làm' }).click();
+await page.getByRole('button', { name: /Sửa biển hiệu/ }).click();
+for (let i = 0; i < 6; i++) {
+  await page.locator('.overlay .sign-fix').first().click();
+  await page.getByRole('button', { name: 'Tiếp →' }).click();
+}
+if (!(await page.locator('.overlay').innerText()).includes('Sửa đúng')) jobErrors.push('sign game did not finish');
+
 // a tap on the ground walks there
 await close();
 await page.evaluate(() => window.__game.world.teleport(0, 66));
