@@ -16,13 +16,13 @@ export interface Sign {
 type Row = [string, string, string, string, string, string, string];
 
 const PRE_A1: Row[] = [
-  ['article', 'This is boat.', 'This is a boat.', 'This is an boat.', 'This a is boat.', 'Đây là một chiếc thuyền.', 'Một vật đếm được số ít cần "a" đứng trước.'],
-  ['article', 'I have a apple.', 'I have an apple.', 'I have apple a.', 'I have the a apple.', 'Tôi có một quả táo.', '"Apple" bắt đầu bằng nguyên âm nên dùng "an".'],
-  ['plural', 'Two cat here.', 'Two cats here.', 'Two cates here.', 'Twos cat here.', 'Ở đây có hai con mèo.', 'Từ hai trở lên thì danh từ thêm "s".'],
-  ['plural', 'We sell five egg.', 'We sell five eggs.', 'We sell fives egg.', 'We sell five egges.', 'Chúng tôi bán năm quả trứng.', 'Sau "five" dùng danh từ số nhiều "eggs".'],
+  ['article', 'This is boat.', 'This is a boat.', 'This is an boat.', 'These is a boat.', 'Đây là một chiếc thuyền.', 'Một vật đếm được số ít cần "a" đứng trước.'],
+  ['article', 'I have a apple.', 'I have an apple.', 'I have apple.', 'I has an apple.', 'Tôi có một quả táo.', '"Apple" bắt đầu bằng nguyên âm nên dùng "an".'],
+  ['plural', 'Two cat here.', 'Two cats here.', 'Two cat are here.', 'Two cat\'s here.', 'Ở đây có hai con mèo.', 'Từ hai trở lên thì danh từ thêm "s".'],
+  ['plural', 'We sell five egg.', 'We sell five eggs.', 'We sell five egg\'s.', 'We sell five of egg.', 'Chúng tôi bán năm quả trứng.', 'Sau "five" dùng danh từ số nhiều "eggs".'],
   ['be-present', 'The sea blue.', 'The sea is blue.', 'The sea are blue.', 'The sea be blue.', 'Biển màu xanh.', 'Tiếng Anh cần "is" trước tính từ.'],
   ['be-present', 'I happy to see you!', 'I am happy to see you!', 'I is happy to see you!', 'I are happy to see you!', 'Tôi vui được gặp bạn!', '"I" đi với "am"; không được bỏ "am".'],
-  ['colour-order', 'A boat red for you.', 'A red boat for you.', 'Red a boat for you.', 'A boat a red for you.', 'Một chiếc thuyền đỏ cho bạn.', 'Màu đứng trước danh từ.'],
+  ['colour-order', 'A boat red for you.', 'A red boat for you.', 'Red a boat for you.', 'A boat of red for you.', 'Một chiếc thuyền đỏ cho bạn.', 'Màu đứng trước danh từ.'],
   ['possessive', 'This is I bag.', 'This is my bag.', 'This is me bag.', 'This is mine bag.', 'Đây là túi của tôi.', '"Của tôi" đứng trước danh từ là "my".'],
   ['preposition-place', 'Welcome in Echo Isle!', 'Welcome to Echo Isle!', 'Welcome at Echo Isle!', 'Welcome on Echo Isle!', 'Chào mừng đến đảo Echo!', 'Chào mừng đến đâu dùng "welcome to".'],
   ['imperative', 'Please closes the door.', 'Please close the door.', 'Please closing the door.', 'Please to close the door.', 'Làm ơn đóng cửa.', 'Câu yêu cầu dùng động từ nguyên mẫu.'],

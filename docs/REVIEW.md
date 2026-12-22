@@ -337,3 +337,70 @@ Không thấy lỗi chặn chơi.
 | Điện thoại | 7 | 7 | Các bảng mới vừa khung 360×640 |
 
 Điểm vẫn là cảm nhận của một người đánh giá chơi qua kịch bản, chưa có người học thật.
+
+## Lần 5 (kiểm ở `d461005`, 2026-12-23)
+
+Bản chụp `git archive d461005`, server riêng, tắt toàn bộ âm thanh. **Số dòng theo `d461005`**; các commit sau đó chưa được đánh giá. Không có lỗi JavaScript.
+
+### Lỗi tìm được
+
+Không thấy lỗi chặn chơi.
+
+**L5-1. "Đặt vào đâu?" tự chấm sai ngay chỗ người chơi đang đứng (cao) [chạy].**
+- `src/main.ts:184-191`: câu mới đặt `inside = -1`, nên khung hình kế tiếp coi vòng đang đứng là vừa bước vào và sau 0,9 giây chấm luôn. Khi câu mới dùng cùng mốc (đài phun nước hai lần liền), người chơi vừa đúng xong đã bị báo "That is to the left of the fountain… Thử chỗ khác".
+- Trên 360×640 xảy ra 3/3 lần đổi câu cùng mốc; trên 1280×800 1/1.
+- Cái sai này được ghi là lần trả lời đầu: vào sổ lỗi và bằng chứng nghe. Người chơi không làm gì mà trình độ bị trừ. Đứng gần mốc lúc nhận ca cũng bị chấm như vậy.
+- Sửa: ở `nextPlacing` đặt `inside = world.ringAt()` sau `setRings` và để `since = 0`, chỉ chấm khi người chơi đổi vòng.
+
+**L5-2. Bàn phím: Esc không đóng bảng, mở bảng thì tiêu điểm không vào bảng (vừa) [chạy].**
+- `src/ui/dom.ts` (`modal`) không nghe Escape và không gọi `focus()`. Mở "Sổ tay" bằng Enter, tiêu điểm nằm ở `body`; Tab đi hết nút trong bảng rồi rơi ra ngoài.
+- "Chỉ đường" (A2 trở lên): ô nhập không được chọn sẵn, trả lời xong nút "Khách tiếp" cũng không, mỗi khách phải dùng chuột hoặc Tab lại.
+- Sửa: trong `modal` chuyển tiêu điểm vào bảng, bắt Esc (khi `closable`), trả tiêu điểm khi đóng.
+
+**L5-3. Làm xong truyện sớm thì mất phần còn lại của lá thư đầu (vừa) [mã].**
+- `src/ui/panels.ts:209`: `storyOver` thì chỉ hiện thư thứ hai. Thư đầu mở theo ngày (14 ngày); người học hết truyện trong vài ngày không bao giờ đọc được phần sau, các câu đã đọc cũng biến mất.
+- Sửa: giữ thư đầu (mở trọn khi truyện khép), thư mới đặt bên dưới.
+
+**L5-4. 360×640: bảng nhiệm vụ của "Đặt vào đâu?" che các vòng (vừa) [chạy].**
+- Đứng cách đài phun nước 10–19 đơn vị, bảng chiếm từ y=80 tới 245 còn cả bốn vòng nằm ở y=98–168, tức là bị che hết. Vòng trái/phải chỉ rõ khi đã đi sát.
+- Sửa: trên màn nhỏ bỏ dòng giải thích sau câu đầu, hoặc thu bảng còn câu lệnh và nút.
+
+**L5-5. Chỗ nhỏ (thấp).**
+- `src/ui/jobs.ts:84`: ô nhập thiếu `type: 'text'` nên không nhận kiểu dáng, hiện thành khung mảnh mặc định **[chạy]**.
+- `src/ui/panels.ts:36`: `errorTitle` chưa biết tiền tố `guide:`, lỗi chỉ đường vẫn mang tên "Nhiệm vụ" **[mã]**.
+- `src/main.ts:463`: kết truyện ghi "N ngày liên tiếp", nhưng `streak.days` là tổng số ngày đã ghé, không bao giờ đặt lại **[mã]**.
+- "Chỉ đường" với người mới: câu đố dài ("the place at the harbor where Suri sells her catch") mà nút dịch chỉ ra "Khách đang hỏi một địa điểm. Đó là chỗ nào?", không dịch câu đố (`src/game/jobs.ts:101`) **[chạy]**.
+
+### 15 phút đầu của người mới
+
+Một kịch bản chơi từ màn hình đầu, không sửa file lưu, đi bằng cách bấm chuột xuống đất, chờ đọc theo độ dài chữ và cố ý trả lời sai một phần (từ: khoảng 15%; ngữ pháp: nhiều hơn). Đây là mô phỏng, không phải người thật, nên chỉ nói được về nhịp và độ lặp, không nói được người học có hiểu hay không.
+
+- Sau 15 phút: 5 nhiệm vụ, 6 từ, không kẹt. Đường đi và dấu ❗ đủ rõ; kịch bản chỉ đi trượt 3 lần.
+- **Chỗ chán nhất là câu sai quay lại y nguyên.** "___ is the key? It is in the box." hiện 4 lần trong 70 giây; "I would like ___ water" 3 lần trong 45 giây, cùng lời giải thích (`src/ui/challenge.ts:220`). Sai lần hai nên đổi sang câu khác cùng điểm ngữ pháp, hoặc để cuối buổi.
+- **Nhịp đầu game nặng về thẻ:** nhiệm vụ "Grey Boxes" gồm 4 thẻ từ + 4 câu hỏi + 2 thẻ mẫu + 2 câu ngữ pháp liền nhau trước khi được đi đâu (khoảng 1 phút 50 giây).
+- Bước "Look at the boxes" hoàn thành ngay khi vừa hiện vì người chơi đang đứng sẵn ở đó, nên chỉ dẫn không có ai đọc.
+
+### Đã chạy đúng
+
+- "Đặt vào đâu?": bốn câu, trả công; đặt sai thì nói vị trí đang đứng bằng tiếng Anh và tiếng Việt.
+- "Chỉ đường cho khách": chọn đáp án ở Pre-A1, gõ ở A2, "Chưa nhớ", trả công theo số đúng.
+- Kết truyện: bảng tổng kết vừa khung 360×640; sau đó bảng nhiệm vụ chuyển sang "Làm Bến cảng rực rỡ", có nút ôn khi từ đến hạn.
+- Thư Wren thứ hai: mỗi ngày một câu, chọn xong báo "Mai sẽ có câu mới".
+
+Chưa kiểm: sương quay lại mỗi ngày, huy hiệu vàng, săn tiếng vọng bằng câu ví dụ.
+
+### Điểm
+
+| Tiêu chí | Lần 4 | Lần 5 | Lý do ngắn |
+|---|---|---|---|
+| Vui | 6,5 | 6,5 | Thêm trò có đi lại; câu lặp kéo xuống |
+| Dễ tiếp cận | 7 | 6,5 | Bàn phím thiếu, "Chỉ đường" khó với người mới |
+| Học được | 6 | 6,5 | Giới từ bằng hành động, tự viết tên địa điểm |
+| Nhớ lâu | 6 | 6 | Không đổi đáng kể |
+| Muốn quay lại | 6 | 6,5 | Sau kết truyện còn việc để làm |
+| Đồ hoạ | 7 | 7 | Không đánh giá riêng pháo hoa và đèn lồng |
+| Điện thoại | 7 | 6,5 | Vòng bị bảng che, lỗi tự chấm lặp lại nhiều |
+
+### Nên làm trước
+
+L5-1, L5-2, câu sai lặp y nguyên, rồi L5-3 và L5-4.

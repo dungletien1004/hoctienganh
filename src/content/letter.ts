@@ -25,8 +25,8 @@ export const LETTER: Line[] = [
  * Mostly the bits Vietnamese has no equivalent for: articles, plural and third-person -s, past tense.
  */
 export const GAPS: [string, string, string][] = [
-  ['starts', 'start', 'starting'], ['am', 'is', 'are'], ['the', 'a', 'an'],
-  ['is', 'are', 'am'], ['the', 'a', 'an'], ['made', 'make', 'makes'], ['reads', 'read', 'reading'],
+  ['starts', 'start', 'starting'], ['am', 'is', 'are'], ['the', 'an', 'many'],
+  ['is', 'are', 'am'], ['the', 'an', 'much'], ['made', 'make', 'making'], ['reads', 'reading', 'are reading'],
   ['took', 'take', 'taken'], ['was', 'am', 'were'], ['wanted', 'want', 'wants'], ['are', 'is', 'am'],
   ['makes', 'make', 'making'], ['been', 'be', 'being'], ['coming', 'come', 'came'],
 ];
@@ -51,8 +51,8 @@ export const LETTER_AFTER: Line[] = [
 
 /** Same shape as GAPS, one for each sentence of LETTER_AFTER. */
 export const GAPS_AFTER: [string, string, string][] = [
-  ['brought', 'bring', 'bringing'], ['a', 'an', 'some'], ['cups', 'cup', 'cupes'],
-  ['knew', 'know', 'knows'], ['said', 'say', 'says'], ['an', 'a', 'some'], ['started', 'start', 'starting'],
-  ['pretends', 'pretend', 'pretending'], ['questions', 'question', 'questiones'], ['teaches', 'teach', 'teaching'],
+  ['brought', 'bring', 'bringing'], ['a', 'an', 'two'], ['cups', 'cup', 'cup\'s'],
+  ['knew', 'knowing', 'known'], ['said', 'say', 'says'], ['an', 'a', 'two'], ['started', 'start', 'starting'],
+  ['pretends', 'pretend', 'pretending'], ['questions', 'question', 'question\'s'], ['teaches', 'teach', 'teaching'],
   ['argue', 'argues', 'arguing'], ['was', 'were', 'be'], ['am', 'is', 'are'], ['will', 'are', 'did'],
 ];

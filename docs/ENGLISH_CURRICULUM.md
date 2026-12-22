@@ -40,6 +40,18 @@ Tổng: 527 từ và cụm từ (86 từ gắn với vật thể trong thế gi�
 - **Nội dung đợt 2** do chính người soạn tự rà, chưa có người thứ hai kiểm.
 - **Chưa thử với người học thật**, kể cả mục tiêu hoàn thành `q_arrival` trong 2 phút.
 
+## Rà soát chất lượng (đợt 9)
+
+Người soạn tự đọc lại nội dung, không có người thứ hai kiểm. Đã sửa, không đổi id:
+
+- **Câu ngữ pháp:** 7 câu có nhiễu quá lộ, sai dạng hoặc cũng đúng (ví dụ "The path was muddy, although we walked on" là câu hợp lệ; "He mustn't have taken the ferry" có thể hiểu là suy đoán).
+- **Biển báo:** 5 biển có phương án sai quá lộ.
+- **Cặp âm:** thay "boa / boat" (từ hiếm) bằng "buy / bike".
+- **Thư của Wren:** các chỗ trống có hai đáp án chấp nhận được (a/some, the/a, made/makes, reads/read) hoặc dạng sai không có thật (cupes, questiones).
+- **Từ vựng:** câu ví dụ và bản dịch gượng hoặc thiếu (good, where, he, she, shirt, hand, visitor, manage, lonely, significant).
+- **Nhiệm vụ:** vài câu tiếng Anh và bản dịch gượng.
+- **Cấp CEFR:** giữ nguyên. Một số từ như borrow và worry thường được xếp A2 nhưng đang ở B1; chưa chuyển vì chưa đối chiếu với English Vocabulary Profile.
+
 ## Hướng mở rộng
 
 1. Thêm từ và câu ngữ pháp, ưu tiên A1 đến B1; mỗi điểm ngữ pháp ít nhất 6 câu.

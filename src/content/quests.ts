@@ -75,7 +75,7 @@ const MAIN: Quest[] = [
       },
       {
         type: 'dialogue',
-        lines: [l('Thank you! You are good.', 'Cảm ơn! Bạn giỏi đấy.'), l('W is for Wren. She liked apples.', 'W là Wren. Cô ấy thích táo.')],
+        lines: [l('Thank you! Good job!', 'Cảm ơn! Bạn làm tốt lắm.'), l('W is for Wren. She liked apples.', 'W là Wren. Cô ấy thích táo.')],
         choices: [l('Who is Wren?', 'Wren là ai?'), l('I am ten.', 'Tôi mười tuổi.'), l('It is a pen.', 'Đó là cái bút.')],
         answer: 0,
         explainVi: 'Muốn biết một người là ai thì hỏi "Who is...?".',
@@ -104,7 +104,7 @@ const MAIN: Quest[] = [
       {
         type: 'dialogue',
         lines: [l('Do you like my café, dear?', 'Con thích quán của bà không?')],
-        choices: [l('Yes, I am. I am a café.', 'Vâng, tôi là. Tôi là quán cà phê.'), l('Yes, I do. It is lovely.', 'Có ạ. Quán dễ thương lắm.'), l('Yes, it does. It does like me.', 'Vâng, nó có. Nó có thích tôi.')],
+        choices: [l('Yes, I am. I like.', 'Vâng, tôi là. Tôi thích.'), l('Yes, I do. It is lovely.', 'Có ạ. Quán dễ thương lắm.'), l('Yes, it does. It does like me.', 'Vâng, nó có. Nó có thích tôi.')],
         answer: 1,
         explainVi: 'Câu hỏi "Do you...?" trả lời "Yes, I do".',
       },
@@ -376,7 +376,7 @@ const MAIN: Quest[] = [
       {
         type: 'mystery', title: l('The newest envelope', 'Phong bì mới nhất'),
         clues: [
-          l('"I shall not pretend the words did not land; they did, and they stayed."', '"Em sẽ không giả vờ là lời ấy không trúng vào em; nó trúng, và nó ở lại."'),
+          l('"I shall not pretend the words did not land; they did, and they stayed."', '"Em sẽ không giả vờ là lời ấy không làm em đau; nó đã làm em đau, và vết đau vẫn còn đó."'),
           l('"Yet I have long since ceased to believe you meant them."', '"Nhưng từ lâu em đã thôi tin rằng chị thật lòng nói thế."'),
           l('"The spring ferry passes the island. I will be on deck. If the lamp is lit, I shall take it as your answer."', '"Phà mùa xuân đi ngang đảo. Em sẽ đứng trên boong. Nếu đèn sáng, em coi đó là câu trả lời của chị."'),
         ],
@@ -591,7 +591,7 @@ const SIDE: Quest[] = [
         type: 'write', prompt: l('Write three things you did on the island. Use "I found" and "Then".', 'Viết ba việc bạn đã làm trên đảo. Dùng "I found" và "Then".'),
         mustInclude: ['I found', 'Then'], minWords: 15,
         frame: ['I found a', ['letter', 'key', 'map'], 'in a box. Then I', ['helped', '*help', '*helping'], ['Nana', 'Pip', 'Rosa'], '. After that, I', ['fed', '*feed', '*feeding'], 'the animals.'],
-        sample: 'I found a white letter in a box. Then I helped Nana. After that, I fed the animals.',
+        sample: 'I found a letter in a box. Then I helped Nana. After that, I fed the animals.',
       },
     ],
     reward: { coins: 60, xp: 90, item: 'w_pen' },
@@ -655,7 +655,7 @@ const SIDE: Quest[] = [
         lines: [l('I suppose you think I should have started it years ago.', 'Chắc bạn nghĩ lẽ ra tôi phải cho nó chạy từ nhiều năm trước.')],
         choices: [
           l('Obviously. Anyone with any sense would have done it long ago.', 'Đương nhiên. Ai biết nghĩ thì đã làm từ lâu rồi.'),
-          l('I wonder whether you were waiting until it felt right.', 'Tôi nghĩ có lẽ ông đợi đến lúc thấy phải.'),
+          l('I wonder whether you were waiting until it felt right.', 'Tôi tự hỏi có phải ông đã đợi đến khi thấy đúng lúc.'),
           l('I have no opinion about clocks, to be perfectly honest.', 'Thật lòng mà nói, đồng hồ thì tôi không có ý kiến.'),
         ],
         answer: 1,
@@ -727,7 +727,7 @@ const SIDE: Quest[] = [
       {
         type: 'mystery', title: l('An entry under S', 'Mục từ vần S'),
         clues: [
-          l('"Silence, grey: that which settles where an injury is left unspoken."', '"Sương câm lặng: thứ đọng lại nơi vết thương không được nói ra."'),
+          l('"Silence, grey: that which settles where an injury is left unspoken."', '"Im lặng, màu xám: thứ lắng xuống nơi một vết thương không được nói ra."'),
           l('"It has been recorded twice before, and on neither occasion did force avail."', '"Đã hai lần được ghi lại, cả hai lần vũ lực đều vô ích."'),
           l('"It lifted only when each party had been heard."', '"Nó chỉ tan khi mỗi bên đều được lắng nghe."'),
         ],

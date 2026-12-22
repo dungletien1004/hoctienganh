@@ -18,7 +18,7 @@ export const PAIRS: Pair[] = [
     ['back', 'phía sau', 'bag', 'cái túi'], ['pick', 'chọn', 'pig', 'con lợn'], ['lock', 'ổ khoá', 'log', 'khúc gỗ'],
   ]),
   ...set('final', 'Đừng bỏ âm cuối: có hay không có phụ âm cuối là hai từ khác nhau.', [
-    ['bee', 'con ong', 'beef', 'thịt bò'], ['tea', 'trà', 'team', 'đội'], ['car', 'ô tô', 'card', 'tấm thẻ'], ['boa', 'con trăn', 'boat', 'con thuyền'],
+    ['bee', 'con ong', 'beef', 'thịt bò'], ['tea', 'trà', 'team', 'đội'], ['car', 'ô tô', 'card', 'tấm thẻ'], ['buy', 'mua', 'bike', 'xe đạp'],
   ]),
   ...set('vowel', '/ɪ/ ngắn và thả lỏng; /iː/ dài, môi kéo ngang.', [
     ['ship', 'con tàu', 'sheep', 'con cừu'], ['sit', 'ngồi', 'seat', 'chỗ ngồi'], ['fill', 'đổ đầy', 'feel', 'cảm thấy'], ['live', 'sống', 'leave', 'rời đi'],
