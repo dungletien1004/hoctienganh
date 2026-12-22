@@ -36,6 +36,8 @@ Tổng: 527 từ và cụm từ (86 từ gắn với vật thể trong thế gi�
 - **Viết:** chỉ kiểm tra cụm bắt buộc và số từ, không chấm ngữ pháp hay ý nghĩa. Không nên hiện "đúng" như thể đã được chấm.
 - **Đọc:** mỗi trang chỉ 4 đến 5 câu kèm một câu hỏi, chưa có đọc dài.
 - **Trang đọc và thoại nền** chỉ có tác dụng khi engine hiển thị chúng.
+- **Câu đọc hiểu vẫn có thể đoán được:** bản dịch hiện sẵn ở cấp thấp, và câu đố giải được bằng tiếng Việt. Độ dài phương án đã cân lại (đáp án đúng dài nhất ở 8/41 câu tính theo tiếng Anh).
+- **Nội dung đợt 2** do chính người soạn tự rà, chưa có người thứ hai kiểm.
 - **Chưa thử với người học thật**, kể cả mục tiêu hoàn thành `q_arrival` trong 2 phút.
 
 ## Hướng mở rộng

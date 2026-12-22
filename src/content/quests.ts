@@ -104,7 +104,7 @@ const MAIN: Quest[] = [
       {
         type: 'dialogue',
         lines: [l('Do you like my café, dear?', 'Con thích quán của bà không?')],
-        choices: [l('Yes, I am.', 'Vâng, tôi là.'), l('Yes, I do. It is lovely.', 'Có ạ. Quán dễ thương lắm.'), l('Yes, it does.', 'Vâng, nó có.')],
+        choices: [l('Yes, I am. I am a café.', 'Vâng, tôi là. Tôi là quán cà phê.'), l('Yes, I do. It is lovely.', 'Có ạ. Quán dễ thương lắm.'), l('Yes, it does. It does like me.', 'Vâng, nó có. Nó có thích tôi.')],
         answer: 1,
         explainVi: 'Câu hỏi "Do you...?" trả lời "Yes, I do".',
       },
@@ -149,9 +149,9 @@ const MAIN: Quest[] = [
     requires: ['q_recipe'],
     steps: [
       { type: 'practice', words: ['w_cow', 'w_sheep', 'w_horse', 'w_chicken', 'w_rabbit'], drills: ['g_a1_08', 'g_a1_09'], intro: l('Call each animal by its name.', 'Gọi đúng tên từng con.') },
-      { type: 'find', instruction: l('The horse is in the barn. Take this carrot to it.', 'Ngựa ở trong kho. Mang củ cà rốt này cho nó.'), spot: 'barn' },
-      { type: 'find', instruction: l('Now pick an apple for the sheep. Go to the apple tree.', 'Giờ hái táo cho cừu. Ra cây táo.'), spot: 'apple_tree' },
-      { type: 'build', prompt: l('Tell Rosa the good news about the animals.', 'Nói với Rosa: bây giờ đàn vật không đói nữa.'), answer: 'The animals are not hungry now' },
+      { type: 'find', instruction: l('The horse is waiting in the barn. Go and see it.', 'Con ngựa đang đợi trong kho. Vào xem nó đi.'), spot: 'barn' },
+      { type: 'find', instruction: l('Now find the sheep. They like the apple tree.', 'Giờ đi tìm đàn cừu. Chúng thích chỗ cây táo.'), spot: 'apple_tree' },
+      { type: 'build', prompt: l('Tell Rosa the good news about the animals.', 'Nói với Rosa: bây giờ đàn vật vui rồi.'), answer: 'The animals are happy now' },
     ],
     reward: { coins: 60, xp: 80, item: 'w_egg' },
     outro: [l('Listen! They are loud again.', 'Nghe kìa! Chúng lại ồn ào rồi.'), l('About Wren... help me with the harvest and I will tell you.', 'Còn chuyện Wren... giúp tôi thu hoạch rồi tôi kể.')],
@@ -177,7 +177,7 @@ const MAIN: Quest[] = [
           l('Ten years ago, I heard two women shouting near the apple tree.', 'Mười năm trước, tôi nghe hai người phụ nữ quát nhau gần cây táo.'),
           l('Then one of them ran into the forest.', 'Rồi một người chạy vào rừng.'),
         ],
-        choices: [l('What did she do in the forest?', 'Cô ấy làm gì trong rừng?'), l('What does she doing?', 'Cô ấy đang làm gì?'), l('What did she did?', 'Cô ấy đã làm gì?')],
+        choices: [l('What did she do in the forest?', 'Cô ấy làm gì trong rừng?'), l('What does she doing in the forest?', 'Cô ấy đang làm gì trong rừng?'), l('What did she did?', 'Cô ấy đã làm gì?')],
         answer: 0,
         explainVi: 'Câu hỏi quá khứ: What did + chủ ngữ + động từ nguyên mẫu.',
       },
@@ -194,7 +194,7 @@ const MAIN: Quest[] = [
     steps: [
       { type: 'find', instruction: l('Start at the forest gate. Do not go left.', 'Bắt đầu ở cổng rừng. Đừng rẽ trái.'), spot: 'forest_gate' },
       { type: 'practice', words: ['w_footprint', 'w_torch', 'w_owl', 'w_fox'], drills: ['g_a2_04', 'g_a2_05', 'g_a2_14'], intro: l('Before we go, tell me what you saw and where you went.', 'Trước khi đi, kể tôi nghe bạn thấy gì, đã đi đâu.') },
-      { type: 'find', instruction: l('Walk past the gate and follow the water. Stop where the frogs are.', 'Qua cổng rồi đi theo dòng nước. Dừng ở chỗ có ếch.'), spot: 'pond' },
+      { type: 'find', instruction: l('Walk past the gate to the pond. Stop where the frogs are.', 'Qua cổng rồi đi tới cái ao. Dừng ở chỗ có ếch.'), spot: 'pond' },
       {
         type: 'mystery', title: l('Footprints by the pond', 'Dấu chân bên ao'),
         clues: [
@@ -204,9 +204,9 @@ const MAIN: Quest[] = [
         ],
         question: l('What happened?', 'Chuyện gì đã xảy ra?'),
         options: [
-          l('Both people crossed the bridge.', 'Cả hai qua cầu.'),
+          l('Both of them crossed the old bridge and did not come back.', 'Cả hai cùng qua cây cầu cũ và không quay lại.'),
           l('One person followed, but gave up before the bridge.', 'Một người đuổi theo nhưng bỏ cuộc trước cầu.'),
-          l('Nobody went near the water.', 'Không ai đến gần nước.'),
+          l('They met at the pond and then walked home together.', 'Hai người gặp nhau ở ao rồi cùng đi về.'),
         ],
         answer: 1,
         explainVi: '"Turn back" = quay lại. Người to chân đi theo đến ao rồi về.',
@@ -275,7 +275,7 @@ const MAIN: Quest[] = [
     hookVi: 'Đồng hồ tháp đứng im mười năm. Bram thề nó không hỏng.',
     requires: ['q_library'],
     steps: [
-      { type: 'find', instruction: l('If you insist on asking questions, you had better come up the tower.', 'Nếu cứ nhất định hỏi thì lên tháp đi.'), spot: 'clock_tower' },
+      { type: 'find', instruction: l('If you insist on asking questions, you had better come to the clock tower.', 'Nếu cứ nhất định hỏi thì ra tháp đồng hồ đi.'), spot: 'clock_tower' },
       {
         type: 'mystery', title: l('The clockmaker\'s account', 'Lời kể của người thợ đồng hồ'),
         clues: [
@@ -286,8 +286,8 @@ const MAIN: Quest[] = [
         ],
         question: l('Why does Bram feel responsible?', 'Vì sao Bram thấy mình có lỗi?'),
         options: [
-          l('He broke the clock by accident.', 'Ông vô tình làm hỏng đồng hồ.'),
-          l('He sailed the ferry that night.', 'Ông lái chuyến phà đêm đó.'),
+          l('He broke the tower clock by accident and never repaired it.', 'Ông vô tình làm hỏng đồng hồ tháp và không hề sửa lại.'),
+          l('He was the one who sailed the night ferry away.', 'Chính ông là người lái chuyến phà đêm đưa cô đi.'),
           l('He did not help Ione reach her sister in time.', 'Ông đã không giúp Ione níu em lại kịp lúc.'),
         ],
         answer: 2,
@@ -308,9 +308,9 @@ const MAIN: Quest[] = [
         type: 'dialogue',
         lines: [l('The council decided to leave the lighthouse closed. Why should we reconsider?', 'Hội đồng đã quyết định đóng hải đăng. Vì sao phải xét lại?')],
         choices: [
-          l('Because I want to. Give me the key.', 'Vì tôi muốn. Đưa chìa khoá đây.'),
+          l('Because I have asked you politely several times already, and I am getting tired of waiting. Give me the key.', 'Vì tôi đã lịch sự hỏi bà mấy lần rồi và tôi chờ đến phát mệt. Đưa chìa khoá đây.'),
           l('I understand your concern; however, the evidence suggests the fog began the night the light went out.', 'Tôi hiểu bà lo ngại; tuy vậy, bằng chứng cho thấy sương bắt đầu đúng đêm đèn tắt.'),
-          l('Whatever. The fog is not my problem.', 'Sao cũng được. Sương đâu phải việc của tôi.'),
+          l('Whatever you decide is fine by me; the fog was never really my problem in the first place.', 'Bà quyết sao cũng được; ngay từ đầu sương đâu phải việc của tôi.'),
         ],
         answer: 1,
         explainVi: 'Thuyết phục trang trọng: thừa nhận lo ngại, rồi nêu bằng chứng.',
@@ -341,9 +341,9 @@ const MAIN: Quest[] = [
         ],
         question: l('What can we infer about why Ione put out the lamp?', 'Suy ra được gì về lý do Ione tắt đèn?'),
         options: [
-          l('The lamp had run out of oil, as such lamps often do.', 'Đèn hết dầu.'),
+          l('The lamp had run out of oil, and in her distress she simply failed to notice until morning.', 'Đèn hết dầu, và vì đang rối bời nên bà mãi đến sáng mới nhận ra.'),
           l('She acted out of anguish, as if darkness might stop her sister from leaving.', 'Bà hành động trong đau đớn, như thể bóng tối giữ được em lại.'),
-          l('The council had ordered her to do so for reasons of safety.', 'Hội đồng ra lệnh tắt vì an toàn.'),
+          l('The council had ordered her to put it out, fearing the ferry might be drawn onto the rocks.', 'Hội đồng ra lệnh tắt đèn vì sợ con phà bị dẫn vào bãi đá.'),
         ],
         answer: 1,
         explainVi: 'Câu cuối không nhắc dầu hay mệnh lệnh; nó cho thấy bà không muốn đèn dẫn em mình đi xa.',
@@ -353,8 +353,8 @@ const MAIN: Quest[] = [
         type: 'dialogue',
         lines: [l('So now you know. I suppose you think me a monster.', 'Giờ bạn biết rồi. Chắc bạn nghĩ ta là quái vật.')],
         choices: [
-          l('Frankly, yes. It was entirely your fault.', 'Thật tình là vâng. Lỗi hoàn toàn do bà.'),
-          l('Never mind, it was nothing.', 'Thôi, có gì đâu.'),
+          l('Frankly, yes. It was entirely your fault, and nothing you do now can possibly change that.', 'Thật tình là vâng. Lỗi hoàn toàn do bà, và giờ bà làm gì cũng chẳng thay đổi được.'),
+          l('Oh, I would not worry. Sisters say such things all the time, and it means nothing at all.', 'Ôi, đừng lo. Chị em nói thế suốt ấy mà, chẳng có ý nghĩa gì đâu.'),
           l('What you said was cruel, but it need not be the last thing you ever say to her.', 'Lời bà nói thật tàn nhẫn, nhưng nó không nhất thiết là lời cuối bà nói với cô ấy.'),
         ],
         answer: 2,
@@ -380,9 +380,9 @@ const MAIN: Quest[] = [
         ],
         question: l('Which best describes Wren\'s attitude?', 'Câu nào tả đúng nhất thái độ của Wren?'),
         options: [
-          l('Unhurt and indifferent to what happened.', 'Không tổn thương, chẳng bận tâm.'),
+          l('Entirely unhurt, and rather indifferent to whatever happened that night.', 'Hoàn toàn không tổn thương và chẳng mấy bận tâm chuyện đêm đó.'),
           l('Wounded, yet willing to forgive if Ione reaches out.', 'Bị tổn thương, nhưng sẵn lòng tha thứ nếu Ione đưa tay ra.'),
-          l('Determined never to set eyes on the island again.', 'Quyết không bao giờ nhìn lại đảo.'),
+          l('Still so bitter that she is determined never to set eyes on the island again.', 'Vẫn cay đắng đến mức quyết không bao giờ nhìn lại hòn đảo nữa.'),
         ],
         answer: 1,
         explainVi: 'Cô thừa nhận lời nói đã làm đau, nhưng không còn tin chị thật lòng, và chờ ánh đèn làm câu trả lời.',
@@ -392,7 +392,7 @@ const MAIN: Quest[] = [
         mustInclude: ['I never meant', 'had I', 'come home'], minWords: 40,
         sample: 'Dear Wren, I never meant what I said that night. Had I found the courage to ring the bell, you might have stayed, and I have regretted my pride every day since. The lamp is lit. Please come home, if you still wish to.',
       },
-      { type: 'find', instruction: l('Now take me to the lamp. It is time.', 'Giờ đưa ta đến chỗ ngọn đèn. Đến lúc rồi.'), spot: 'lighthouse' },
+      { type: 'find', instruction: l('Now go to the lighthouse lamp. I will follow you. It is time.', 'Giờ đi đến chỗ đèn hải đăng. Ta sẽ theo sau. Đến lúc rồi.'), spot: 'lighthouse' },
     ],
     reward: { coins: 300, xp: 500, item: 'w_beacon' },
     outro: [
@@ -410,7 +410,7 @@ const SIDE: Quest[] = [
     requires: ['q_arrival'],
     steps: [
       { type: 'practice', words: ['w_cat', 'w_dog', 'w_bird'], drills: ['g_prea1_15', 'g_prea1_18'], intro: l('My cat! Where is my cat?', 'Mèo của mình! Mèo đâu rồi?') },
-      { type: 'find', instruction: l('Look! The cat is at the fish.', 'Kìa! Mèo ở chỗ bán cá.'), spot: 'fish_stall' },
+      { type: 'find', instruction: l('Look! The cat is at the fish stall.', 'Kìa! Mèo ở chỗ sạp cá.'), spot: 'fish_stall' },
       { type: 'build', prompt: l('Tell Pip: the cat is black.', 'Nói với Pip: con mèo màu đen.'), answer: 'The cat is black' },
     ],
     reward: { coins: 25, xp: 30 },
@@ -451,7 +451,7 @@ const SIDE: Quest[] = [
       { type: 'practice', drills: ['g_a1_14', 'g_a1_16', 'g_a1_20'], words: ['w_fountain', 'w_happy'], intro: l('The children used to play there. Let us wake it.', 'Lũ trẻ từng chơi ở đó. Ta đánh thức nó đi.') },
       { type: 'find', instruction: l('Go to the fountain in the square.', 'Ra đài phun nước ở quảng trường.'), spot: 'fountain' },
       {
-        type: 'write', prompt: l('Write two sentences about your family. Use "I have" and "My".', 'Viết hai câu về gia đình. Dùng "I have" và "My".'),
+        type: 'write', prompt: l('Write at least eight words about your family. Use "I have" and "My".', 'Viết ít nhất tám từ về gia đình. Dùng "I have" và "My".'),
         mustInclude: ['I have', 'My'], minWords: 8,
         sample: 'I have one sister. My mother is a teacher.',
       },
@@ -541,7 +541,7 @@ const SIDE: Quest[] = [
           l('We therefore recommend holding it on a single evening this spring.', 'Do đó chúng tôi đề nghị tổ chức một tối mùa xuân này.'),
         ],
       },
-      { type: 'find', instruction: l('Hang the first lantern above the doors of the town hall.', 'Treo đèn lồng đầu tiên trên cửa toà thị chính.'), spot: 'town_hall' },
+      { type: 'find', instruction: l('We will hang the lanterns at the town hall. Go and look at the doors.', 'Ta sẽ treo đèn lồng ở toà thị chính. Ra xem cửa chính đi.'), spot: 'town_hall' },
       { type: 'practice', drills: ['g_b2_13', 'g_b2_15'], words: ['w_postpone', 'w_persuade', 'w_budget'], intro: l('Now help me draft the announcement.', 'Giờ giúp tôi thảo thông báo.') },
     ],
     reward: { coins: 130, xp: 170, item: 'w_lantern' },
@@ -563,8 +563,8 @@ const SIDE: Quest[] = [
         question: l('What does Marlo admit?', 'Marlo thừa nhận điều gì?'),
         options: [
           l('He could have taken her back but chose not to.', 'Ông có thể đưa cô về nhưng đã chọn không làm.'),
-          l('She forced him to keep sailing.', 'Cô ép ông đi tiếp.'),
-          l('He did not realise she had any doubts.', 'Ông không biết cô lưỡng lự.'),
+          l('She forced him to keep sailing although he wanted to turn back.', 'Cô ép ông đi tiếp dù ông đã muốn quay mũi.'),
+          l('He did not realise at the time that she had any doubts at all.', 'Lúc đó ông hoàn toàn không biết là cô còn lưỡng lự.'),
         ],
         answer: 0,
         explainVi: '"I knew it, and I sailed on": ông biết cô muốn quay lại nhưng vẫn đi.',

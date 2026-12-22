@@ -23,7 +23,7 @@ const DRAFTS: Draft[] = [
   {
     level: 'PreA1', zone: 'harbor', title: ['The Big Lamp', 'Ngọn đèn to'],
     lines: [['Look! A big lamp.', 'Nhìn! Ngọn đèn to.'], ['My sister is at the lamp.', 'Chị em ở chỗ ngọn đèn.'], ['I am in the boat.', 'Em ở trên thuyền.'], ['Hello, sister!', 'Chào chị!']],
-    q: ['Who is at the lamp?', 'Ai ở chỗ ngọn đèn?'], options: [['Dad', 'Bố'], ['The sister', 'Người chị'], ['A dog', 'Con chó']], answer: 1,
+    q: ['Who is at the lamp?', 'Ai ở chỗ ngọn đèn?'], options: [['The little dog', 'Con chó con'], ['The sister', 'Người chị'], ['A big cat', 'Con mèo to']], answer: 1,
     why: '"My sister is at the lamp" = chị em ở chỗ đèn.',
   },
   {
@@ -42,7 +42,7 @@ const DRAFTS: Draft[] = [
   {
     level: 'A1', zone: 'village', title: ['A Present', 'Món quà'],
     lines: [['Today is my birthday.', 'Hôm nay là sinh nhật tôi.'], ['I am nineteen.', 'Tôi mười chín tuổi.'], ['My sister has a present for me.', 'Chị có quà cho tôi.'], ['It is a little silver bell.', 'Đó là một cái chuông bạc nhỏ.'], ['"Ring it when you need me," she says.', '"Cần chị thì rung nhé," chị nói.']],
-    q: ['What is the present?', 'Quà là gì?'], options: [['A book', 'Quyển sách'], ['A bell', 'Cái chuông'], ['A hat', 'Cái mũ']], answer: 1,
+    q: ['What is the present?', 'Quà là gì?'], options: [['A school book', 'Quyển sách giáo khoa'], ['A bell', 'Cái chuông'], ['A yellow hat', 'Cái mũ màu vàng']], answer: 1,
     why: '"A little silver bell" = chuông bạc nhỏ.',
   },
   {
@@ -60,7 +60,7 @@ const DRAFTS: Draft[] = [
   {
     level: 'A1', zone: 'farm', title: ['The Plan', 'Kế hoạch'],
     lines: [['I want to see big cities.', 'Tôi muốn thấy những thành phố lớn.'], ['There is a music school across the sea.', 'Bên kia biển có một trường nhạc.'], ['I have a letter from the school.', 'Tôi có thư của trường.'], ['My sister does not know.', 'Chị chưa biết.'], ['I am happy, but I am afraid.', 'Tôi vui, nhưng tôi sợ.']],
-    q: ['What does the sister not know about?', 'Người chị chưa biết chuyện gì?'], options: [['The apple tree', 'Cây táo'], ['The letter from the school', 'Lá thư của trường'], ['The café', 'Quán cà phê']], answer: 1,
+    q: ['What does the sister not know about?', 'Người chị chưa biết chuyện gì?'], options: [['The apple tree behind the barn', 'Cây táo sau nhà kho'], ['The letter from the school', 'Lá thư của trường'], ['The new table at the café', 'Cái bàn mới ở quán cà phê']], answer: 1,
     why: 'Người viết có thư của trường nhạc và chị chưa biết.',
   },
   // ── A2 ──
@@ -85,7 +85,7 @@ const DRAFTS: Draft[] = [
   {
     level: 'A2', zone: 'forest', title: ['Waiting', 'Chờ đợi'],
     lines: [['I am sitting on the old bridge.', 'Tôi đang ngồi trên cây cầu cũ.'], ['We always met here when we were small.', 'Hồi bé hai chị em luôn gặp nhau ở đây.'], ['If she remembers, she will come.', 'Nếu chị còn nhớ, chị sẽ đến.'], ['I heard steps near the pond.', 'Tôi nghe tiếng chân gần ao.'], ['Then the steps went away.', 'Rồi tiếng chân xa dần.']],
-    q: ['Why did she choose the bridge?', 'Sao cô chọn cây cầu?'], options: [['It is near the ferry.', 'Vì gần bến phà.'], ['It was their meeting place.', 'Vì đó là chỗ hẹn cũ của hai người.'], ['It is warm there.', 'Vì ở đó ấm.']], answer: 1,
+    q: ['Why did she choose the bridge?', 'Sao cô chọn cây cầu?'], options: [['It is very close to the night ferry.', 'Vì nó rất gần bến phà đêm.'], ['It was their meeting place.', 'Vì đó là chỗ hẹn cũ của hai người.'], ['It is the warmest place in winter.', 'Vì mùa đông ở đó ấm nhất.']], answer: 1,
     why: '"We always met here when we were small."',
   },
   {
@@ -98,7 +98,7 @@ const DRAFTS: Draft[] = [
   {
     level: 'B1', zone: 'forest', title: ['What I Should Have Said', 'Điều lẽ ra tôi nên nói'],
     lines: [['My sister said I only cared about myself.', 'Chị bảo tôi chỉ nghĩ cho mình.'], ['I said she cared more about her lamp than about me.', 'Tôi bảo chị quý ngọn đèn hơn tôi.'], ['That was not true, and I knew it.', 'Điều đó không đúng, và tôi biết.'], ['She had given up a lot to look after me.', 'Chị đã hy sinh nhiều để nuôi tôi.'], ['I have never been so angry, or so sorry.', 'Tôi chưa bao giờ giận đến thế, hối hận đến thế.']],
-    q: ['What does the writer admit?', 'Người viết thừa nhận điều gì?'], options: [['Her own words were unfair too.', 'Lời của chính cô cũng bất công.'], ['Her sister was never kind.', 'Chị cô chưa bao giờ tốt.'], ['She did not remember the argument.', 'Cô không nhớ cuộc cãi.']], answer: 0,
+    q: ['What does the writer admit?', 'Người viết thừa nhận điều gì?'], options: [['Her own words were unfair too.', 'Lời của chính cô cũng bất công.'], ['Her sister had never once been kind.', 'Chị cô chưa từng một lần tốt với cô.'], ['She could not remember the argument.', 'Cô không còn nhớ gì về cuộc cãi.']], answer: 0,
     why: '"That was not true, and I knew it."',
   },
   {
@@ -123,7 +123,7 @@ const DRAFTS: Draft[] = [
   {
     level: 'B2', zone: 'town', title: ['The Clockmaker\'s Ledger', 'Sổ của người thợ đồng hồ'],
     lines: [['I have stopped the tower clock, and I do not intend to start it again.', 'Tôi đã dừng đồng hồ tháp, và không định cho chạy lại.'], ['She asked for one minute, and I gave her a lecture about duty.', 'Cô ấy xin một phút, còn tôi giảng cho cô một bài về bổn phận.'], ['Had I simply handed her the bell rope, the girl might have heard it.', 'Giá tôi cứ đưa cô ấy dây chuông, con bé có thể đã nghe thấy.'], ['It is easier to blame a clock than to blame oneself.', 'Trách cái đồng hồ dễ hơn trách chính mình.']],
-    q: ['Why did the clockmaker stop the clock?', 'Vì sao người thợ dừng đồng hồ?'], options: [['It kept the wrong time.', 'Nó chạy sai giờ.'], ['It reminds him of the moment he failed to help.', 'Nó nhắc ông về lúc ông đã không giúp.'], ['The council ordered him to.', 'Hội đồng ra lệnh.']], answer: 1,
+    q: ['Why did the clockmaker stop the clock?', 'Vì sao người thợ dừng đồng hồ?'], options: [['It had been keeping the wrong time for years.', 'Nhiều năm nay nó cứ chạy sai giờ.'], ['It reminds him of the moment he failed to help.', 'Nó nhắc ông về lúc ông đã không giúp.'], ['The council ordered him to stop it that night.', 'Hội đồng ra lệnh cho ông dừng nó đêm đó.']], answer: 1,
     why: 'Ông tiếc đã không đưa dây chuông và tự trách mình.',
   },
   {
@@ -142,7 +142,7 @@ const DRAFTS: Draft[] = [
   {
     level: 'C1', zone: 'lighthouse', title: ['Unsent, Year Three', 'Thư chưa gửi, năm thứ ba'],
     lines: [['I have drafted this forty times and burnt thirty-nine.', 'Tôi đã nháp bốn mươi lần, đốt ba mươi chín.'], ['Every version either excuses me or punishes me, and neither is of any use to you.', 'Bản nào cũng hoặc bào chữa, hoặc tự trừng phạt, và cả hai đều vô ích với em.'], ['Your pages arrive empty; I take it you have nothing left to say to me.', 'Trang của em đến trắng trơn; chị hiểu là em chẳng còn gì để nói với chị.'], ['It is precisely what I asked for, so I can hardly complain.', 'Đúng điều chị đã đòi, nên chị khó mà than.']],
-    q: ['How does the writer interpret the empty pages?', 'Người viết hiểu trang trắng ra sao?'], options: [['As a sign that the post is unreliable', 'Bưu điện làm ăn kém'], ['As her own cruel wish coming true', 'Lời ước tàn nhẫn của mình đã thành sự thật'], ['As an invitation to visit', 'Lời mời đến thăm']], answer: 1,
+    q: ['How does the writer interpret the empty pages?', 'Người viết hiểu trang trắng ra sao?'], options: [['As a sign that the island post has become unreliable', 'Dấu hiệu bưu điện trên đảo làm ăn ngày càng kém'], ['As her own cruel wish coming true', 'Lời ước tàn nhẫn của mình đã thành sự thật'], ['As a polite invitation to cross the sea and visit', 'Lời mời lịch sự rằng hãy vượt biển sang thăm']], answer: 1,
     why: '"It is precisely what I asked for": đúng điều cô từng nói ra.',
   },
   {
@@ -155,7 +155,7 @@ const DRAFTS: Draft[] = [
   {
     level: 'C2', zone: 'lighthouse', title: ['The Last Blank Page', 'Trang trắng cuối cùng'],
     lines: [['Whoever reads this has done what I could not: coaxed the ink back.', 'Ai đọc được dòng này đã làm điều tôi không làm nổi: dỗ mực quay về.'], ['I had supposed silence to be the one thing that could wound no one.', 'Tôi từng tưởng im lặng là thứ duy nhất không làm ai đau.'], ['How specious that was: it has been wounding her, patiently, for ten years.', 'Sai mà nghe có lý làm sao: nó làm em đau, bền bỉ, suốt mười năm.'], ['Let the record show, then, that the keeper has run out of reasons not to answer.', 'Vậy xin ghi vào sổ: người giữ đèn đã hết lý do để không trả lời.']],
-    q: ['What has the writer come to realise?', 'Người viết đã nhận ra điều gì?'], options: [['Silence protected her sister.', 'Im lặng đã che chở em.'], ['Her silence has itself caused harm.', 'Chính sự im lặng của mình gây tổn thương.'], ['The ink was never gone.', 'Mực chưa từng mất.']], answer: 1,
+    q: ['What has the writer come to realise?', 'Người viết đã nhận ra điều gì?'], options: [['Her silence has protected her sister all along.', 'Bấy lâu nay sự im lặng của mình đã che chở em.'], ['Her silence has itself caused harm.', 'Chính sự im lặng của mình gây tổn thương.'], ['The ink on the pages was never really gone.', 'Mực trên những trang giấy chưa từng thật sự mất.']], answer: 1,
     why: '"Specious" = nghe có lý mà sai: im lặng vẫn làm đau.',
   },
 ];
