@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as kit from './kit';
-import { bakeGeometry, bakedMesh, setModelGrey, wordModel } from './models';
+import { bakeGeometry, bakedMesh, setModelGrey, wordModel, pageModel } from './models';
 import { landmarks } from './landmarks';
 import { buildGround, buildHalos, buildSea, buildSky, roadDistance } from './scenery';
 import { createLife } from './life';
@@ -502,7 +502,7 @@ export class World {
     const z = ZONE_INFO[id];
     const wall = new THREE.Mesh(
       new THREE.CylinderGeometry(z.r, z.r, 5, 40, 1, true),
-      new THREE.MeshBasicMaterial({ color: 0x8d86b8, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false }),
+      new THREE.MeshBasicMaterial({ color: 0x8d86b8, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false, forceSinglePass: true }),
     );
     wall.position.y = 2.5;
     const lock = kit.sprite(`🔒 ${z.vi}`, { size: 10, font: 52 });
@@ -542,7 +542,7 @@ export class World {
           if (Math.hypot(x, z) < ISLAND_RADIUS - 4 && this.colliders.every((c) => Math.hypot(x - c.x, z - c.z) > c.r + 1) &&
             this.words.every((o) => Math.hypot(x - o.x, z - o.z) > 3)) break;
         }
-        node = kit.group(kit.mesh(kit.box(0.6, 0.8, 0.06), 0xfff1cf, 0, 0, 0), kit.mesh(kit.box(0.7, 0.12, 0.14), 0xc9863f, 0, 0.42, 0), kit.mesh(kit.box(0.7, 0.12, 0.14), 0xc9863f, 0, -0.42, 0));
+        node = pageModel();
         node.position.set(x, 1.1, z);
         this.scene.add(node);
         this.pages.set(page.id, node);
