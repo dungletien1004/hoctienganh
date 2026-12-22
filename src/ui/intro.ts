@@ -12,7 +12,7 @@ export function titleScreen(c: Ctx, hasSave: boolean, onNew: () => void, onConti
   const start = (f: () => void) => () => { initAudio(c.save.settings.music, c.save.settings.sfx); sfx.quest(); el.remove(); f(); };
   const el = h('div', { class: 'title-screen' },
     h('h1', {}, 'Echo Isle'),
-    h('p', { class: 'tag' }, 'Đảo Tiếng Vọng — đem màu sắc trở lại bằng tiếng Anh'),
+    h('p', { class: 'tag' }, 'Sương Im Lặng đã lấy mất lời nói của cả đảo. Hãy trả lại bằng tiếng Anh.'),
     hasSave ? h('button', { class: 'primary big', onclick: start(onContinue) }, `▶ Chơi tiếp, ${c.save.name}`) : null,
     h('button', { class: hasSave ? 'ghost' : 'primary big', onclick: start(() => {
       if (hasSave && !confirm('Tạo nhân vật mới sẽ xóa tiến trình hiện tại. Tiếp tục?')) return location.reload();

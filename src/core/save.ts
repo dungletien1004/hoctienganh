@@ -26,7 +26,7 @@ export interface SaveData {
   xp: number;
   owned: string[];
   daily: { day: string; reviews: number; awakened: number; wisps: number; claimed: boolean };
-  streak: { last: string; days: number; best: number };
+  streak: { last: string; days: number };
   settings: { music: number; sfx: number; voiceRate: number; viHints: 'auto' | 'always' | 'never'; quality: 'high' | 'low'; mic: boolean };
   playSeconds: number;
 }
@@ -49,7 +49,7 @@ export function newSave(): SaveData {
     xp: 0,
     owned: [],
     daily: { day: dayKey(), reviews: 0, awakened: 0, wisps: 0, claimed: false },
-    streak: { last: '', days: 0, best: 0 },
+    streak: { last: '', days: 0 },
     settings: { music: 0.35, sfx: 0.7, voiceRate: 0.9, viHints: 'auto', quality: 'high', mic: false },
     playSeconds: 0,
   };

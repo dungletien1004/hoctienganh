@@ -5,6 +5,8 @@ import { answer, isDone, result, startPlacement } from '../src/learning/placemen
 import { blank, isCorrect, wordChallenge } from '../src/learning/challenge';
 import { migrate, newSave } from '../src/core/save';
 import type { Word } from '../src/content/types';
+import { touchStreak } from '../src/game/rules';
+import { PAIRS } from '../src/content/pairs';
 
 const words: Word[] = ['apple', 'bread', 'milk', 'egg', 'rice'].map((en) => ({
   id: 'w_' + en, en, vi: 'vi ' + en, level: 'PreA1', topic: 'food', icon: '', ex: `I like ${en}.`, exVi: '',
@@ -92,5 +94,19 @@ describe('save', () => {
     expect(back.cards.a.due).toBeInstanceOf(Date);
     expect(migrate({ v: 99 })).toBeNull();
     expect(migrate('junk')).toBeNull();
+  });
+});
+
+describe('visit counter and ear training data', () => {
+  it('never takes days away after a gap', () => {
+    const s = newSave();
+    touchStreak(s, new Date(2026, 0, 1));
+    touchStreak(s, new Date(2026, 0, 1));
+    touchStreak(s, new Date(2026, 0, 20));
+    expect(s.streak.days).toBe(2);
+  });
+  it('has no identical pair', () => {
+    expect(PAIRS.every((p) => p.a !== p.b)).toBe(true);
+    expect(new Set(PAIRS.map((p) => p.a + p.b)).size).toBe(PAIRS.length);
   });
 });

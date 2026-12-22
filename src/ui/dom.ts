@@ -48,5 +48,6 @@ export function toast(text: string, ms = 2600) {
   if (!box) ui().append((box = h('div', { id: 'toasts' })));
   const t = h('div', { class: 'toast' }, text);
   box.append(t);
+  while (box.children.length > 3) box.firstElementChild!.remove();
   setTimeout(() => t.remove(), ms);
 }

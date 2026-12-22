@@ -20,6 +20,7 @@ export function dialogue(c: Ctx, npc: Npc, lines: Line[], choice?: { choices: Li
         choice.choices.forEach((ch, idx) => {
           const b = h('button', { class: 'option', onclick: () => {
             speak(c, ch.en);
+            if (viMode(c) !== 'english') b.querySelector('small')!.hidden = false;
             if (idx === choice.answer) {
               sfx.good();
               b.classList.add('right');
@@ -32,7 +33,7 @@ export function dialogue(c: Ctx, npc: Npc, lines: Line[], choice?: { choices: Li
               b.disabled = true;
               feedback.textContent = choice.explainVi ?? `“${ch.en}” nghĩa là: ${ch.vi}`;
             }
-          } }, h('span', {}, ch.en), viMode(c) === 'show' ? h('small', {}, ch.vi) : null);
+          } }, h('span', {}, ch.en), h('small', { hidden: true }, ch.vi));
           reply.append(h('div', { class: 'choice' }, b, speakButton(c, ch.en)));
         });
       } else {

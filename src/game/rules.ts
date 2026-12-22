@@ -12,15 +12,12 @@ export function rollDay(s: SaveData, today = dayKey()) {
   if (s.daily.day !== today) s.daily = { day: today, reviews: 0, awakened: 0, wisps: 0, claimed: false };
 }
 
-/** A streak day is any day with at least one answered question. */
+/** Days visited: any day with an answered question counts. Missing a day never takes anything away. */
 export function touchStreak(s: SaveData, now = new Date()) {
   const today = dayKey(now);
   if (s.streak.last === today) return;
-  const y = new Date(now);
-  y.setDate(y.getDate() - 1);
-  s.streak.days = s.streak.last === dayKey(y) ? s.streak.days + 1 : 1;
+  s.streak.days++;
   s.streak.last = today;
-  s.streak.best = Math.max(s.streak.best, s.streak.days);
 }
 
 export interface Attempt {

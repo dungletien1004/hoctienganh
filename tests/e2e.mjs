@@ -42,8 +42,9 @@ await page.evaluate(() => {
 });
 await page.waitForTimeout(2500);
 await shot('04-village-coloured');
+const perf = await page.evaluate(() => ({ drawCalls: window.__game.world.renderer.info.render.calls, triangles: window.__game.world.renderer.info.render.triangles }));
 
-for (const name of ['Sổ tay', 'Bản đồ', 'Vườn', 'Hôm nay', 'Cửa hàng', 'Cài đặt']) {
+for (const name of ['Sổ tay', 'Bản đồ', 'Vườn', 'Tai thính', 'Hôm nay', 'Cửa hàng', 'Cài đặt']) {
   await page.getByRole('button', { name }).click();
   await page.waitForTimeout(300);
   await shot(`05-${name}`);
@@ -60,5 +61,5 @@ await page.waitForTimeout(300);
 await shot('07-phone-notebook');
 
 await browser.close();
-console.log(JSON.stringify({ ...result, pageErrors: errors.slice(0, 10) }, null, 2));
+console.log(JSON.stringify({ ...result, perf, pageErrors: errors.slice(0, 10) }, null, 2));
 if (result.done !== result.total || errors.length || result.errors.length) process.exit(1);

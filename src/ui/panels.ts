@@ -25,12 +25,13 @@ export function notebook(c: Ctx) {
         const best = LEVELS.map((l) => accuracyAt(list, l).n).reduce((a, b) => Math.max(a, b), 0);
         return h('div', { class: 'skill' }, h('span', {}, SKILL_NAMES[s]),
           h('div', { class: 'bar' }, h('i', { style: `width:${recent}%` })),
-          h('b', {}, lv ? LEVEL_NAMES[lv] : `cần thêm dữ liệu (${Math.min(best, MIN_SAMPLES)}/${MIN_SAMPLES})`));
+          h('b', {}, lv ? LEVEL_NAMES[lv] : best >= MIN_SAMPLES ? 'đang luyện' : `cần thêm dữ liệu (${best}/${MIN_SAMPLES})`));
       })),
       h('p', { class: 'hint' }, 'Chỉ tính từ câu trả lời của bạn (tối đa 40 câu gần nhất mỗi kỹ năng), không tính XP hay thời gian chơi. Đây là ước lượng trong game, không phải chứng chỉ CEFR.')),
     'Từ của tôi': () => {
       const mine = c.words.filter((w) => c.save.cards[w.id]).sort((a, b) => stage(c.save.cards, a.id) - stage(c.save.cards, b.id));
-      return h('div', {}, mine.length ? h('div', { class: 'wordlist' }, ...mine.map((w) =>
+      const kept = c.words.filter((w) => c.save.owned.includes(w.id));
+      return h('div', {}, kept.length ? h('p', {}, `🎁 Kỷ vật: ${kept.map((w) => `${w.icon} ${w.en}`).join(' · ')}`) : '', mine.length ? h('div', { class: 'wordlist' }, ...mine.map((w) =>
         h('div', { class: 'worditem' }, h('span', {}, w.icon || '💬'), h('b', {}, w.en), speakButton(c, w.en), h('span', {}, w.vi), h('small', {}, '●'.repeat(stage(c.save.cards, w.id)) + '○'.repeat(4 - stage(c.save.cards, w.id))))))
         : h('p', {}, 'Chưa có từ nào. Hãy đánh thức một bong bóng xám trên đảo!'));
     },
@@ -148,7 +149,7 @@ export function daily(c: Ctx) {
   ];
   const done = rows.every(([, a, b]) => a >= b);
   m.body.append(
-    h('p', {}, `🔥 Chuỗi ngày: ${c.save.streak.days} (kỷ lục ${c.save.streak.best})`),
+    h('p', {}, `📆 Số ngày bạn đã ghé đảo: ${c.save.streak.days}`),
     h('div', { class: 'skills' }, ...rows.map(([name, a, b]) => h('div', { class: 'skill' }, h('span', {}, name), h('div', { class: 'bar' }, h('i', { style: `width:${Math.min(100, (a / b) * 100)}%` })), h('b', {}, `${Math.min(a, b)}/${b}`)))),
     h('button', { class: 'primary', disabled: !done || d.claimed, onclick: () => {
       d.claimed = true;

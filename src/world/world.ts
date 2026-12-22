@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as kit from './kit';
 import { makeCharacter, makePet, makeWisp, type Character } from './characters';
 import { ISLAND_RADIUS, SPOT_POS, ZONE_INFO, zoneAt } from './layout';
@@ -75,6 +76,7 @@ export class World {
 
     this.buildTerrain();
     this.buildLandmarks();
+    this.mergeStatic();
     this.buildNature();
     this.marker = this.buildMarker();
     this.rain = this.buildRain();
@@ -186,6 +188,34 @@ export class World {
       const sign = kit.sprite(z.en, { size: 6.5 });
       sign.position.set(z.x, 10, z.z);
       this.scene.add(sign);
+    }
+  }
+
+  /** Landmarks never move: bake them into one mesh per material to save draw calls on phones. */
+  private mergeStatic() {
+    const buckets = new Map<THREE.Material, { geos: THREE.BufferGeometry[]; shadow: boolean }>();
+    const merged: THREE.Mesh[] = [];
+    this.scene.updateMatrixWorld(true);
+    this.scene.traverse((o) => {
+      if (!(o instanceof THREE.Mesh) || o === this.ground || o === this.water || o.name) return;
+      if (!(o.material instanceof THREE.MeshLambertMaterial) || o.material.transparent) return;
+      for (let p = o.parent; p; p = p.parent) if (p === this.pet.root || p.name === 'beam') return;
+      const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+      g.deleteAttribute('uv');
+      g.applyMatrix4(o.matrixWorld);
+      const bucket = buckets.get(o.material) ?? { geos: [], shadow: false };
+      bucket.geos.push(g);
+      bucket.shadow ||= o.castShadow;
+      buckets.set(o.material, bucket);
+      merged.push(o);
+    });
+    for (const m of merged) m.removeFromParent();
+    for (const [material, { geos, shadow }] of buckets) {
+      const mesh = new THREE.Mesh(mergeGeometries(geos), material);
+      mesh.castShadow = shadow;
+      mesh.receiveShadow = true;
+      this.scene.add(mesh);
+      geos.forEach((g) => g.dispose());
     }
   }
 
@@ -538,7 +568,11 @@ export class World {
       n.ch.root.rotation.y += diff * Math.min(1, dt * 4);
       n.ch.animate(dt, 0);
     }
-    for (const w of this.words) w.icon.position.y = 1.6 + Math.sin(this.clock * 1.8 + w.x) * 0.16;
+    for (const w of this.words) {
+      // fog hides distant bubbles anyway: skip drawing them
+      w.node.visible = Math.hypot(w.x - this.pos.x, w.z - this.pos.z) < 48;
+      w.icon.position.y = 1.6 + Math.sin(this.clock * 1.8 + w.x) * 0.16;
+    }
     this.updateWisps(dt);
     this.updateEffects(dt);
     this.updateSky(dt);

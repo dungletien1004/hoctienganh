@@ -15,6 +15,7 @@ import { level, speak, speakButton, type Ctx } from './ui/context';
 import { ask, challengeFor, learnCard, practice, record } from './ui/challenge';
 import { dialogue } from './ui/dialogue';
 import { build, mystery, sequence, serve, write } from './ui/steps';
+import { earGame } from './ui/ears';
 import { daily, garden, LEVEL_NAMES, map, notebook, settings, shop, SHOP } from './ui/panels';
 import { creator, placementTest, titleScreen } from './ui/intro';
 
@@ -47,12 +48,12 @@ const stick = h('div', { class: 'stick' }, h('i', {}));
 const menuButton = (icon: string, label: string, open: () => void) =>
   h('button', { class: 'menu-btn', title: label, 'aria-label': label, onclick: () => { sfx.click(); open(); } }, icon, h('small', {}, label));
 const hud = h('div', { class: 'hud', hidden: true },
-  hudStats,
-  tracker,
+  h('div', { class: 'top-left' }, hudStats, tracker),
   h('nav', { class: 'menus' },
     menuButton('📒', 'Sổ tay', () => notebook(ctx)),
     menuButton('🗺️', 'Bản đồ', () => map(ctx, [world.pos.x, world.pos.z], world.target, travel)),
     menuButton('🌱', 'Vườn', () => garden(ctx)),
+    menuButton('👂', 'Tai thính', () => earGame(ctx)),
     menuButton('📅', 'Hôm nay', () => daily(ctx)),
     menuButton('🛍️', 'Cửa hàng', () => shop(ctx, applyLook)),
     menuButton('⚙️', 'Cài đặt', () => settings(ctx, () => {})),
@@ -91,7 +92,7 @@ function commit() {
     h('span', { title: 'Cấp nhân vật (không phải trình độ tiếng Anh)' }, `⭐ ${charLevel(save.xp)}`),
     h('span', { title: 'Mức tiếng Anh đang luyện' }, `🎓 ${LEVEL_NAMES[level(ctx)]}`),
     h('span', {}, `🪙 ${save.coins}`),
-    h('span', { title: 'Chuỗi ngày' }, `🔥 ${save.streak.days}`),
+    h('span', { title: 'Số ngày đã ghé đảo' }, `📆 ${save.streak.days}`),
     h('span', { title: 'Từ đã đánh thức' }, `🎨 ${save.awakened.length}`),
     ...(due ? [h('span', { class: 'due', title: 'Cây đang khát trong Vườn từ' }, `💧 ${due}`)] : []),
   );
