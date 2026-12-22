@@ -176,6 +176,13 @@ for (let i = 0; i < 4; i++) {
 }
 if (!(await page.locator('.overlay').innerText()).includes('Chỉ đúng')) jobErrors.push('guiding did not finish');
 
+// after the story: today's sentence of Wren's letter clears once
+await close();
+await page.evaluate(() => { const g = window.__game; if (!g.save.questsDone.includes('q_last_letter')) g.save.questsDone.push('q_last_letter'); });
+await page.getByRole('button', { name: 'Hôm nay' }).click();
+for (let i = 0; i < 4 && (await page.locator('.overlay .letter-gap:not(:disabled)').count()); i++) await page.locator('.overlay .letter-gap:not(:disabled)').first().click();
+if ((await page.evaluate(() => window.__game.save.afterLetter)) !== 1) jobErrors.push('second letter did not open');
+
 // a tap on the ground walks there
 await close();
 await page.evaluate(() => window.__game.world.teleport(0, 66));
@@ -231,7 +238,7 @@ await page.getByRole('button', { name: 'Thêm' }).click();
 if (!(await page.getByRole('button', { name: 'Cài đặt' }).isVisible())) errors.push('phone menu did not unfold');
 await shot('10-phone-menu');
 await page.getByRole('button', { name: 'Hôm nay' }).click();
-if (!(await page.getByText(/Lá thư ký tên/).isVisible())) errors.push('no letter');
+if (!(await page.getByText(/Lá thư ký tên|Thư Wren/).isVisible())) errors.push('no letter');
 await shot('12-letter');
 await page.locator('.overlay .x').click();
 await page.getByRole('button', { name: 'Thêm' }).click();

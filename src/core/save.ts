@@ -31,6 +31,9 @@ export interface SaveData {
   fogDay: string;
   /** how many sentences of the letter have been cleared of fog */
   letter: number;
+  /** Wren's second letter, after the story: sentences read and the day the last one was */
+  afterLetter: number;
+  afterDay: string;
   /** answers given at least a day after the previous one: the only honest sign of remembering */
   recall: { gapDays: number; ok: boolean }[];
   /** word ids bought as decorations for the yard by the harbor */
@@ -66,6 +69,8 @@ export function newSave(): SaveData {
     pages: [],
     fogDay: '',
     letter: 0,
+    afterLetter: 0,
+    afterDay: '',
     recall: [],
     yard: [],
     passed: {},

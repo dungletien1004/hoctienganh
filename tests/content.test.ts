@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CHATTER } from '../src/content/chatter';
+import { GAPS_AFTER, LETTER_AFTER } from '../src/content/letter';
 import { DRILLS } from '../src/content/drills';
 import { PAGES } from '../src/content/pages';
 import { SIGNS } from '../src/content/signs';
@@ -279,5 +280,18 @@ describe('writing frames', () => {
         for (const phrase of s.mustInclude) expect(text.toLowerCase(), `${q.id} "${phrase}"`).toContain(phrase.toLowerCase());
       }
     }
+  });
+});
+
+describe('letter after the ending', () => {
+  it('has 14 sentences, each hiding one word that appears exactly once', () => {
+    expect(LETTER_AFTER).toHaveLength(14);
+    expect(GAPS_AFTER).toHaveLength(LETTER_AFTER.length);
+    GAPS_AFTER.forEach(([word, ...wrong], i) => {
+      const { en, vi } = LETTER_AFTER[i];
+      expect(vi, en).toBeTruthy();
+      expect(en.match(new RegExp(`\\b${word}\\b`, 'g')), `"${word}" in: ${en}`).toHaveLength(1);
+      expect(duplicates([word, ...wrong]), en).toEqual([]);
+    });
   });
 });

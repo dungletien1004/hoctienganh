@@ -8,7 +8,10 @@ import { skillLevel, accuracyAt, MIN_SAMPLES } from '../learning/proficiency';
 import { dueIds, stage } from '../learning/srs';
 import { DAILY, newWords, reviewQueue, openZones, rollDay } from '../game/rules';
 import { wordModel } from '../world/models';
-import { GAPS, LETTER } from '../content/letter';
+import { GAPS, GAPS_AFTER, LETTER, LETTER_AFTER } from '../content/letter';
+import { storyOver } from '../game/after';
+import { dayKey } from '../core/util';
+import type { Line } from '../content/types';
 import { SIGNS } from '../content/signs';
 import { PAGES } from '../content/pages';
 import { readPage } from './pages';
@@ -33,6 +36,7 @@ function memory(c: Ctx) {
 function errorTitle(id: string) {
   const [kind, rest] = id.split(':');
   if (kind === 'sign') return `🪧 ${SIGNS.find((s) => s.id === rest)?.wrong ?? 'Biển hiệu'}`;
+  if (kind === 'after') return `🕊️ ${LETTER_AFTER[Number(rest)]?.en ?? 'Thư Wren'}`;
   if (kind === 'letter') return `✉️ ${LETTER[Number(rest)]?.en ?? 'Lá thư'}`;
   if (kind === 'price') return '💰 Nghe giá tiền';
   if (kind === 'place') return '🧺 Đặt vào đâu?';
@@ -202,6 +206,7 @@ export function garden(c: Ctx) {
 
 /** A reason to come back: each visiting day uncovers one more sentence. */
 function letter(c: Ctx) {
+  if (storyOver(c.save)) return wrenLetter(c);
   const box = h('div', { class: 'clue' });
   const draw = () => {
     const shown = Math.min(Math.max(1, c.save.streak.days), LETTER.length);
@@ -210,23 +215,38 @@ function letter(c: Ctx) {
     box.replaceChildren(
       h('b', {}, `✉️ Lá thư ký tên “W.” (${shown}/${LETTER.length} câu)`),
       ...LETTER.slice(0, clear).map((line) => lineEl(c, line, undefined, true)),
-      clear < shown ? foggy(c, clear, draw) : '',
+      clear < shown ? foggy(c, `letter:${clear}`, LETTER[clear], GAPS[clear], () => { c.save.letter = clear + 1; c.commit(); draw(); }) : '',
       shown < LETTER.length ? h('p', { class: 'hint' }, 'Ngày mai ghé đảo và trả lời một câu, nét chữ sẽ hiện thêm.') : '');
   };
   draw();
   return box;
 }
 
-function foggy(c: Ctx, i: number, done: () => void) {
-  const line = LETTER[i];
-  const [word, ...wrong] = GAPS[i];
+/** After the story Wren keeps writing: one new sentence a day. */
+function wrenLetter(c: Ctx) {
+  const box = h('div', { class: 'clue' });
+  const draw = () => {
+    const read = Math.min(c.save.afterLetter, LETTER_AFTER.length);
+    const today = read < LETTER_AFTER.length && c.save.afterDay !== dayKey();
+    box.replaceChildren(
+      h('b', {}, `🕊️ Thư Wren gửi từ đảo (${read}/${LETTER_AFTER.length} câu)`),
+      ...LETTER_AFTER.slice(0, read).map((line) => lineEl(c, line, undefined, true)),
+      today ? foggy(c, `after:${read}`, LETTER_AFTER[read], GAPS_AFTER[read], () => { c.save.afterLetter = read + 1; c.save.afterDay = dayKey(); c.commit(); draw(); })
+        : read < LETTER_AFTER.length ? h('p', { class: 'hint' }, 'Mai sẽ có câu mới.') : '');
+  };
+  draw();
+  return box;
+}
+
+function foggy(c: Ctx, id: string, line: Line, gap: [string, string, string], done: () => void) {
+  const [word, ...wrong] = gap;
   let tries = 0;
   const note = h('div', { class: 'hint', 'aria-live': 'polite' }, 'Sương che mất một chỗ. Nghe rồi chọn.');
   return h('div', {},
     h('div', {}, line.en.replace(new RegExp(`\\b${word}\\b`), '____'), ' ', speakButton(c, line.en)),
     h('div', { class: 'row wrap' }, ...shuffle([word, ...wrong]).map((o) => h('button', { class: 'ghost letter-gap', onclick: (e: Event) => {
       const ok = o === word;
-      if (tries++ === 0) applyAttempt(c.save, { id: `letter:${i}`, level: 'A1', skill: canSpeak() ? 'listening' : 'grammar', ok, given: o, expected: word });
+      if (tries++ === 0) applyAttempt(c.save, { id, level: 'A1', skill: canSpeak() ? 'listening' : 'grammar', ok, given: o, expected: word });
       if (!ok) {
         sfx.bad();
         (e.currentTarget as HTMLButtonElement).disabled = true;
@@ -234,8 +254,6 @@ function foggy(c: Ctx, i: number, done: () => void) {
         return;
       }
       sfx.good();
-      c.save.letter = i + 1;
-      c.commit();
       done();
     } }, o))),
     note);

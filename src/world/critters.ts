@@ -82,7 +82,8 @@ export function createCritters(high: boolean) {
     const mesh = new THREE.InstancedMesh(g, bakedMesh(g).material, count);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.castShadow = high;
-    mesh.frustumCulled = false;
+    // a fixed sphere round the home range: herds out of view cost no draw calls
+    mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(h.x, 2, h.z), h.spread + 10);
     mesh.name = 'critter';
     group.add(mesh);
     const animals = Array.from({ length: count }, (_, i) => {

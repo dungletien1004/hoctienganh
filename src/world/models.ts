@@ -447,3 +447,17 @@ export function wordModel(wordId: string): THREE.Group | null {
   group.add(bakedMesh(g));
   return group;
 }
+
+let page: THREE.BufferGeometry | undefined;
+
+/** A lost page: one shared mesh instead of three boxes each. Centred on its origin. */
+export function pageModel(): THREE.Group {
+  page ??= bakeGeometry([
+    mesh(box(0.6, 0.8, 0.06), 0xfff1cf),
+    mesh(box(0.7, 0.12, 0.14), 0xc9863f, 0, 0.42, 0),
+    mesh(box(0.7, 0.12, 0.14), 0xc9863f, 0, -0.42, 0),
+  ]);
+  const group = new THREE.Group();
+  group.add(bakedMesh(page));
+  return group;
+}

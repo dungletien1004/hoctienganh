@@ -103,6 +103,11 @@ export function buildGround(high: boolean) {
   }
   g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   g.computeVertexNormals();
+  // drop the triangles that lie wholly deep under the sea; vertices stay, so zones[i] still lines up
+  const index = g.index!.array, kept: number[] = [];
+  for (let i = 0; i < index.length; i += 3)
+    if (Math.max(p.getY(index[i]), p.getY(index[i + 1]), p.getY(index[i + 2])) > -4.5) kept.push(index[i], index[i + 1], index[i + 2]);
+  g.setIndex(kept);
   const mesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
   mesh.receiveShadow = true;
   mesh.name = 'ground';

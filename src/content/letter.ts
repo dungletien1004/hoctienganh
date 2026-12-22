@@ -30,3 +30,29 @@ export const GAPS: [string, string, string][] = [
   ['took', 'take', 'taken'], ['was', 'am', 'were'], ['wanted', 'want', 'wants'], ['are', 'is', 'am'],
   ['makes', 'make', 'making'], ['been', 'be', 'being'], ['coming', 'come', 'came'],
 ];
+
+/** After the ending: Wren is back on the island (A2–B1), one new sentence a day. */
+export const LETTER_AFTER: Line[] = [
+  l('Yesterday the spring ferry brought me home.', 'Hôm qua chuyến phà mùa xuân đã đưa tôi về nhà.'),
+  l('From the deck, I saw a light on the cliff.', 'Từ trên boong, tôi thấy một ánh đèn trên vách đá.'),
+  l('My sister was waiting at the dock with two cups of tea.', 'Chị tôi đang đợi ở bến với hai tách trà.'),
+  l('At first, neither of us knew what to say.', 'Lúc đầu, cả hai chị em đều không biết nói gì.'),
+  l('Then she said sorry, and I apologised too.', 'Rồi chị nói xin lỗi, và tôi cũng xin lỗi.'),
+  l('Nana has baked an enormous honey cake for us.', 'Bà Nana đã nướng cho hai chị em một chiếc bánh mật ong khổng lồ.'),
+  l('Old Bram has started the clock again.', 'Ông Bram đã cho đồng hồ chạy lại.'),
+  l('Captain Marlo still pretends that he did not cry.', 'Thuyền trưởng Marlo vẫn làm như mình đã không khóc.'),
+  l('Pip asks me many questions about the city.', 'Pip hỏi tôi rất nhiều câu về thành phố.'),
+  l('Every evening, my sister teaches me to light the lamp.', 'Tối nào chị cũng dạy tôi thắp đèn.'),
+  l('Sometimes we still argue, but we do not walk away.', 'Đôi khi chị em vẫn cãi nhau, nhưng không ai bỏ đi nữa.'),
+  l('I used to think that home was a place I had lost.', 'Tôi từng nghĩ nhà là nơi mình đã đánh mất.'),
+  l('Tomorrow I am going to open a small music school.', 'Ngày mai tôi sẽ mở một trường nhạc nhỏ.'),
+  l('If you visit us, you will find an extra chair at our table.', 'Nếu bạn ghé thăm, bạn sẽ thấy bàn chúng tôi có thêm một chiếc ghế.'),
+];
+
+/** Same shape as GAPS, one for each sentence of LETTER_AFTER. */
+export const GAPS_AFTER: [string, string, string][] = [
+  ['brought', 'bring', 'bringing'], ['a', 'an', 'some'], ['cups', 'cup', 'cupes'],
+  ['knew', 'know', 'knows'], ['said', 'say', 'says'], ['an', 'a', 'some'], ['started', 'start', 'starting'],
+  ['pretends', 'pretend', 'pretending'], ['questions', 'question', 'questiones'], ['teaches', 'teach', 'teaching'],
+  ['argue', 'argues', 'arguing'], ['was', 'were', 'be'], ['am', 'is', 'are'], ['will', 'are', 'did'],
+];

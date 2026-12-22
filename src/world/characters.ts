@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ball, box, cone, cyl, group, mesh } from './kit';
 import { bakeGeometry, bakedMesh } from './models';
 import { NPCS } from '../content/npcs';
@@ -252,12 +253,47 @@ function bakeCharacter(look: Look, role: Role | undefined) {
     at(mesh(ball(0.065, 1), '#1d1d28', s * 0.155, 0, 0), 0, 0, 0, 1, 1.15, 0.7),
     mesh(ball(0.022, 0), '#ffffff', s * 0.155 + 0.022, 0.028, 0.045),
   ]));
-  return {
+  const parts = {
     leg, armL: arm(-1), armR: arm(1), torso, head: bakeGeometry(face), eyes,
     right: role?.right && bakeGeometry(role.right()),
     left: role?.left && bakeGeometry(role.left()),
   };
+  return { ...parts, stand: standing(parts.leg), far: farFigure(parts, role) };
 }
+
+/** `geometry` copies moved into place and merged into one. */
+function assembled(pieces: [THREE.BufferGeometry, THREE.Matrix4][]) {
+  const moved = pieces.map(([g, m]) => g.clone().applyMatrix4(m));
+  const merged = mergeGeometries(moved);
+  moved.forEach((g) => g.dispose());
+  return merged;
+}
+
+const move = (x: number, y: number, z = 0) => new THREE.Matrix4().makeTranslation(x, y, z);
+
+/** Both legs as one mesh, shown instead of the two swinging ones while not walking. */
+const standing = (leg: THREE.BufferGeometry) => assembled([[leg, move(-0.2, 0)], [leg, move(0.2, 0)]]);
+
+/** The whole person frozen in their working stance: one draw call, used when far from the camera. */
+function farFigure(parts: { leg: THREE.BufferGeometry; armL: THREE.BufferGeometry; armR: THREE.BufferGeometry; torso: THREE.BufferGeometry; head: THREE.BufferGeometry; eyes: THREE.BufferGeometry; right?: THREE.BufferGeometry; left?: THREE.BufferGeometry }, role: Role | undefined) {
+  const p: Pose = { armLx: 0, armLz: -0.1, armRx: 0, armRz: 0.1, lean: 0, twist: 0, headX: 0, headY: 0, lift: 0 };
+  role?.work(p, 0);
+  const turn = (x: number, y: number, z: number) => new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(x, y, z));
+  const body = move(0, p.lift).multiply(turn(p.lean, p.twist, 0));
+  const head = body.clone().multiply(move(0, 2.08)).multiply(turn(p.headX, p.headY, 0));
+  const pieces: [THREE.BufferGeometry, THREE.Matrix4][] = [
+    [parts.leg, move(-0.2, 0.85)], [parts.leg, move(0.2, 0.85)], [parts.torso, body], [parts.head, head], [parts.eyes, head.clone().multiply(move(0, 0.02, 0.43))],
+  ];
+  for (const [geometry, prop, x, rx, rz] of [[parts.armL, parts.left, -0.5, p.armLx, p.armLz], [parts.armR, parts.right, 0.5, p.armRx, p.armRz]] as const) {
+    const arm = body.clone().multiply(move(x, 1.6)).multiply(turn(rx, 0, rz));
+    pieces.push([geometry, arm]);
+    if (prop) pieces.push([prop, arm.clone().multiply(move(0, -0.71)).multiply(turn(-rx - p.lean, 0, -rz * 0.7))]);
+  }
+  return assembled(pieces);
+}
+
+/** beyond this distance from the camera a person is a few dozen pixels tall */
+const FAR = 45;
 
 export function makeCharacter(look: Look): Character {
   const role = roleOfLook.get(lookKey(look));
@@ -289,9 +325,16 @@ export function makeCharacter(look: Look): Character {
   head.position.y = 2.08;
   const body = group(bakedMesh(parts.torso), head, armL, armR);
   // the inner group carries the proportions, so callers are free to move and turn the root
-  const figure = group(body, legL, legR);
-  if (role) figure.scale.set(...role.size);
-  const root = group(figure);
+  const stand = bakedMesh(parts.stand);
+  stand.position.y = 0.85;
+  const figure = group(body, legL, legR, stand);
+  const far = bakedMesh(parts.far);
+  if (role) for (const o of [figure, far]) o.scale.set(...role.size);
+  // the renderer picks the level each frame from the camera distance
+  const lod = new THREE.LOD();
+  lod.addLevel(figure, 0);
+  lod.addLevel(far, FAR, 0.05);
+  const root = group(lod);
 
   let t = Math.random() * 6;
   let idle = Math.random() * 10;
@@ -354,6 +397,9 @@ export function makeCharacter(look: Look): Character {
 
       legL.rotation.x = swing - step * 0.05;
       legR.rotation.x = -swing - step * 0.05;
+      const planted = Math.abs(swing) < 0.02 && step < 0.02;
+      stand.visible = planted;
+      legL.visible = legR.visible = !planted;
       armL.rotation.set(shown.armLx, 0, shown.armLz);
       armR.rotation.set(shown.armRx, 0, shown.armRz);
       // held things stay upright
