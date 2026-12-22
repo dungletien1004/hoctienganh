@@ -141,8 +141,11 @@ function endHunt() {
 function huntPick(id: string) {
   const word = huntWord();
   const picked = WORDS.find((w) => w.id === id)!;
+  // read before the pick moves on to the next word
+  const fromSentence = !!huntClue();
   const r = pick(hunt!, id);
-  if (r.clean) applyAttempt(save, { id: word.id, level: word.level, skill: 'listening', ok: r.correct, hinted: false, given: picked.en, expected: word.en });
+  // a guess from a sentence shows reading wit, not hearing: only the plain word counts as listening
+  if (r.clean && !fromSentence) applyAttempt(save, { id: word.id, level: word.level, skill: 'listening', ok: r.correct, hinted: false, given: picked.en, expected: word.en });
   if (!r.correct) {
     sfx.bad();
     toast(`Đó là ${picked.vi}. Nghe lại nhé.`);
@@ -323,7 +326,7 @@ function drawTracker() {
   if (hunt) {
     world.setMarker(null);
     tracker.replaceChildren(h('b', {}, `🔊 Săn tiếng vọng (${hunt.total - hunt.queue.length + 1}/${hunt.total})`),
-      h('div', {}, canSpeak() ? (huntClue() ? 'Nghe cả câu, đoán từ bị “hmm” rồi tới đúng vật.' : 'Nghe rồi tới đúng vật đó.') : huntClue() ? `${huntClue()} (máy không có giọng đọc)` : `Tới đúng vật: “${huntWord().en}” (máy không có giọng đọc)`),
+      h('div', {}, canSpeak() ? (huntClue() ? `Nghe cả câu, đoán từ bị “hmm” (bắt đầu bằng “${huntWord().en[0]}”) rồi tới đúng vật.` : 'Nghe rồi tới đúng vật đó.') : huntClue() ? `${huntClue()} (máy không có giọng đọc)` : `Tới đúng vật: “${huntWord().en}” (máy không có giọng đọc)`),
       h('div', { class: 'row' },
         h('button', { class: 'speak', onclick: sayHunt }, '🔊 Nghe lại'),
         h('button', { class: 'ghost small', onclick: endHunt }, 'Thôi')));
@@ -809,6 +812,8 @@ function welcomeBack() {
   const last = save.streak.last;
   if (!last || last === dayKey()) return;
   const due = reviewQueue(save, knownIds, 5);
+  const fog = foggyZone(save, dayKey());
+  if (fog) toast(`🌫️ Sương vừa quay lại ${ZONE_INFO[fog].vi}. Đến đó đuổi nó đi nhé.`, 6000);
   const m = modal('👋 Chào mừng bạn trở lại!');
   m.body.append(
     lineEl(ctx, { en: 'Welcome back! The island missed you.', vi: 'Mừng bạn quay lại! Cả đảo nhớ bạn đấy.' }),
@@ -838,5 +843,9 @@ titleScreen(ctx, !!stored?.placed, async () => {
 }, begin);
 
 addEventListener('pagehide', () => { if (started) { save.pos = [world.pos.x, world.pos.z]; persist(save); } });
-if ('serviceWorker' in navigator && import.meta.env.PROD) void navigator.serviceWorker.register('./sw.js');
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  void navigator.serviceWorker.register('./sw.js')
+    .then(() => navigator.serviceWorker.ready)
+    .then((r) => r.active?.postMessage({ cache: [location.href, ...performance.getEntriesByType('resource').map((e) => e.name)] }));
+}
 if (import.meta.env.DEV) Object.assign(window, { __game: { world, save, commit, runQuest, bossFight, startErrands, hunt: () => hunt, busy: () => busy, QUESTS, WORDS, SPOT_POS } });

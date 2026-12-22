@@ -280,6 +280,14 @@ await page.setViewportSize({ width: 844, height: 390 });
 await page.waitForTimeout(500);
 await shot('11-landscape');
 
+// importing a save must survive the reload that follows it
+await close();
+await page.getByRole('button', { name: 'Cài đặt' }).click();
+const exported = await page.evaluate(() => JSON.stringify({ ...window.__game.save, name: 'Imported', coins: 777 }));
+await Promise.all([page.waitForEvent('load'), page.locator('.overlay input[type=file]').setInputFiles({ name: 'save.json', mimeType: 'application/json', buffer: Buffer.from(exported) })]);
+await page.waitForFunction(() => window.__game);
+const imported = await page.evaluate(() => JSON.parse(localStorage.getItem('echo-isle-save')));
+if (imported.name !== 'Imported' || imported.coins !== 777) jobErrors.push('import was overwritten: ' + imported.name);
 await browser.close();
 console.log(JSON.stringify({ ...result, perf, jobErrors, pageErrors: errors.slice(0, 10) }, null, 2));
 if (result.done !== result.total || errors.length || result.errors.length || jobErrors.length) process.exit(1);

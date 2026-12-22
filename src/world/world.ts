@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import * as kit from './kit';
 import { bakeGeometry, bakedMesh, setModelGrey, wordModel, pageModel } from './models';
 import { landmarks } from './landmarks';
-import { buildGround, buildHalos, buildSea, buildSky, roadDistance } from './scenery';
+import { buildGround, buildHalos, buildSea, buildSky, roadDistance, buildRain } from './scenery';
 import { createLife } from './life';
 import { makeCharacter, makePet, makeWisp, type Character } from './characters';
 import { ISLAND_RADIUS, SPOT_POS, ZONE_INFO, zoneAt } from './layout';
@@ -61,7 +61,7 @@ export class World {
   private animated: { flames: THREE.Object3D[]; beams: THREE.Object3D[]; spins: THREE.Object3D[] } = { flames: [], beams: [], spins: [] };
   private marker: THREE.Group;
   private markerTarget: [number, number] | null = null;
-  private rain: THREE.Points;
+  private rain: THREE.LineSegments;
   private rainLeft = 0;
   private nextRain = 150;
   private bursts: { pts: THREE.Points; vel: THREE.Vector3[]; life: number }[] = [];
@@ -100,7 +100,8 @@ export class World {
     this.life = createLife(high ? 'high' : 'low');
     this.scene.add(this.life.group);
     this.marker = this.buildMarker();
-    this.rain = this.buildRain();
+    this.rain = buildRain();
+    this.scene.add(this.rain);
     this.setPlayerLook({ skin: '#f2c49b', hair: '#3b2a20', top: '#e8684a', bottom: '#3d5a80' });
     this.resize();
   }
@@ -328,15 +329,6 @@ export class World {
     return g;
   }
 
-  private buildRain() {
-    const n = 900, a = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) a.set([(Math.random() - 0.5) * 60, Math.random() * 30, (Math.random() - 0.5) * 60], i * 3);
-    const g = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(a, 3));
-    const pts = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xcfe6ff, size: 0.14, transparent: true, opacity: 0.7 }));
-    pts.visible = false;
-    this.scene.add(pts);
-    return pts;
-  }
 
   // ---------- content ----------
 
@@ -876,9 +868,6 @@ export class World {
     this.rain.visible = this.rainLeft > 0;
     if (this.rain.visible) {
       this.rain.position.set(this.pos.x, 0, this.pos.z);
-      const p = this.rain.geometry.attributes.position as THREE.BufferAttribute;
-      for (let i = 0; i < p.count; i++) p.setY(i, (p.getY(i) - 22 * dt + 30) % 30);
-      p.needsUpdate = true;
     }
   }
 

@@ -15,6 +15,7 @@ export function retellGame(c: Ctx) {
   let recorder: MediaRecorder | null = null;
   let url = '';
   let closed = false;
+  let asking = false;
   const stop = () => { if (recorder && recorder.state !== 'inactive') recorder.stop(); recorder = null; };
   const forget = () => { if (url) URL.revokeObjectURL(url); url = ''; };
   const m = modal('🗣️ Kể lại cho Momo', { onClose: () => { closed = true; stop(); forget(); c.commit(); } });
@@ -34,9 +35,14 @@ export function retellGame(c: Ctx) {
     const done = h('button', { class: 'primary', onclick: () => { stop(); sfx.good(); round++; next(); } }, 'Kể xong lần này →');
     const mic = h('button', { class: 'ghost mic', onclick: async () => {
       if (recorder) return stop();
+      // one permission request at a time, or a second stream would never be stopped
+      if (asking) return;
+      asking = true;
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        if (closed) return stream.getTracks().forEach((t) => t.stop());
+        asking = false;
+        // the player may have moved on while the browser was asking
+        if (closed || !mic.isConnected || recorder) return stream.getTracks().forEach((t) => t.stop());
         const chunks: Blob[] = [];
         const r = new MediaRecorder(stream);
         r.ondataavailable = (e) => chunks.push(e.data);
@@ -52,6 +58,7 @@ export function retellGame(c: Ctx) {
         recorder = r;
         mic.textContent = '⏹ Dừng ghi';
       } catch {
+        asking = false;
         mic.remove();
         player.textContent = 'Không dùng được micro. Cứ đọc to rồi bấm “Kể xong”.';
       }

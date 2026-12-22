@@ -3,7 +3,7 @@ import { canSpeak } from '../audio/audio';
 import { applyAttempt } from '../game/rules';
 import { shuffle } from '../core/util';
 import { SKILLS, ZONES, LEVELS, type Level, type Skill, type ZoneId } from '../content/types';
-import { newSave, persist, migrate, wipe } from '../core/save';
+import { newSave, replaceSave, migrate, wipe } from '../core/save';
 import { skillLevel, accuracyAt, MIN_SAMPLES } from '../learning/proficiency';
 import { dueIds, stage } from '../learning/srs';
 import { DAILY, newWords, reviewQueue, openZones, rollDay } from '../game/rules';
@@ -313,7 +313,7 @@ export function settings(c: Ctx, onApply: () => void) {
     let data = null;
     try { data = migrate(JSON.parse(await f.text())); } catch { /* reported below */ }
     if (!data) return toast('File lưu không hợp lệ.');
-    persist(data);
+    if (!replaceSave(data)) return toast('Trình duyệt không cho ghi file lưu.');
     location.reload();
   } });
   m.body.append(

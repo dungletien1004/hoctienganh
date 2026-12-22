@@ -114,7 +114,17 @@ export function load(): SaveData | null {
   }
 }
 
+let replaced = false;
+
+/** Write an imported save and block every later write, so the game still running cannot overwrite it before the reload. */
+export function replaceSave(data: SaveData): boolean {
+  const ok = persist(data);
+  replaced = ok;
+  return ok;
+}
+
 export function persist(data: SaveData): boolean {
+  if (replaced) return false;
   try {
     localStorage.setItem(KEY, JSON.stringify(data));
     return true;
