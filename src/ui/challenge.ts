@@ -1,5 +1,6 @@
 /** Runs a queue of challenges in one panel. Misses come back once, with the reason explained. */
 import type { Challenge } from '../learning/challenge';
+import { PATTERNS, type Pattern } from '../content/patterns';
 import { drillChallenge, isCorrect, wordChallenge } from '../learning/challenge';
 import { stage } from '../learning/srs';
 import { applyAttempt } from '../game/rules';
@@ -46,13 +47,11 @@ export function learnCard(c: Ctx, id: string, body: HTMLElement): Promise<void> 
   });
 }
 
-function patternCard(c: Ctx, d: { prompt: string; answer: string; explainVi: string }, body: HTMLElement): Promise<void> {
-  const example = d.prompt.replace(/_+/, d.answer);
-  speak(c, example);
+function patternCard(c: Ctx, p: Pattern, body: HTMLElement): Promise<void> {
   return new Promise((resolve) => body.replaceChildren(h('div', { class: 'learn' },
     h('div', { class: 'instruction' }, '🧩 Mẫu câu mới'),
-    h('div', { class: 'prompt' }, example, ' ', speakButton(c, example)),
-    h('p', {}, d.explainVi),
+    h('p', {}, h('b', {}, p.rule)),
+    ...p.examples.map((e) => h('div', { class: 'prompt' }, e, ' ', speakButton(c, e))),
     h('button', { class: 'primary', onclick: () => resolve() }, 'Mình nhớ rồi →'))));
 }
 
@@ -198,9 +197,7 @@ export function practice(c: Ctx, title: string, ids: string[], opts: { intro?: N
         if (fresh && c.words.some((w) => w.id === item.id)) await learnCard(c, item.id, m.body);
         // #14 a beginner is shown a grammar pattern before being asked about it
         const drill = c.drills.find((d) => d.id === item.id);
-        const sibling = drill && (c.drills.find((d) => d.point === drill.point && d.id !== drill.id && d.answer !== drill.answer)
-          ?? c.drills.find((d) => d.point === drill.point && d.id !== drill.id));
-        const pattern = fresh && sibling && viMode(c) === 'show' ? sibling : null;
+        const pattern = fresh && drill && viMode(c) === 'show' ? PATTERNS[drill.point] : undefined;
         if (pattern) await patternCard(c, pattern, m.body);
         // only an answer given right after seeing a card is rehearsal
         const rehearsal = fresh && (!drill || !!pattern);

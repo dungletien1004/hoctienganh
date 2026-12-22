@@ -181,7 +181,7 @@ function frameTask(c: Ctx, m: Modal, win: () => void, step: Of<'write'>, key: st
     if (picks.some((p) => !p.value)) return void (feedback.textContent = 'Chọn đủ các ô đã nhé.');
     const wrong = picks.filter((p) => p.value.startsWith('*'));
     picks.forEach((p) => p.classList.toggle('wrong', wrong.includes(p)));
-    const written = [...sentence.childNodes].map((n) => (n instanceof HTMLSelectElement ? n.value.replace('*', '') : n.textContent)).join('').replace(/\s+/g, ' ').replace(/ \./g, '.').trim();
+    const written = [...sentence.childNodes].map((n) => (n instanceof HTMLSelectElement ? n.value.replace('*', '') : n.textContent)).join(' ').replace(/\s+/g, ' ').replace(/ \./g, '.').trim();
     if (tries++ === 0) mark(c, lv, key, 'writing', !wrong.length, written, step.sample, false, true);
     feedback.className = `feedback ${wrong.length ? 'bad' : 'good'}`;
     if (wrong.length) { sfx.bad(); feedback.textContent = 'Ô màu đỏ chưa đúng ngữ pháp.'; return; }

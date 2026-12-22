@@ -415,6 +415,19 @@ async function interact() {
   );
 }
 
+function wake(id: string) {
+  const word = WORDS.find((w) => w.id === id)!;
+  const before = openZones(save);
+  save.awakened.push(id);
+  save.daily.awakened++;
+  save.xp += 15;
+  save.coins += 3;
+  sfx.awaken();
+  world.awaken(id);
+  toast(`🎨 ${word.en} đã trở lại!`);
+  for (const z of openZones(save)) if (!before.has(z)) world.celebrate(z), sfx.quest(), toast(`🔓 Mở khu vực mới: ${ZONE_INFO[z].en} — ${ZONE_INFO[z].vi}`, 5000);
+}
+
 /** Restore a grey word: meet it, prove you understood it, watch the colour return. */
 let combo = 0;
 let lastAwaken = -1e9;
@@ -428,35 +441,32 @@ async function wordOrb(id: string) {
       return;
     }
     let abandoned = false;
-    const m = modal('🎨 Đánh thức từ', { onClose: () => (abandoned = true) });
-    await Promise.race([learnCard(ctx, id, m.body), m.closed]);
-    let missed = false;
-    // the checks rotate so that waking the tenth word does not feel like the first
-    const spellable = /^[a-z]{3,7}$/.test(word.en);
-    const plan = ([['listen', 'recall'], ['listen', spellable ? 'spell' : 'recall'], ['recall', 'listen']] as const)[save.awakened.length % 3];
-    for (const kind of plan) {
-      let ok = false;
-      while (!ok && !abandoned) {
-        const ch = challengeFor(ctx, id, kind)!;
-        const first = !save.cards[id];
-        const r = await Promise.race([ask(ctx, ch, m.body), m.closed]);
-        if (abandoned) return;
-        ok = !!r?.ok;
-        // right after the card this is rehearsal, and after a miss it is not a clean recall
-        if (r && (first || r.ok)) record(ctx, ch, { ...r, hinted: r.hinted || missed }, true);
-        missed ||= !ok;
-      }
+    // a small family of words is met together, then asked in turn: less repetitive, and each
+    // question comes a little after its card instead of right under it
+    const rest = WORDS.filter((w) => w.id !== id && w.zone === word.zone && !save.awakened.includes(w.id));
+    const family = [word, ...[...rest.filter((w) => w.topic === word.topic), ...rest.filter((w) => w.topic !== word.topic)].slice(0, 2)];
+    const m = modal(`🎨 Đánh thức ${family.length} từ`, { onClose: () => (abandoned = true) });
+    for (const w of family) {
+      await Promise.race([learnCard(ctx, w.id, m.body), m.closed]);
+      if (abandoned) return;
     }
-    if (abandoned) return;
+    const queue = family.map((w, i) => {
+      // the checks rotate so that the tenth family does not feel like the first
+      const kinds = ['listen', /^[a-z]{3,7}$/.test(w.en) ? 'spell' : 'recall', 'recall'] as const;
+      return { w, kind: kinds[(save.awakened.length + i) % 3], missed: false };
+    });
+    while (queue.length) {
+      const item = queue.shift()!;
+      const ch = challengeFor(ctx, item.w.id, item.kind)!;
+      const first = !save.cards[item.w.id];
+      const r = await Promise.race([ask(ctx, ch, m.body), m.closed]);
+      if (abandoned) return;
+      // right after the card this is rehearsal, and after a miss it is not a clean recall
+      if (r && (first || r.ok)) record(ctx, ch, { ...r, hinted: r.hinted || item.missed }, true);
+      if (r?.ok) wake(item.w.id);
+      else queue.push({ ...item, missed: true });
+    }
     m.close();
-    save.awakened.push(id);
-    save.daily.awakened++;
-    save.xp += 15;
-    save.coins += 3;
-    sfx.awaken();
-    const before = openZones({ ...save, awakened: save.awakened.slice(0, -1) });
-    world.awaken(id);
-    toast(`🎨 ${word.en} đã trở lại!`);
     combo = performance.now() - lastAwaken < 45000 ? combo + 1 : 1;
     lastAwaken = performance.now();
     if (combo > 1) {
@@ -465,7 +475,6 @@ async function wordOrb(id: string) {
       toast(`🔥 Chuỗi ${combo}! +${bonus} 🪙 · đánh thức tiếp trong 45 giây để giữ chuỗi`);
       world.burst(world.pos.x, 3, world.pos.z);
     }
-    for (const z of openZones(save)) if (!before.has(z)) world.celebrate(z), sfx.quest(), toast(`🔓 Mở khu vực mới: ${ZONE_INFO[z].en} — ${ZONE_INFO[z].vi}`, 5000);
   } finally {
     busy--;
     commit();
