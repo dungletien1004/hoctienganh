@@ -6,6 +6,7 @@ import { normalize } from '../src/learning/challenge';
 import { huntTargets, pick } from '../src/game/hunt';
 import { namesPlace, priceQuestions, visitors } from '../src/game/jobs';
 import { SIGNS } from '../src/content/signs';
+import { RETELLS } from '../src/content/retell';
 import { dimmest, foggyZone } from '../src/game/after';
 import { WORDS } from '../src/content/words';
 import { placings, ringPositions } from '../src/game/place';
@@ -144,6 +145,13 @@ describe('visitors', () => {
       expect(v.choices).toContain(v.answer);
       expect(new Set(v.choices).size).toBe(4);
     }
+  });
+});
+
+describe('retelling', () => {
+  it('has a three-picture story for every band', () => {
+    for (const level of [0, 1, 2]) expect(RETELLS.filter((r) => r.level === level).length).toBeGreaterThan(0);
+    for (const r of RETELLS) expect(r.cards).toHaveLength(3);
   });
 });
 

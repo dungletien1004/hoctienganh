@@ -176,6 +176,13 @@ for (let i = 0; i < 4; i++) {
 }
 if (!(await page.locator('.overlay').innerText()).includes('Chỉ đúng')) jobErrors.push('guiding did not finish');
 
+// retelling without pressing the microphone: three rounds reach the thanks
+await close();
+await page.getByRole('button', { name: 'Việc làm' }).click();
+await page.getByRole('button', { name: /Kể lại cho Momo/ }).click();
+for (let i = 0; i < 3; i++) await page.getByRole('button', { name: /Kể xong lần này/ }).click();
+if (!(await page.locator('.overlay').innerText()).includes('Momo nghe đủ')) jobErrors.push('retelling did not finish');
+
 // tapping beyond the fountain walks round it instead of stopping against it
 await close();
 const round = await page.evaluate(async () => {

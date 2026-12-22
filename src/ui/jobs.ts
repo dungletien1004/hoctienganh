@@ -4,6 +4,7 @@ import { cafeShift, delivery, priceQuestions, namesPlace, visitors, FULL_PAY_SHI
 import { applyAttempt, openZones, rollDay } from '../game/rules';
 import { levelIndex } from '../learning/proficiency';
 import { signGame } from './signs';
+import { retellGame } from './retell';
 import { SPOT_POS, zoneAt } from '../world/layout';
 import { canSpeak, sfx } from '../audio/audio';
 import { h, modal, toast } from './dom';
@@ -133,6 +134,10 @@ export function jobBoard(c: Ctx, onErrands: (list: Errand[]) => void, onHunt: ()
       m.close();
       guide(c, (s) => { const z = zoneAt(...SPOT_POS[s]); return !z || open.has(z); });
     } }, h('span', {}, '🧭 Chỉ đường cho khách'), h('small', {}, open.has('village') ? 'Nghe khách tả một nơi, nói cho họ đó là đâu' : '🔒 Cần mở khu Làng')),
+    h('button', { class: 'option quest', onclick: () => {
+      m.close();
+      retellGame(c);
+    } }, h('span', {}, '🗣️ Kể lại cho Momo'), h('small', {}, 'Nói ba lần, mỗi lần ít gợi ý hơn, tự nghe lại')),
     h('button', { class: 'option quest', onclick: () => {
       m.close();
       signGame(c);
