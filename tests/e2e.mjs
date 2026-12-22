@@ -26,6 +26,8 @@ await page.getByRole('button', { name: /Xong/ }).click();
 await page.getByRole('button', { name: /mới bắt đầu/ }).click();
 await page.waitForTimeout(1500);
 await shot('02-harbor');
+// random wisp encounters would interrupt scripted clicks
+await page.evaluate(() => { window.__game.world.onWisp = () => {}; });
 
 await page.addScriptTag({ content: readFileSync('tests/e2e-autoplay.js', 'utf8') });
 const result = await page.evaluate(() => window.__autoplay());
@@ -44,7 +46,53 @@ await page.waitForTimeout(2500);
 await shot('04-village-coloured');
 const perf = await page.evaluate(() => ({ drawCalls: window.__game.world.renderer.info.render.calls, triangles: window.__game.world.renderer.info.render.triangles }));
 
-for (const name of ['Sổ tay', 'Bản đồ', 'Vườn', 'Tai thính', 'Hôm nay', 'Cửa hàng', 'Cài đặt']) {
+// a café shift, reading the orders the way a player would with "show text" on
+const jobErrors = [];
+const close = () => page.evaluate(() => document.querySelectorAll('.overlay .x').forEach((b) => b.click()));
+await close();
+await page.getByRole('button', { name: 'Việc làm' }).click();
+await page.getByRole('button', { name: /Phục vụ ở quán/ }).click();
+for (let order = 0; order < 4; order++) {
+  await page.getByRole('button', { name: 'Hiện chữ' }).click();
+  const icons = await page.evaluate(() => {
+    const g = window.__game;
+    let text = document.querySelector('.overlay .line .en').textContent.toLowerCase();
+    text = text.split('actually')[0];
+    const n = { one: 1, two: 2, three: 3, four: 4 };
+    return [...text.matchAll(/(one|two|three|four) ([a-z]+)/g)].map(([, q, word]) => {
+      const w = g.WORDS.find((x) => x.icon && [x.en, x.en + "s", x.en + "es"].includes(word));
+      return { icon: w.icon, qty: n[q] };
+    });
+  });
+  for (const { icon, qty } of icons) for (let k = 0; k < qty; k++) await page.locator(`.overlay .dish[aria-label="Món ${icon}"]`).click();
+  await page.getByRole('button', { name: 'Đưa món' }).click();
+}
+await page.getByRole('button', { name: /Hoàn thành/ }).click();
+await page.waitForTimeout(300);
+const shifts = await page.evaluate(() => window.__game.save.shifts);
+if (shifts !== 1) jobErrors.push('cafe shift not paid: ' + shifts);
+
+// deliveries: walk to each address
+await page.evaluate(() => window.__game.startErrands([{ spot: 'well', say: { en: 'Take the key to the well.', vi: '' } }]));
+await page.evaluate(() => { const g = window.__game; g.world.teleport(...g.SPOT_POS.well); });
+await page.waitForTimeout(600);
+if ((await page.evaluate(() => window.__game.save.shifts)) !== 2) jobErrors.push('delivery not paid');
+
+// the great wisp of the harbor, played with random answers: the panel must always finish
+await page.evaluate(() => void window.__game.bossFight('harbor'));
+for (let i = 0; i < 300 && (await page.locator('.overlay').count()); i++) {
+  await page.evaluate(() => {
+    const m = document.querySelector('.overlay');
+    const go = [...m.querySelectorAll('button')].find((b) => !b.disabled && /^(Mình nhớ rồi|Bắt đầu →|Tiếp tục →)/.test(b.textContent));
+    if (go) return go.click();
+    const input = m.querySelector('input[type=text]:not(:disabled)');
+    if (input) { input.value = 'x'; return [...m.querySelectorAll('button')].find((b) => b.textContent === 'Kiểm tra').click(); }
+    (m.querySelector('.rack .tile:not(:disabled)') ?? m.querySelector('.option:not(:disabled)'))?.click();
+  });
+}
+if (await page.locator('.overlay').count()) jobErrors.push('boss fight never ended');
+
+for (const name of ['Việc làm', 'Sổ tay', 'Bản đồ', 'Vườn', 'Tai thính', 'Hôm nay', 'Cửa hàng', 'Cài đặt']) {
   await page.getByRole('button', { name }).click();
   await page.waitForTimeout(300);
   await shot(`05-${name}`);
@@ -61,5 +109,5 @@ await page.waitForTimeout(300);
 await shot('07-phone-notebook');
 
 await browser.close();
-console.log(JSON.stringify({ ...result, perf, pageErrors: errors.slice(0, 10) }, null, 2));
-if (result.done !== result.total || errors.length || result.errors.length) process.exit(1);
+console.log(JSON.stringify({ ...result, perf, jobErrors, pageErrors: errors.slice(0, 10) }, null, 2));
+if (result.done !== result.total || errors.length || result.errors.length || jobErrors.length) process.exit(1);

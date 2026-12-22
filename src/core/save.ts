@@ -25,7 +25,10 @@ export interface SaveData {
   coins: number;
   xp: number;
   owned: string[];
-  daily: { day: string; reviews: number; awakened: number; wisps: number; claimed: boolean };
+  badges: string[];
+  /** paid shifts ever worked */
+  shifts: number;
+  daily: { day: string; reviews: number; awakened: number; wisps: number; claimed: boolean; jobs: number };
   streak: { last: string; days: number };
   settings: { music: number; sfx: number; voiceRate: number; viHints: 'auto' | 'always' | 'never'; quality: 'high' | 'low'; mic: boolean };
   playSeconds: number;
@@ -48,7 +51,9 @@ export function newSave(): SaveData {
     coins: 0,
     xp: 0,
     owned: [],
-    daily: { day: dayKey(), reviews: 0, awakened: 0, wisps: 0, claimed: false },
+    badges: [],
+    shifts: 0,
+    daily: { day: dayKey(), reviews: 0, awakened: 0, wisps: 0, claimed: false, jobs: 0 },
     streak: { last: '', days: 0 },
     settings: { music: 0.35, sfx: 0.7, voiceRate: 0.9, viHints: 'auto', quality: 'high', mic: false },
     playSeconds: 0,

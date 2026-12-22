@@ -6,7 +6,7 @@ import { ISLAND_RADIUS, SPOT_POS, ZONE_INFO, zoneAt } from './layout';
 import { clamp, lerp, mulberry32 } from '../core/util';
 import { ZONES, type Npc, type SpotId, type Word, type ZoneId } from '../content/types';
 
-export interface Near { kind: 'npc' | 'word' | 'garden'; id: string; }
+export interface Near { kind: 'npc' | 'word' | 'garden' | 'boss'; id: string; }
 export interface MoveInput { x: number; y: number; }
 
 interface WordObj { word: Word; node: THREE.Group; icon: THREE.Sprite; label: THREE.Sprite | null; awake: boolean; x: number; z: number; }
@@ -39,6 +39,7 @@ export class World {
   private foliage: { mesh: THREE.InstancedMesh; base: THREE.Color[]; zones: (ZoneId | null)[] }[] = [];
   private water!: THREE.Mesh;
   private gardenGroup = new THREE.Group();
+  private bosses = new Map<ZoneId, THREE.Group>();
   private animated: { flames: THREE.Object3D[]; beams: THREE.Object3D[] } = { flames: [], beams: [] };
   private marker: THREE.Group;
   private markerTarget: [number, number] | null = null;
@@ -454,6 +455,28 @@ export class World {
     }
   }
 
+  /** The great wisps still waiting in fully restored zones. */
+  setBosses(zones: ReadonlySet<ZoneId>) {
+    for (const [id, node] of this.bosses) {
+      if (zones.has(id)) continue;
+      this.burst(node.position.x, 3, node.position.z);
+      this.scene.remove(node);
+      this.bosses.delete(id);
+    }
+    for (const id of zones) {
+      if (this.bosses.has(id)) continue;
+      const z = ZONE_INFO[id];
+      const node = makeWisp();
+      node.scale.setScalar(3.2);
+      node.position.set(z.x + z.r * 0.3, 3.4, z.z + z.r * 0.3);
+      const name = kit.sprite('Sương Chúa', { size: 2.4 });
+      name.position.y = 1.4;
+      node.add(name);
+      this.scene.add(node);
+      this.bosses.set(id, node);
+    }
+  }
+
   /** Send the wisps of a zone away for a while after an encounter. */
   calmWisps(zone: ZoneId, seconds = 60) {
     for (const w of this.wisps) if (w.zone === zone) w.cooldown = seconds;
@@ -512,6 +535,7 @@ export class World {
     if (npc) return { kind: 'npc', id: npc.npc.id };
     const word = this.words.filter((w) => d(w.x, w.z) < 2.6).sort((a, b) => d(a.x, a.z) - d(b.x, b.z))[0];
     if (word) return { kind: 'word', id: word.word.id };
+    for (const [id, b] of this.bosses) if (d(b.position.x, b.position.z) < 5.5) return { kind: 'boss', id };
     if (d(...SPOT_POS.garden) < 8) return { kind: 'garden', id: 'garden' };
     return null;
   }
@@ -574,6 +598,10 @@ export class World {
       w.icon.position.y = 1.6 + Math.sin(this.clock * 1.8 + w.x) * 0.16;
     }
     this.updateWisps(dt);
+    for (const b of this.bosses.values()) {
+      b.position.y = 3.4 + Math.sin(this.clock * 1.4) * 0.5;
+      b.rotation.y = Math.atan2(this.pos.x - b.position.x, this.pos.z - b.position.z);
+    }
     this.updateEffects(dt);
     this.updateSky(dt);
     this.updateCamera(dt);

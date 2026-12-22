@@ -3,12 +3,13 @@ import { WORDS } from './content/words';
 import { DRILLS } from './content/drills';
 import { NPCS } from './content/npcs';
 import { QUESTS } from './content/quests';
-import type { Npc, Quest, Step, ZoneId } from './content/types';
+import { ZONES, type Npc, type Quest, type Step, type ZoneId } from './content/types';
 import { load, newSave, persist, type SaveData } from './core/save';
 import { World, type MoveInput, type Near } from './world/world';
 import { SPOT_POS, ZONE_INFO, zoneAt } from './world/layout';
 import { applyAttempt, charLevel, openZones, questState, reviewQueue, rollDay, zoneSaturation } from './game/rules';
 import { dueIds, stage } from './learning/srs';
+import { levelIndex } from './learning/proficiency';
 import { sfx } from './audio/audio';
 import { h, modal, onModalChange, toast, ui } from './ui/dom';
 import { level, speak, speakButton, type Ctx } from './ui/context';
@@ -16,6 +17,10 @@ import { ask, challengeFor, learnCard, practice, record } from './ui/challenge';
 import { dialogue } from './ui/dialogue';
 import { build, mystery, sequence, serve, write } from './ui/steps';
 import { earGame } from './ui/ears';
+import { jobBoard, payShift } from './ui/jobs';
+import { award } from './game/achievements';
+import type { Errand } from './game/jobs';
+import { shuffle } from './core/util';
 import { daily, garden, LEVEL_NAMES, map, notebook, settings, shop, SHOP } from './ui/panels';
 import { creator, placementTest, titleScreen } from './ui/intro';
 
@@ -37,7 +42,7 @@ let busy = 0;
 const knownIds = new Set([...WORDS, ...DRILLS].map((x) => x.id));
 const npcById = (id: string) => NPCS.find((n) => n.id === id)!;
 const npcZone = (n: Npc) => zoneAt(...SPOT_POS[n.spot]);
-const stateOf = (q: Quest) => { const n = npcById(q.npc); return questState(q, save, npcZone(n)); };
+const stateOf = (q: Quest) => { const n = npcById(q.npc); return questState(q, save, npcZone(n), (id) => QUESTS.find((x) => x.id === id)!.level); };
 
 // ---------- HUD ----------
 
@@ -53,6 +58,7 @@ const hud = h('div', { class: 'hud', hidden: true },
     menuButton('📒', 'Sổ tay', () => notebook(ctx)),
     menuButton('🗺️', 'Bản đồ', () => map(ctx, [world.pos.x, world.pos.z], world.target, travel)),
     menuButton('🌱', 'Vườn', () => garden(ctx)),
+    menuButton('💼', 'Việc làm', () => jobBoard(ctx, startErrands)),
     menuButton('👂', 'Tai thính', () => earGame(ctx)),
     menuButton('📅', 'Hôm nay', () => daily(ctx)),
     menuButton('🛍️', 'Cửa hàng', () => shop(ctx, applyLook)),
@@ -78,13 +84,62 @@ function activeQuest() {
 }
 
 function nextMain(): Quest | null {
-  return QUESTS.find((q) => q.main && stateOf(q) === 'available') ?? QUESTS.find((q) => stateOf(q) === 'available') ?? null;
+  // someone who tested higher is pointed at their own level first, not at the beginning
+  const at = levelIndex(save.placed ?? 'PreA1') - 1;
+  return QUESTS.find((q) => q.main && levelIndex(q.level) >= at && stateOf(q) === 'available') ??
+    QUESTS.find((q) => q.main && stateOf(q) === 'available') ?? QUESTS.find((q) => stateOf(q) === 'available') ?? null;
+}
+
+let errands: Errand[] = [];
+let errandHinted = false;
+
+function startErrands(list: Errand[]) {
+  if (!list.length) return;
+  errands = list;
+  nextErrand();
+}
+
+function nextErrand() {
+  errandHinted = false;
+  speak(ctx, errands[0].say.en);
+  drawTracker();
+}
+
+/** Zones whose words are all restored but whose great wisp has not been beaten. */
+function bossZones(): Set<ZoneId> {
+  const sat = zoneSaturation(WORDS, new Set(save.awakened));
+  return new Set(ZONES.filter((z) => sat[z] >= 1 && openZones(save).has(z) && !save.badges.includes(`boss_${z}`)));
+}
+
+async function bossFight(zone: ZoneId) {
+  if (busy) return;
+  busy++;
+  const words = shuffle(WORDS.filter((w) => w.zone === zone && w.icon)).slice(0, 7);
+  const drills = shuffle(DRILLS.filter((d) => d.level === ZONE_INFO[zone].level)).slice(0, 3);
+  sfx.wisp();
+  const r = await practice(ctx, `⚔️ Sương Chúa ở ${ZONE_INFO[zone].vi}`, [...words, ...drills].map((x) => x.id), {
+    intro: h('div', {}, h('div', { class: 'big-icon' }, '🌪️'), h('p', {}, 'Sương Chúa gom hết những gì bạn đã trả lại cho khu này. Đúng từ 7 trên 10 để giải phóng nó.')),
+    kinds: words.map((_, i) => (['recall', 'listen', 'spell'] as const)[i % 3]),
+  });
+  busy--;
+  if (r.finished && r.total && r.right / r.total >= 0.7) {
+    save.badges.push(`boss_${zone}`);
+    save.coins += 100;
+    save.xp += 100;
+    sfx.awaken();
+    toast(`🛡️ Bạn đã giải phóng ${ZONE_INFO[zone].vi}! +100 🪙`, 5000);
+  } else if (r.finished) toast(`Đúng ${r.right}/${r.total}. Ôn thêm rồi quay lại nhé.`, 4000);
+  commit();
 }
 
 function commit() {
+  if (started) {
+    rollDay(save);
+    for (const b of award(save)) toast(`${b.icon} Thành tựu: ${b.name}`, 4000);
+  }
   persist(save);
   if (!started) return;
-  rollDay(save);
+  world.setBosses(bossZones());
   const open = openZones(save);
   world.setZones(open, zoneSaturation(WORDS, new Set(save.awakened)));
   const due = dueIds(save.cards).filter((id) => knownIds.has(id)).length;
@@ -109,6 +164,15 @@ function commit() {
 }
 
 function drawTracker() {
+  if (errands.length) {
+    const e = errands[0];
+    world.setMarker(errandHinted ? { spot: e.spot } : null);
+    tracker.replaceChildren(h('b', {}, `📦 Giao hàng (còn ${errands.length})`), h('div', {}, speakButton(ctx, e.say.en), ' ', e.say.en),
+      h('div', { class: 'row' },
+        h('button', { class: 'ghost small', onclick: () => { errandHinted = true; drawTracker(); } }, '💡 Chỉ đường'),
+        h('button', { class: 'ghost small', onclick: () => { errands = []; drawTracker(); } }, 'Bỏ ca')));
+    return;
+  }
   const q = activeQuest();
   if (q) {
     const step = q.steps[save.quest!.step];
@@ -201,6 +265,20 @@ async function finishQuest(q: Quest) {
   toast(`✅ ${q.title.vi} · +${q.reward.coins} 🪙 · +${q.reward.xp} XP`, 4500);
 }
 
+function checkErrand() {
+  const e = errands[0];
+  if (!e || busy) return;
+  const [x, z] = SPOT_POS[e.spot];
+  if (Math.hypot(world.pos.x - x, world.pos.z - z) > 6.5) return;
+  applyAttempt(save, { id: `errand:${e.spot}`, level: level(ctx), skill: 'listening', ok: true, hinted: errandHinted, expected: e.say.en });
+  errands.shift();
+  toast('📦 Giao đúng nơi!');
+  sfx.good();
+  if (errands.length) nextErrand();
+  else payShift(ctx, 30);
+  commit();
+}
+
 function checkFind() {
   const q = activeQuest();
   if (!q || busy) return;
@@ -223,6 +301,7 @@ async function interact() {
   if (!near || busy) return;
   const target = near;
   if (target.kind === 'garden') return garden(ctx);
+  if (target.kind === 'boss') return void (await bossFight(target.id as ZoneId));
   if (target.kind === 'word') return void (await wordOrb(target.id));
 
   const npc = npcById(target.id);
@@ -383,11 +462,13 @@ function frame(now: number) {
     if (near) {
       const label = near.kind === 'npc' ? `💬 Nói chuyện với ${npcById(near.id).name}`
         : near.kind === 'garden' ? '🌱 Vào Vườn từ'
+        : near.kind === 'boss' ? '⚔️ Đấu Sương Chúa'
         : save.awakened.includes(near.id) ? `🔁 Ôn “${WORDS.find((w) => w.id === near!.id)!.en}”`
         : '🎨 Đánh thức';
       if (prompt.textContent !== label) prompt.textContent = label;
     }
     checkFind();
+    checkErrand();
     if (!document.hidden) save.playSeconds += dt;
     if ((sinceSave += dt) > 5) {
       sinceSave = 0;
@@ -426,4 +507,4 @@ titleScreen(ctx, !!stored?.placed, async () => {
 
 addEventListener('pagehide', () => { if (started) { save.pos = [world.pos.x, world.pos.z]; persist(save); } });
 if ('serviceWorker' in navigator && import.meta.env.PROD) void navigator.serviceWorker.register('./sw.js');
-if (import.meta.env.DEV) Object.assign(window, { __game: { world, save, commit, runQuest, busy: () => busy, QUESTS, WORDS, SPOT_POS } });
+if (import.meta.env.DEV) Object.assign(window, { __game: { world, save, commit, runQuest, bossFight, startErrands, busy: () => busy, QUESTS, WORDS, SPOT_POS } });

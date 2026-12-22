@@ -4,6 +4,7 @@ import { newSave, persist, migrate, wipe } from '../core/save';
 import { skillLevel, accuracyAt, MIN_SAMPLES } from '../learning/proficiency';
 import { dueIds, stage } from '../learning/srs';
 import { DAILY, newWords, reviewQueue, openZones, rollDay } from '../game/rules';
+import { BADGES } from '../game/achievements';
 import { canRecognise, setVolumes, sfx } from '../audio/audio';
 import { ISLAND_RADIUS, ZONE_INFO } from '../world/layout';
 import { h, modal, toast } from './dom';
@@ -44,6 +45,10 @@ export function notebook(c: Ctx) {
         d ? h('div', { class: 'why' }, d.explainVi) : '');
     })) : h('p', {}, 'Chưa có lỗi nào được ghi lại.')),
   };
+  tabs['Thành tựu'] = () => h('div', { class: 'shop' }, ...BADGES.map((b) => {
+    const has = c.save.badges.includes(b.id);
+    return h('div', { class: `item${has ? '' : ' dim'}` }, h('div', { class: 'big-icon' }, has ? b.icon : '❔'), h('b', {}, b.name), h('small', {}, b.how));
+  }));
   const content = h('div', {});
   const bar = h('nav', { class: 'tabs' }, ...Object.keys(tabs).map((name, i) => h('button', { class: i ? '' : 'on', onclick: (e: Event) => {
     bar.querySelectorAll('button').forEach((b) => b.classList.remove('on'));

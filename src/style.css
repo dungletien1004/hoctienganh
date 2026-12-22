@@ -105,6 +105,7 @@ label.check { grid-template-columns: auto 1fr; gap: 10px; align-items: start; fo
 .map { width: 100%; max-width: 400px; justify-self: center; background: #3aa6c9; border-radius: 16px; }
 .shop { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
 .item { display: grid; gap: 6px; justify-items: center; text-align: center; background: #f4eddc; border-radius: 14px; padding: 10px; font-size: 14px; }
+.item.dim { opacity: .5; }
 .swatches { display: flex; gap: 8px; align-items: center; }
 .swatches span { width: 44px; font-weight: 600; }
 .swatch { width: 40px; height: 40px; min-height: 40px; border-radius: 50%; padding: 0; }

@@ -9,7 +9,7 @@ import { SPOT_POS, zoneAt, zoneUnlocked } from '../world/layout';
 export const DAILY = { reviews: 12, awakened: 3, wisps: 1, reward: 60 };
 
 export function rollDay(s: SaveData, today = dayKey()) {
-  if (s.daily.day !== today) s.daily = { day: today, reviews: 0, awakened: 0, wisps: 0, claimed: false };
+  if (s.daily.day !== today) s.daily = { day: today, reviews: 0, awakened: 0, wisps: 0, claimed: false, jobs: 0 };
 }
 
 /** Days visited: any day with an answered question counts. Missing a day never takes anything away. */
@@ -69,12 +69,13 @@ function stepZones(steps: Step[]): ZoneId[] {
   });
 }
 
-export function questState(q: Quest, s: SaveData, npcZone: ZoneId | null): 'done' | 'active' | 'available' | 'locked' {
+/** `levelOf` lets a player who tested higher skip the chain of easier quests without doing them. */
+export function questState(q: Quest, s: SaveData, npcZone: ZoneId | null, levelOf: (id: string) => Level): 'done' | 'active' | 'available' | 'locked' {
   if (s.questsDone.includes(q.id)) return 'done';
   if (s.quest?.id === q.id) return 'active';
   const open = openZones(s);
   const reachable = [...(npcZone ? [npcZone] : []), ...stepZones(q.steps)].every((z) => open.has(z));
-  return reachable && q.requires.every((r) => s.questsDone.includes(r)) ? 'available' : 'locked';
+  return reachable && q.requires.every((r) => s.questsDone.includes(r) || (s.placed !== null && levelIndex(levelOf(r)) < levelIndex(s.placed))) ? 'available' : 'locked';
 }
 
 /** Words the player has not met yet, closest to their working level first. */
