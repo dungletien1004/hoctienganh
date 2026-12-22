@@ -12,7 +12,7 @@ import { dueIds, stage } from './learning/srs';
 import { levelIndex } from './learning/proficiency';
 import { sfx } from './audio/audio';
 import { h, modal, onModalChange, toast, ui } from './ui/dom';
-import { level, speak, speakButton, viMode, type Ctx } from './ui/context';
+import { level, lineEl, speak, speakButton, viMode, type Ctx } from './ui/context';
 import { ask, challengeFor, learnCard, practice, record } from './ui/challenge';
 import { dialogue } from './ui/dialogue';
 import { build, mystery, sequence, serve, write } from './ui/steps';
@@ -603,6 +603,17 @@ world.setZones(openZones(save), zoneSaturation(WORDS, new Set(save.awakened)));
 world.teleport(save.pos[0], save.pos[1]);
 requestAnimationFrame(frame);
 
+/** Players placed high skip the early chapters, so tell them what happened there. */
+function storySoFar() {
+  const m = modal('📖 Chuyện cho tới lúc này');
+  const lines = [
+    { en: 'A strange fog has taken the words from this island.', vi: 'Một màn sương lạ đã lấy mất từ ngữ của hòn đảo.' },
+    { en: 'Old Nana remembers a girl called Wren who loved honey cake.', vi: 'Bà Nana nhớ một cô bé tên Wren rất thích bánh mật ong.' },
+    { en: 'Wren had a big sister, and something happened between them.', vi: 'Wren có một người chị, và giữa hai người đã xảy ra chuyện gì đó.' },
+  ];
+  m.body.append(...lines.map((l) => lineEl(ctx, l, undefined, true)), h('button', { class: 'primary', onclick: () => m.close() }, 'Tiếp tục điều tra →'));
+}
+
 function begin() {
   started = true;
   hud.hidden = false;
@@ -616,6 +627,7 @@ titleScreen(ctx, !!stored?.placed, async () => {
   await placementTest(ctx);
   world.teleport(save.pos[0], save.pos[1]);
   begin();
+  if (levelIndex(save.placed ?? 'PreA1') >= levelIndex('B1')) storySoFar();
   toast(matchMedia('(pointer: coarse)').matches ? 'Kéo cần tròn để đi. Đến chỗ dấu ❗ nhé!' : 'Đi bằng WASD hoặc phím mũi tên. Đến chỗ dấu ❗ nhé!', 6000);
 }, begin);
 
