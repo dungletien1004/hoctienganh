@@ -7,6 +7,7 @@ import { buildGround, buildHalos, buildSea, buildSky, roadDistance } from './sce
 import { createLife } from './life';
 import { makeCharacter, makePet, makeWisp, type Character } from './characters';
 import { ISLAND_RADIUS, SPOT_POS, ZONE_INFO, zoneAt } from './layout';
+import { ringPositions } from '../game/place';
 import { clamp, lerp, mulberry32 } from '../core/util';
 import { ZONES, type Npc, type SpotId, type Word, type ZoneId } from '../content/types';
 
@@ -935,6 +936,35 @@ export class World {
   private lift = 0;
 
   /** Show the thing the player is taking somewhere, floating above their head. */
+  private rings: THREE.Mesh[] = [];
+  private ringCentre: [number, number] | null = null;
+
+  /** Four unlabelled rings around a spot: the words, not the screen, say which one. */
+  setRings(centre: readonly [number, number] | null) {
+    this.ringCentre = centre ? [centre[0], centre[1]] : null;
+    if (!this.rings.length) {
+      this.rings = [0, 1, 2, 3].map(() => {
+        const ring = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.6, 32), new THREE.MeshBasicMaterial({ color: 0x7fe0ff, transparent: true, opacity: 0.85, depthWrite: false }));
+        ring.rotation.x = -Math.PI / 2;
+        this.scene.add(ring);
+        return ring;
+      });
+    }
+    this.rings.forEach((r) => (r.visible = !!centre));
+    this.placeRings();
+  }
+
+  private placeRings() {
+    if (!this.ringCentre) return;
+    ringPositions(this.ringCentre[0], this.ringCentre[1], this.camYaw).forEach(([x, z], i) => this.rings[i].position.set(x, 0.14, z));
+  }
+
+  /** Which ring the player is standing in, if any. */
+  ringAt(): number {
+    if (!this.ringCentre) return -1;
+    return this.rings.findIndex((r) => Math.hypot(r.position.x - this.pos.x, r.position.z - this.pos.z) < 1.9);
+  }
+
   setCarry(id: string | null) {
     if ((id ?? '') === this.carriedId) return;
     this.carriedId = id ?? '';
@@ -960,6 +990,7 @@ export class World {
   }
 
   private updateCamera(dt: number) {
+    this.placeRings();
     this.carried?.position.set(this.pos.x, 2.9 + Math.sin(this.clock * 3) * 0.08, this.pos.z);
     // tall pines hide the ground in the forest: look down a bit more there
     this.lift += ((zoneAt(this.pos.x, this.pos.z) === 'forest' ? 0.25 : 0) - this.lift) * Math.min(1, dt * 2);

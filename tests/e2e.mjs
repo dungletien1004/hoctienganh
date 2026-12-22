@@ -150,6 +150,21 @@ for (let i = 0; i < 6; i++) {
 }
 if (!(await page.locator('.overlay').innerText()).includes('Sửa đúng')) jobErrors.push('sign game did not finish');
 
+// put-it-where: teleport into the right ring four times
+await close();
+await page.getByRole('button', { name: 'Việc làm' }).click();
+await page.getByRole('button', { name: /Đặt vào đâu/ }).click();
+for (let i = 0; i < 4; i++) {
+  await page.evaluate(() => {
+    const text = document.querySelector('.tracker').textContent;
+    const g = window.__game, rings = g.world.rings;
+    const at = ['in front of', 'behind', 'to the left of', 'to the right of'].findIndex((p) => text.includes(p));
+    g.world.teleport(rings[at].position.x, rings[at].position.z);
+  });
+  await page.waitForTimeout(1600);
+}
+if (await page.evaluate(() => document.querySelector('.tracker').textContent.includes('Đặt vào đâu'))) jobErrors.push('placing did not finish');
+
 // a tap on the ground walks there
 await close();
 await page.evaluate(() => window.__game.world.teleport(0, 66));

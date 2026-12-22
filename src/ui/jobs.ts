@@ -58,7 +58,7 @@ export function payShift(c: Ctx, full: number) {
   toast(`💼 Xong ca làm · +${pay} 🪙`);
 }
 
-export function jobBoard(c: Ctx, onErrands: (list: Errand[]) => void, onHunt: () => void) {
+export function jobBoard(c: Ctx, onErrands: (list: Errand[]) => void, onHunt: () => void, onPlace: () => void) {
   rollDay(c.save);
   const open = openZones(c.save);
   const left = Math.max(0, FULL_PAY_SHIFTS - c.save.daily.jobs);
@@ -81,6 +81,10 @@ export function jobBoard(c: Ctx, onErrands: (list: Errand[]) => void, onHunt: ()
       m.close();
       onHunt();
     } }, h('span', {}, '🔊 Săn tiếng vọng'), h('small', {}, 'Nghe tên rồi tìm đúng vật trên đảo, chữ bị giấu đi')),
+    h('button', { class: 'option quest', onclick: () => {
+      m.close();
+      onPlace();
+    } }, h('span', {}, '🧺 Đặt vào đâu?'), h('small', {}, 'Nghe rồi đặt đồ: trước, sau, trái, phải')),
     h('button', { class: 'option quest', onclick: () => {
       m.close();
       signGame(c);

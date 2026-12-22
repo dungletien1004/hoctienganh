@@ -13,6 +13,7 @@ import { levelIndex } from './learning/proficiency';
 import { ambience, canSpeak, sfx } from './audio/audio';
 import { h, modal, onModalChange, toast, ui } from './ui/dom';
 import { level, lineEl, speak, speakButton, viMode, type Ctx } from './ui/context';
+import { PLACE_VI, PLACES, placeSentence, placings, type Placing } from './game/place';
 import { ask, challengeFor, learnCard, practice, record } from './ui/challenge';
 import { dialogue } from './ui/dialogue';
 import { build, mystery, sequence, serve, write } from './ui/steps';
@@ -65,7 +66,7 @@ menus.append(
   menuButton('📒', 'Sổ tay', () => notebook(ctx)),
   menuButton('🗺️', 'Bản đồ', () => map(ctx, [world.pos.x, world.pos.z], world.target, travel)),
   menuButton('🌱', 'Vườn', () => garden(ctx)),
-  menuButton('💼', 'Việc làm', () => jobBoard(ctx, startErrands, startHunt)),
+  menuButton('💼', 'Việc làm', () => jobBoard(ctx, startErrands, startHunt, startPlacing)),
   menuButton('👂', 'Tai thính', () => earGame(ctx)),
   menuButton('📅', 'Hôm nay', () => daily(ctx)),
   menuButton('🛍️', 'Cửa hàng', () => shop(ctx, applyLook)),
@@ -113,6 +114,7 @@ const huntWord = () => WORDS.find((w) => w.id === hunt!.queue[0])!;
 const sayHunt = () => speak(ctx, huntWord().en);
 
 function startHunt() {
+  if (placing) stopPlacing();
   const ids = huntTargets(world.wordPositions(), world.pos);
   if (!ids) return toast(`Cần đánh thức ít nhất ${HUNT_MIN_WORDS} từ ở cùng một khu.`, 4000);
   errands = [];
@@ -153,10 +155,70 @@ function huntPick(id: string) {
 }
 
 function startErrands(list: Errand[]) {
+  if (placing) stopPlacing();
   if (hunt) endHunt();
   if (!list.length) return;
   errands = list;
   nextErrand();
+}
+
+/** Acting out prepositions: walk into the ring that matches the sentence and stay a moment. */
+let placing: { queue: Placing[]; total: number; inside: number; since: number; tried: boolean } | null = null;
+
+function startPlacing() {
+  errands = [];
+  const open = openZones(save);
+  const queue = placings(4, (s) => { const z = zoneAt(...SPOT_POS[s]); return !z || open.has(z); });
+  placing = { queue, total: queue.length, inside: -1, since: 0, tried: false };
+  nextPlacing();
+}
+
+function nextPlacing() {
+  const p = placing!.queue[0];
+  placing!.tried = false;
+  placing!.inside = -1;
+  world.setRings(SPOT_POS[p.spot]);
+  speak(ctx, placeSentence(p));
+  drawTracker();
+}
+
+function stopPlacing() {
+  placing = null;
+  world.setRings(null);
+  drawTracker();
+}
+
+function checkPlacing() {
+  if (!placing || busy) return;
+  const at = world.ringAt();
+  if (at !== placing.inside) {
+    placing.inside = at;
+    placing.since = performance.now();
+    return;
+  }
+  // a moment of standing still, so walking across a ring is not an answer
+  if (at < 0 || !placing.since || performance.now() - placing.since < 900) return;
+  placing.since = 0;
+  const p = placing.queue[0];
+  const ok = at === p.place;
+  if (!placing.tried) applyAttempt(save, { id: `place:${p.place}`, level: 'A1', skill: 'listening', ok, point: 'preposition-place', given: PLACES[at], expected: PLACES[p.place] });
+  placing.tried = true;
+  if (!ok) {
+    sfx.bad();
+    toast(`That is ${PLACES[at]} ${p.spotName}. (${PLACE_VI[at]}) Thử chỗ khác nhé.`, 3500);
+    commit();
+    return;
+  }
+  sfx.good();
+  toast(`✨ ${placeSentence(p)} · ${PLACE_VI[p.place]}`, 3000);
+  world.burst(world.pos.x, 1.5, world.pos.z);
+  placing.queue.shift();
+  if (placing.queue.length) nextPlacing();
+  else {
+    stopPlacing();
+    payShift(ctx, 30);
+  }
+  commit();
 }
 
 function nextErrand() {
@@ -227,7 +289,16 @@ function commit() {
 function drawTracker() {
   const quest = activeQuest();
   const walking = quest?.steps[save.quest!.step];
-  world.setCarry(walking?.type === 'find' ? walking.carry ?? null : null);
+  world.setCarry(placing ? placing.queue[0].thing : walking?.type === 'find' ? walking.carry ?? null : null);
+  if (placing) {
+    const p = placing.queue[0];
+    world.setMarker({ spot: p.spot });
+    tracker.replaceChildren(h('b', {}, `🧺 Đặt vào đâu? (${placing.total - placing.queue.length + 1}/${placing.total})`),
+      h('div', {}, speakButton(ctx, placeSentence(p)), ' ', placeSentence(p)),
+      h('small', {}, 'Đứng vào vòng đúng. Trước, sau, trái, phải tính theo màn hình bạn đang nhìn.'),
+      h('div', { class: 'row' }, h('button', { class: 'ghost small', onclick: stopPlacing }, 'Bỏ ca')));
+    return;
+  }
   if (hunt) {
     world.setMarker(null);
     tracker.replaceChildren(h('b', {}, `🔊 Săn tiếng vọng (${hunt.total - hunt.queue.length + 1}/${hunt.total})`),
@@ -654,6 +725,7 @@ function frame(now: number) {
     }
     checkFind();
     checkErrand();
+    checkPlacing();
     chatter(now);
     soundscape(now);
     if (!document.hidden) save.playSeconds += dt;

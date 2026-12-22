@@ -6,6 +6,7 @@ import { normalize } from '../src/learning/challenge';
 import { huntTargets, pick } from '../src/game/hunt';
 import { priceQuestions } from '../src/game/jobs';
 import { SIGNS } from '../src/content/signs';
+import { placings, ringPositions } from '../src/game/place';
 import { pickSigns, SIGN_ROUNDS } from '../src/ui/signs';
 import { mulberry32 } from '../src/core/util';
 import { GAPS, LETTER } from '../src/content/letter';
@@ -115,6 +116,19 @@ describe('prices', () => {
       expect(q.choices).toContain((teen - 10) * 10);
       expect(new Set(q.choices).size).toBe(3);
     }
+  });
+});
+
+describe('put it where', () => {
+  it('lays the rings out as the camera sees them', () => {
+    const [front, behind, left, right] = ringPositions(0, 0, 0);
+    expect(front[1]).toBeGreaterThan(0);
+    expect(behind[1]).toBeLessThan(0);
+    expect(left[0]).toBeLessThan(0);
+    expect(right[0]).toBeGreaterThan(0);
+  });
+  it('asks each of the four places once', () => {
+    expect(new Set(placings(4, () => true, mulberry32(9)).map((p) => p.place)).size).toBe(4);
   });
 });
 
