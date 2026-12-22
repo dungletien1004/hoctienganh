@@ -155,6 +155,7 @@ label.check { grid-template-columns: auto 1fr; gap: 10px; align-items: start; fo
 .big-text .modal-body, .big-text .tracker, .big-text .toast, .big-text .dialogue { zoom: 1.18; }
 
 @media (max-width: 560px) {
-  .tracker.placing { padding: 4px 10px; gap: 2px; font-size: 13px; background: rgba(255,250,240,.72); }
+  .tracker.placing { padding: 4px 8px; gap: 4px; font-size: 13px; background: rgba(255,250,240,.6); grid-template-columns: 1fr auto; align-items: center; }
+  .tracker.placing button.ghost { padding: 2px 8px; }
   .tracker.placing > b, .tracker.placing > small { display: none; }
 }
