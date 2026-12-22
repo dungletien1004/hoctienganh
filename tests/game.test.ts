@@ -4,6 +4,7 @@ import { award, BADGES } from '../src/game/achievements';
 import { applyAttempt, questState } from '../src/game/rules';
 import { normalize } from '../src/learning/challenge';
 import { huntTargets, pick } from '../src/game/hunt';
+import { GAPS, LETTER } from '../src/content/letter';
 import { newSave } from '../src/core/save';
 import { mulberry32 } from '../src/core/util';
 import { WORDS } from '../src/content/words';
@@ -90,5 +91,15 @@ describe('retention log', () => {
     expect(s.recall).toEqual([]);
     applyAttempt(s, { ...a, ok: false }, new Date('2026-01-09T12:00:00Z'));
     expect(s.recall).toEqual([{ gapDays: 8, ok: false }]);
+  });
+});
+
+describe('letter', () => {
+  it('hides exactly one existing word in every sentence', () => {
+    expect(GAPS).toHaveLength(LETTER.length);
+    GAPS.forEach(([word, ...wrong], i) => {
+      expect(LETTER[i].en).toMatch(new RegExp(`\\b${word}\\b`));
+      expect(wrong).not.toContain(word);
+    });
   });
 });

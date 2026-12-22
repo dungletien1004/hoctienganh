@@ -1,11 +1,14 @@
 /** Menus: notebook, map, shop, settings, garden, daily goals. */
+import { canSpeak } from '../audio/audio';
+import { applyAttempt } from '../game/rules';
+import { shuffle } from '../core/util';
 import { SKILLS, ZONES, LEVELS, type Level, type Skill, type ZoneId } from '../content/types';
 import { newSave, persist, migrate, wipe } from '../core/save';
 import { skillLevel, accuracyAt, MIN_SAMPLES } from '../learning/proficiency';
 import { dueIds, stage } from '../learning/srs';
 import { DAILY, newWords, reviewQueue, openZones, rollDay } from '../game/rules';
 import { wordModel } from '../world/models';
-import { LETTER } from '../content/letter';
+import { GAPS, LETTER } from '../content/letter';
 import { PAGES } from '../content/pages';
 import { readPage } from './pages';
 import { BADGES } from '../game/achievements';
@@ -188,11 +191,43 @@ export function garden(c: Ctx) {
 
 /** A reason to come back: each visiting day uncovers one more sentence. */
 function letter(c: Ctx) {
-  const shown = Math.min(Math.max(1, c.save.streak.days), LETTER.length);
-  return h('div', { class: 'clue' },
-    h('b', {}, `✉️ Lá thư ký tên “W.” (${shown}/${LETTER.length} câu)`),
-    ...LETTER.slice(0, shown).map((line) => lineEl(c, line, undefined, true)),
-    shown < LETTER.length ? h('p', { class: 'hint' }, 'Ngày mai ghé đảo và trả lời một câu, nét chữ sẽ hiện thêm.') : '');
+  const box = h('div', { class: 'clue' });
+  const draw = () => {
+    const shown = Math.min(Math.max(1, c.save.streak.days), LETTER.length);
+    // older sentences are readable; the newest one has to be cleared first
+    const clear = Math.max(Math.min(c.save.letter, shown), shown - 1);
+    box.replaceChildren(
+      h('b', {}, `✉️ Lá thư ký tên “W.” (${shown}/${LETTER.length} câu)`),
+      ...LETTER.slice(0, clear).map((line) => lineEl(c, line, undefined, true)),
+      clear < shown ? foggy(c, clear, draw) : '',
+      shown < LETTER.length ? h('p', { class: 'hint' }, 'Ngày mai ghé đảo và trả lời một câu, nét chữ sẽ hiện thêm.') : '');
+  };
+  draw();
+  return box;
+}
+
+function foggy(c: Ctx, i: number, done: () => void) {
+  const line = LETTER[i];
+  const [word, ...wrong] = GAPS[i];
+  let tries = 0;
+  const note = h('div', { class: 'hint', 'aria-live': 'polite' }, 'Sương che mất một chỗ. Nghe rồi chọn.');
+  return h('div', {},
+    h('div', {}, line.en.replace(new RegExp(`\\b${word}\\b`), '____'), ' ', speakButton(c, line.en)),
+    h('div', { class: 'row wrap' }, ...shuffle([word, ...wrong]).map((o) => h('button', { class: 'ghost letter-gap', onclick: (e: Event) => {
+      const ok = o === word;
+      if (tries++ === 0) applyAttempt(c.save, { id: `letter:${i}`, level: 'A1', skill: canSpeak() ? 'listening' : 'grammar', ok, given: o, expected: word });
+      if (!ok) {
+        sfx.bad();
+        (e.currentTarget as HTMLButtonElement).disabled = true;
+        note.textContent = 'Chưa đúng, nghe lại nhé.';
+        return;
+      }
+      sfx.good();
+      c.save.letter = i + 1;
+      c.commit();
+      done();
+    } }, o))),
+    note);
 }
 
 export function daily(c: Ctx) {

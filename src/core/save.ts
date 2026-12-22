@@ -27,6 +27,8 @@ export interface SaveData {
   owned: string[];
   badges: string[];
   pages: string[];
+  /** how many sentences of the letter have been cleared of fog */
+  letter: number;
   /** answers given at least a day after the previous one: the only honest sign of remembering */
   recall: { gapDays: number; ok: boolean }[];
   /** word ids bought as decorations for the yard by the harbor */
@@ -60,6 +62,7 @@ export function newSave(): SaveData {
     owned: [],
     badges: [],
     pages: [],
+    letter: 0,
     recall: [],
     yard: [],
     passed: {},

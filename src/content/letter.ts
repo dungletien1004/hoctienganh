@@ -19,3 +19,14 @@ export const LETTER: Line[] = [
   l('I have been waiting for someone who does not give up.', 'Tôi đã chờ một người không bỏ cuộc.'),
   l('Thank you for coming back, day after day.', 'Cảm ơn bạn đã quay lại, hết ngày này qua ngày khác.'),
 ];
+
+/**
+ * The fog hides one small piece of each new sentence: [hidden word, two wrong forms].
+ * Mostly the bits Vietnamese has no equivalent for: articles, plural and third-person -s, past tense.
+ */
+export const GAPS: [string, string, string][] = [
+  ['starts', 'start', 'starting'], ['am', 'is', 'are'], ['the', 'a', 'an'],
+  ['is', 'are', 'am'], ['the', 'a', 'an'], ['made', 'make', 'makes'], ['reads', 'read', 'reading'],
+  ['took', 'take', 'taken'], ['was', 'am', 'were'], ['wanted', 'want', 'wants'], ['are', 'is', 'am'],
+  ['makes', 'make', 'making'], ['been', 'be', 'being'], ['coming', 'come', 'came'],
+];
