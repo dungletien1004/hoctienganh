@@ -43,6 +43,7 @@ export function modal(title: string, opts: { onClose?: () => void; closable?: bo
       body));
   ui().append(el);
   onChange(++open > 0);
+  new MutationObserver(() => body.querySelector('.feedback:not(:empty)')?.scrollIntoView({ block: 'nearest' })).observe(body, { childList: true, subtree: true });
   return { el, body, close, closed: whenClosed };
 }
 

@@ -55,18 +55,26 @@ const prompt = h('button', { class: 'interact', hidden: true, onclick: () => voi
 const stick = h('div', { class: 'stick' }, h('i', {}));
 const menuButton = (icon: string, label: string, open: () => void) =>
   h('button', { class: 'menu-btn', title: label, 'aria-label': label, onclick: () => { sfx.click(); open(); } }, icon, h('small', {}, label));
+/** On small screens only the two most used buttons stay; the rest fold away. */
+const menus = h('nav', { class: 'menus' });
+const more = menuButton('☰', 'Thêm', () => menus.classList.toggle('open'));
+more.classList.add('more');
+menus.addEventListener('click', (e) => { if ((e.target as Element).closest('button') !== more) menus.classList.remove('open'); });
+menus.append(
+  menuButton('📒', 'Sổ tay', () => notebook(ctx)),
+  menuButton('🗺️', 'Bản đồ', () => map(ctx, [world.pos.x, world.pos.z], world.target, travel)),
+  menuButton('🌱', 'Vườn', () => garden(ctx)),
+  menuButton('💼', 'Việc làm', () => jobBoard(ctx, startErrands)),
+  menuButton('👂', 'Tai thính', () => earGame(ctx)),
+  menuButton('📅', 'Hôm nay', () => daily(ctx)),
+  menuButton('🛍️', 'Cửa hàng', () => shop(ctx, applyLook)),
+  menuButton('⚙️', 'Cài đặt', () => settings(ctx, () => {})),
+  more,
+);
+for (const b of [...menus.children].slice(2, -1)) b.classList.add('extra');
 const hud = h('div', { class: 'hud', hidden: true },
   h('div', { class: 'top-left' }, hudStats, tracker),
-  h('nav', { class: 'menus' },
-    menuButton('📒', 'Sổ tay', () => notebook(ctx)),
-    menuButton('🗺️', 'Bản đồ', () => map(ctx, [world.pos.x, world.pos.z], world.target, travel)),
-    menuButton('🌱', 'Vườn', () => garden(ctx)),
-    menuButton('💼', 'Việc làm', () => jobBoard(ctx, startErrands)),
-    menuButton('👂', 'Tai thính', () => earGame(ctx)),
-    menuButton('📅', 'Hôm nay', () => daily(ctx)),
-    menuButton('🛍️', 'Cửa hàng', () => shop(ctx, applyLook)),
-    menuButton('⚙️', 'Cài đặt', () => settings(ctx, () => {})),
-  ),
+  menus,
   prompt, stick,
 );
 ui().append(hud);

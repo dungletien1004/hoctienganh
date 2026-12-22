@@ -140,6 +140,13 @@ await shot('06-phone');
 await page.getByRole('button', { name: 'Sổ tay' }).click();
 await page.waitForTimeout(300);
 await shot('07-phone-notebook');
+await page.locator('.overlay .x').click();
+await page.getByRole('button', { name: 'Thêm' }).click();
+if (!(await page.getByRole('button', { name: 'Cài đặt' }).isVisible())) errors.push('phone menu did not unfold');
+await shot('10-phone-menu');
+await page.setViewportSize({ width: 844, height: 390 });
+await page.waitForTimeout(500);
+await shot('11-landscape');
 
 await browser.close();
 console.log(JSON.stringify({ ...result, perf, jobErrors, pageErrors: errors.slice(0, 10) }, null, 2));

@@ -26,12 +26,18 @@ button.danger { color: var(--no); }
 .menus { position: absolute; top: max(8px, env(safe-area-inset-top)); right: 8px; display: grid; gap: 6px; }
 .menu-btn { width: 62px; padding: 4px; display: grid; justify-items: center; font-size: 22px; line-height: 1.2; background: rgba(255,250,240,.92); }
 .menu-btn small { font-size: 10px; font-weight: 700; }
+.menus .more { display: none; }
 .interact { position: absolute; bottom: calc(26px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); background: var(--paper); font-weight: 700; box-shadow: 0 6px 20px rgba(0,0,0,.25); white-space: nowrap; }
 .stick { position: absolute; left: 22px; bottom: calc(22px + env(safe-area-inset-bottom)); width: 116px; height: 116px; border-radius: 50%; background: rgba(255,255,255,.28); border: 2px solid rgba(255,255,255,.6); touch-action: none; display: none; place-items: center; }
 .stick i { width: 52px; height: 52px; border-radius: 50%; background: rgba(255,250,240,.95); }
-@media (pointer: coarse), (max-width: 720px) {
+@media (pointer: coarse), (max-width: 720px), (max-height: 500px) {
   .stick { display: grid; }
-  .menus { grid-template-columns: 52px 52px; gap: 4px; }
+  .menus { grid-template-columns: 52px; gap: 4px; }
+  .menus.open { grid-template-columns: 52px 52px 52px; }
+  .menus:not(.open) .extra { display: none; }
+  .menus .more { display: grid; }
+  .top-left { max-width: calc(100vw - 76px); }
+  #toasts .toast:not(:last-child) { display: none; }
   .menu-btn { width: 52px; }
   .interact { left: auto; right: 16px; transform: none; bottom: calc(48px + env(safe-area-inset-bottom)); max-width: calc(100vw - 180px); white-space: normal; }
 }
@@ -113,4 +119,16 @@ label.check { grid-template-columns: auto 1fr; gap: 10px; align-items: start; fo
 .bark { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(150px + env(safe-area-inset-bottom)); width: max-content; max-width: min(92vw, 520px); background: var(--paper); border-radius: 16px; padding: 8px 14px; box-shadow: 0 6px 20px rgba(0,0,0,.2); }
 #toasts { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); display: grid; gap: 6px; justify-items: center; pointer-events: none !important; width: min(92vw, 520px); }
 .toast { background: var(--ink); color: #fff; padding: 8px 16px; border-radius: 99px; text-align: center; animation: pop .2s; }
+/* landscape phones: tighter panels so the instruction and buttons stay on screen */
+@media (max-height: 500px) {
+  .modal-body { gap: 6px; padding: 2px 14px 12px; }
+  .modal header { padding: 4px 8px 2px 14px; }
+  .prompt { font-size: 19px; }
+  .big-icon { font-size: 34px; }
+  .speak.huge { width: 56px; height: 56px; font-size: 24px; }
+  .dish { font-size: 24px; }
+  .answers { grid-template-columns: 1fr 1fr; }
+  .menus:not(.open) .menu-btn { width: 48px; }
+  .stick { width: 92px; height: 92px; }
+}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
