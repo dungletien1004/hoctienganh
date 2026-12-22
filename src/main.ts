@@ -1,3 +1,4 @@
+import { blank } from './learning/challenge';
 import './style.css';
 import { WORDS } from './content/words';
 import { DRILLS } from './content/drills';
@@ -112,7 +113,13 @@ let errandHinted = false;
 
 let hunt: Hunt | null = null;
 const huntWord = () => WORDS.find((w) => w.id === hunt!.queue[0])!;
-const sayHunt = () => speak(ctx, huntWord().en);
+/** Strong players hear a whole sentence with the word hidden; a miss brings the plain word back. */
+function huntClue() {
+  const word = huntWord();
+  if (hunt!.missed || !(storyOver(save) || levelIndex(level(ctx)) >= levelIndex('B1'))) return null;
+  return blank(word.ex, word.en);
+}
+const sayHunt = () => speak(ctx, huntClue()?.replace('_____', 'hmm') ?? huntWord().en);
 
 function startHunt() {
   if (placing) stopPlacing();
@@ -312,7 +319,7 @@ function drawTracker() {
   if (hunt) {
     world.setMarker(null);
     tracker.replaceChildren(h('b', {}, `🔊 Săn tiếng vọng (${hunt.total - hunt.queue.length + 1}/${hunt.total})`),
-      h('div', {}, canSpeak() ? 'Nghe rồi tới đúng vật đó.' : `Tới đúng vật: “${huntWord().en}” (máy không có giọng đọc)`),
+      h('div', {}, canSpeak() ? (huntClue() ? 'Nghe cả câu, đoán từ bị “hmm” rồi tới đúng vật.' : 'Nghe rồi tới đúng vật đó.') : huntClue() ? `${huntClue()} (máy không có giọng đọc)` : `Tới đúng vật: “${huntWord().en}” (máy không có giọng đọc)`),
       h('div', { class: 'row' },
         h('button', { class: 'speak', onclick: sayHunt }, '🔊 Nghe lại'),
         h('button', { class: 'ghost small', onclick: endHunt }, 'Thôi')));
