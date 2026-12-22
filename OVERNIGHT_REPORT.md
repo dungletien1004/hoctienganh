@@ -1,6 +1,6 @@
 # Báo cáo qua đêm (bắt đầu 2026-12-22, khoảng 21:40)
 
-*Cập nhật lần cuối: khoảng 23:10 ngày 22/12.*
+*Cập nhật lần cuối: khoảng 00:45 ngày 23/12.*
 
 ## Chạy bản mới nhất
 ```powershell
@@ -25,6 +25,7 @@ Mở http://localhost:5173.
 - **Việc làm mới:** tính tiền (-teen/-ty), sửa biển hiệu (lỗi người Việt), đặt đồ theo giới từ, chỉ đường cho khách, kể lại cho Momo.
 - **Sau kết truyện:** tiệc đèn trời và pháo hoa, mục tiêu "Đảo rực rỡ", Sương quay lại mỗi ngày, thư Wren mỗi ngày một câu.
 - **Đánh giá độc lập lần 3 và 4** đã xử lý; điểm lần 4: vui 6,5, dễ tiếp cận 7, học 6, nhớ lâu 6, quay lại 6, đồ hoạ 7, điện thoại 7 (xem `docs/REVIEW.md`).
+- **Đánh giá lần 5 và 6** đã xử lý: tự chấm sai ở "Đặt vào đâu?", bàn phím, nhập file lưu không có tác dụng, ngoại tuyến sau lần vào đầu, micro không tắt, săn tiếng vọng bằng câu.
 - **Stop hook bị từ chối:** chế độ tự động không cho tạo hook chặn dừng, nên việc tự tiếp tục chỉ dựa vào lịch 20 phút một lần.
 - **Lịch tắt máy 03:00** đã đặt (`EchoIsle-TatMay-0300`, xem `docs/OVERNIGHT.md`); lịch tự tiếp tục mỗi 20 phút.
 - **Sương Chúa**: đánh thức hết từ một khu thì xuất hiện thử thách 10 câu, đúng từ 7 trở lên để giải phóng khu.
