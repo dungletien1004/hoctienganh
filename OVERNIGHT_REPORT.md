@@ -1,6 +1,6 @@
 # Báo cáo qua đêm (bắt đầu 2026-12-22, khoảng 21:40)
 
-*Cập nhật lần cuối: khoảng 22:25 ngày 22/12.*
+*Cập nhật lần cuối: khoảng 23:10 ngày 22/12.*
 
 ## Chạy bản mới nhất
 ```powershell
@@ -20,6 +20,9 @@ Mở http://localhost:5173.
 - **Đồ họa đợt 2:** mỗi khu có công trình mốc, đường và bờ biển mới, trời và ánh sáng theo giờ. Số tam giác tăng gấp đôi, chưa thử máy thật.
 - **Vật cầm theo**, **chuỗi đánh thức**, ôn ưu tiên dạng câu chưa làm đúng.
 - **Trang trí sân:** mua vật đã đánh thức bằng xu, bày ở bến cảng kèm tên tiếng Anh.
+- **Chạm hoặc bấm xuống đất để đi**, chào mừng khi quay lại, âm thanh theo khu.
+- **Học:** tự gõ trước khi xem lựa chọn, nút "Chưa nhớ", sổ Trí nhớ (đúng sau 1 ngày, 1 tuần), Tai thính nhiều giọng ưu tiên âm hay sai, lá thư có một chỗ nghe rồi điền.
+- **Lịch tắt máy 03:00** đã đặt (`EchoIsle-TatMay-0300`, xem `docs/OVERNIGHT.md`); lịch tự tiếp tục mỗi 20 phút.
 - **Sương Chúa**: đánh thức hết từ một khu thì xuất hiện thử thách 10 câu, đúng từ 7 trở lên để giải phóng khu.
 - **Thành tựu**: tab mới trong Sổ tay.
 - Người kiểm tra đầu vào ở trình độ cao nhận được ngay nhiệm vụ đúng cấp.

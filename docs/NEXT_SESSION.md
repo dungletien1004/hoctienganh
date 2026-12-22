@@ -1,4 +1,4 @@
-# Checkpoint (2026-12-22, 23:02) — đang chạy chế độ liên tục tới 03:00
+# Checkpoint (2026-12-22, 23:10) — đang chạy chế độ liên tục tới 03:00
 
 Đọc `docs/OVERNIGHT.md` trước (mốc giờ, tắt máy, lịch ac0f771c). `main` đã push. Không kết thúc lượt khi còn thời gian và hạn mức.
 
@@ -13,4 +13,6 @@ Chỉ commit file của mình; file của sub-session commit sau khi nó báo xo
 `NO_HMR=1 node node_modules/vite/bin/vite.js --port 52xx --strictPort --bypass-lock` (tác vụ nền), `E2E_URL=http://localhost:52xx/ node tests/e2e.mjs`, rồi TaskStop.
 
 ## Việc tiếp theo
-`docs/IDEAS.md` (đã làm #2), `docs/REVIEW.md` mục mới, `docs/TASK_BACKLOG.md`.
+`docs/IDEAS.md`: đã làm #2, #3, #4, #5 và phần chào mừng của #1; còn #1 (chuyến đi hôm nay), #6, #7, #8, #9. Sau đó `docs/REVIEW.md` Lần 3 và `TASK_BACKLOG.md`.
+Việc dở: khi curriculum và art3d báo xong thì `npm test`, e2e, xem ảnh, commit `src/content`, `src/world`, `docs/IDEAS.md`. art3d thêm `src/world/critters.ts` có thể cần móc vào `world.ts`.
+Cập nhật `OVERNIGHT_REPORT.md` (chưa ghi: chạm để đi, chào mừng quay lại, âm theo khu, nhớ-ra-trước + "Chưa nhớ", sổ Trí nhớ, Tai thính nhiều giọng, lá thư nghe-điền).
