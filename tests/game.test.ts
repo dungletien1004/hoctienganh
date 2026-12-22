@@ -4,9 +4,10 @@ import { award, BADGES } from '../src/game/achievements';
 import { applyAttempt, questState } from '../src/game/rules';
 import { normalize } from '../src/learning/challenge';
 import { huntTargets, pick } from '../src/game/hunt';
+import { priceQuestions } from '../src/game/jobs';
+import { mulberry32 } from '../src/core/util';
 import { GAPS, LETTER } from '../src/content/letter';
 import { newSave } from '../src/core/save';
-import { mulberry32 } from '../src/core/util';
 import { WORDS } from '../src/content/words';
 import { QUESTS } from '../src/content/quests';
 
@@ -101,5 +102,16 @@ describe('letter', () => {
       expect(LETTER[i].en).toMatch(new RegExp(`\\b${word}\\b`));
       expect(wrong).not.toContain(word);
     });
+  });
+});
+
+describe('prices', () => {
+  it('always offers the sound-alike twin', () => {
+    for (const q of priceQuestions(7, mulberry32(3))) {
+      const teen = q.answer < 20 ? q.answer : q.answer / 10 + 10;
+      expect(q.choices).toContain(teen);
+      expect(q.choices).toContain((teen - 10) * 10);
+      expect(new Set(q.choices).size).toBe(3);
+    }
   });
 });

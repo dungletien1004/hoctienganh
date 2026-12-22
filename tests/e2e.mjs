@@ -81,6 +81,8 @@ for (let order = 0; order < 4; order++) {
 }
 await page.getByRole('button', { name: /Hoàn thành/ }).click();
 await page.waitForTimeout(300);
+// prices after the shift: tap coins until the right one is taken
+for (let i = 0; i < 15 && (await page.locator('.overlay .price:not(:disabled)').count()); i++) await page.locator('.overlay .price:not(:disabled)').first().click();
 const shifts = await page.evaluate(() => window.__game.save.shifts);
 if (shifts !== 1) jobErrors.push('cafe shift not paid: ' + shifts);
 

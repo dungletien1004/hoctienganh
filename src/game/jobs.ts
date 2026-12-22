@@ -72,3 +72,21 @@ export function delivery(level: number, reachable: (s: SpotId) => boolean, rnd: 
     return { spot, say: { en: text, vi: `Mang ${thingVi} đến đúng chỗ được nhắc.` } };
   });
 }
+
+/** Prices that sound alike: the stress is all that separates thirteen from thirty. */
+const SOUND_ALIKE: [number, string, number, string][] = [
+  [13, 'thirteen', 30, 'thirty'], [14, 'fourteen', 40, 'forty'], [15, 'fifteen', 50, 'fifty'],
+  [16, 'sixteen', 60, 'sixty'], [17, 'seventeen', 70, 'seventy'], [18, 'eighteen', 80, 'eighty'], [19, 'nineteen', 90, 'ninety'],
+];
+
+export interface PriceQuestion { say: string; choices: number[]; answer: number }
+
+export function priceQuestions(n: number, rnd: () => number = Math.random): PriceQuestion[] {
+  return shuffle(SOUND_ALIKE, rnd).slice(0, n).map(([teen, teenWord, ty, tyWord]) => {
+    const useTeen = rnd() < 0.5;
+    const answer = useTeen ? teen : ty;
+    // the twin is always offered; the third is a different pair entirely
+    const other = teen === 13 ? 18 : 13;
+    return { say: `That is ${useTeen ? teenWord : tyWord} coins, please.`, choices: shuffle([teen, ty, other], rnd), answer };
+  });
+}
