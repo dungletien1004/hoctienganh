@@ -97,6 +97,12 @@ export function migrate(raw: unknown): SaveData | null {
     streak: { ...base.streak, ...r.streak },
     settings: { ...base.settings, ...r.settings },
   };
+  // a damaged or hand-edited file must not leave a field the game cannot read
+  const kind = (v: unknown) => (Array.isArray(v) ? 'array' : v === null ? 'null' : typeof v);
+  const fix = out as unknown as Record<string, unknown>;
+  for (const [k, v] of Object.entries(base)) {
+    if (v !== null && v !== undefined && kind(fix[k]) !== kind(v)) fix[k] = v;
+  }
   // JSON turns Date into string; FSRS needs Date back.
   for (const c of Object.values(out.cards)) {
     c.due = new Date(c.due);
