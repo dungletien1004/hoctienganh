@@ -71,7 +71,9 @@ export type Step =
   /** Detective: read clues, answer a comprehension question. */
   | { type: 'mystery'; title: Line; clues: Line[]; question: Line; options: Line[]; answer: number; explainVi: string }
   /** Free writing with objective checks (no AI grading): must contain each required phrase. */
-  | { type: 'write'; prompt: Line; mustInclude: string[]; minWords: number; sample: string };
+  | { type: 'write'; prompt: Line; mustInclude: string[]; minWords: number; sample: string;
+      /** below B1: fixed text with choice lists in between; '*' marks a grammatically wrong choice */
+      frame?: (string | string[])[] };
 
 export interface Quest {
   id: string;

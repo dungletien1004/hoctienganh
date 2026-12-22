@@ -16,7 +16,7 @@ Mở http://localhost:5173.
 - **Lá thư của Wren** (📅 Hôm nay): mỗi ngày ghé đảo đọc được thêm một câu, 14 câu.
 - **Ghép chữ** có nút "Kiểm tra", bấm nhầm ô cuối còn sửa được.
 - **Phản hồi:** nhân vật đáp lại câu đúng và sai; pháo sắc màu khi mở khu mới.
-- **Người mới viết bài** ghép được từ ngân hàng từ; **người vào từ B1** được tóm tắt truyện.
+- **Người mới viết bài** bằng cách chọn từ vào khung câu; **người vào từ B1** được tóm tắt truyện.
 - **Sương Chúa**: đánh thức hết từ một khu thì xuất hiện thử thách 10 câu, đúng từ 7 trở lên để giải phóng khu.
 - **Thành tựu**: tab mới trong Sổ tay.
 - Người kiểm tra đầu vào ở trình độ cao nhận được ngay nhiệm vụ đúng cấp.

@@ -37,6 +37,8 @@ window.__autoplay = async function (limit = 100) {
           m.querySelector(`.dish[aria-label="Món ${g.WORDS.find((w) => w.id === it.word).icon}"]`)?.click();
         byText(m, /^Đưa món/)?.click(); continue;
       }
+      const picks = [...m.querySelectorAll('.frame select:not(:disabled)')];
+      if (picks.length) { picks.forEach((p) => (p.value = [...p.options].map((o) => o.value).find((v) => v && !v.startsWith('*')))); byText(m, /^Kiểm tra/)?.click(); await sleep(20); continue; }
       const area = m.querySelector('textarea');
       if (step?.type === 'write' && area && !area.disabled) { area.value = step.sample; byText(m, /^Kiểm tra/)?.click(); await sleep(20); continue; }
       const input = m.querySelector('input[type=text]:not(:disabled)');

@@ -453,6 +453,7 @@ const SIDE: Quest[] = [
       {
         type: 'write', prompt: l('Write at least eight words about your family. Use "I have" and "My".', 'Viết ít nhất tám từ về gia đình. Dùng "I have" và "My".'),
         mustInclude: ['I have', 'My'], minWords: 8,
+        frame: ['I have one', ['sister', 'brother', 'cat'], '. My', ['mother', 'father', 'grandmother'], ['is', '*are', '*am'], 'a', ['teacher', 'doctor', 'farmer'], '.'],
         sample: 'I have one sister. My mother is a teacher.',
       },
     ],
@@ -480,6 +481,7 @@ const SIDE: Quest[] = [
       {
         type: 'write', prompt: l('Leave Rosa a note. Use "fox" and "should".', 'Để lại lời nhắn cho Rosa. Dùng "fox" và "should".'),
         mustInclude: ['fox', 'should'], minWords: 10,
+        frame: ['A fox', ['took', '*take', '*taking'], 'your eggs. You should', ['close', '*closes', '*closed'], 'the', ['hole', 'door', 'gate'], ['today', 'tonight', 'now'], '.'],
         sample: 'A fox took your eggs. You should close the hole today.',
       },
     ],
@@ -584,6 +586,7 @@ const SIDE: Quest[] = [
       {
         type: 'write', prompt: l('Write three things you did on the island. Use "I found" and "Then".', 'Viết ba việc bạn đã làm trên đảo. Dùng "I found" và "Then".'),
         mustInclude: ['I found', 'Then'], minWords: 15,
+        frame: ['I found a', ['letter', 'key', 'map'], 'in a box. Then I', ['helped', '*help', '*helping'], ['Nana', 'Pip', 'Rosa'], '. After that, I', ['fed', '*feed', '*feeding'], 'the animals.'],
         sample: 'I found a white letter in a box. Then I helped Nana. After that, I fed the animals.',
       },
     ],

@@ -568,6 +568,12 @@ function frame(now: number) {
   world.update(dt, move());
   if (started) {
     near = world.frozen ? null : world.near();
+    // during a hunt an object wins over a passer-by standing next to it
+    if (near && hunt && near.kind !== 'word') {
+      const d = (w: { x: number; z: number }) => Math.hypot(w.x - world.pos.x, w.z - world.pos.z);
+      const word = world.wordPositions().filter((w) => d(w) < 2.6).sort((x, y) => d(x) - d(y))[0];
+      if (word) near = { kind: 'word', id: word.id };
+    }
     prompt.hidden = !near;
     if (near) {
       const label = near.kind === 'npc' ? `💬 Nói chuyện với ${npcById(near.id).name}`

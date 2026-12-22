@@ -166,6 +166,33 @@ export function mystery(c: Ctx, key: string, step: Of<'mystery'>, lv: Level): Pr
   });
 }
 
+function frameTask(c: Ctx, m: Modal, win: () => void, step: Of<'write'>, key: string, lv: Level) {
+  let tries = 0;
+  const picks: HTMLSelectElement[] = [];
+  const sentence = h('p', { class: 'frame' }, ...step.frame!.map((part) => {
+    if (typeof part === 'string') return ` ${part} `;
+    const select = h('select', { 'aria-label': 'Chọn từ' }, h('option', { value: '' }, '…'),
+      ...shuffle(part).map((o) => h('option', { value: o }, o.replace('*', ''))));
+    picks.push(select);
+    return select;
+  }));
+  const feedback = h('div', { class: 'feedback', 'aria-live': 'polite' });
+  const check = h('button', { class: 'primary', onclick: () => {
+    if (picks.some((p) => !p.value)) return void (feedback.textContent = 'Chọn đủ các ô đã nhé.');
+    const wrong = picks.filter((p) => p.value.startsWith('*'));
+    picks.forEach((p) => p.classList.toggle('wrong', wrong.includes(p)));
+    const written = [...sentence.childNodes].map((n) => (n instanceof HTMLSelectElement ? n.value.replace('*', '') : n.textContent)).join('').replace(/\s+/g, ' ').replace(/ \./g, '.').trim();
+    if (tries++ === 0) mark(c, lv, key, 'writing', !wrong.length, written, step.sample, false, true);
+    feedback.className = `feedback ${wrong.length ? 'bad' : 'good'}`;
+    if (wrong.length) { sfx.bad(); feedback.textContent = 'Ô màu đỏ chưa đúng ngữ pháp.'; return; }
+    check.remove();
+    picks.forEach((p) => (p.disabled = true));
+    feedback.replaceChildren(h('strong', {}, 'Câu của bạn:'), h('div', {}, written, ' ', speakButton(c, written)));
+    win();
+  } }, 'Kiểm tra');
+  m.body.replaceChildren(lineEl(c, step.prompt), sentence, check, feedback);
+}
+
 export function write(c: Ctx, key: string, step: Of<'write'>, lv: Level): Promise<boolean> {
   return game(c, '✍️ Viết', (m, win) => {
     let tries = 0;
@@ -187,25 +214,13 @@ export function write(c: Ctx, key: string, step: Of<'write'>, lv: Level): Promis
       if (!ok) { sfx.bad(); return; }
       check.remove();
       area.disabled = true;
-      bank.remove();
       feedback.className = 'feedback good';
       // only the listed requirements are checked; grammar is for the player to compare
       feedback.replaceChildren(h('strong', {}, 'Đủ yêu cầu! So sánh với bài mẫu:'), h('div', {}, step.sample));
       win();
     } }, 'Kiểm tra');
-    // beginners may build from a word bank instead of facing an empty box
-    const bank = h('div', { class: 'rack' });
-    if (levelIndex(lv) < levelIndex('B1')) {
-      bank.append(
-        ...shuffle(step.sample.split(' ')).map((word) => h('button', { class: 'tile', onclick: (e: Event) => {
-          (e.currentTarget as HTMLButtonElement).disabled = true;
-          area.value = `${area.value} ${word}`.trim();
-        } }, word)),
-        h('button', { class: 'ghost small', onclick: () => {
-          area.value = '';
-          bank.querySelectorAll<HTMLButtonElement>('.tile').forEach((t) => (t.disabled = false));
-        } }, '↺ Xóa làm lại'));
-    }
-    m.body.replaceChildren(lineEl(c, step.prompt), area, bank, list, peek, check, feedback);
+    // beginners finish sentences by choosing instead of facing an empty box
+    if (step.frame && levelIndex(lv) < levelIndex('B1')) return frameTask(c, m, win, step, key, lv);
+    m.body.replaceChildren(lineEl(c, step.prompt), area, list, peek, check, feedback);
   });
 }
