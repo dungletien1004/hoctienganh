@@ -14,7 +14,7 @@ export const micOn = (c: Ctx) => c.save.settings.mic && canRecognise();
 
 export function challengeFor(c: Ctx, id: string, kind?: Challenge['kind']): Challenge | null {
   const word = c.words.find((w) => w.id === id);
-  if (word) return wordChallenge(word, c.words, stage(c.save.cards, id), { mic: micOn(c), kind });
+  if (word) return wordChallenge(word, c.words, stage(c.save.cards, id), { mic: micOn(c), kind, passed: c.save.passed[id] });
   const drill = c.drills.find((d) => d.id === id);
   return drill ? drillChallenge(drill) : null;
 }
@@ -161,6 +161,7 @@ export function ask(c: Ctx, ch: Challenge, body: HTMLElement, opts: { grade?: bo
 }
 
 export function record(c: Ctx, ch: Challenge, r: { ok: boolean; given: string; hinted: boolean }, rehearsal = false) {
+  if (r.ok && ch.word && !c.save.passed[ch.id]?.includes(ch.kind)) (c.save.passed[ch.id] ??= []).push(ch.kind);
   applyAttempt(c.save, {
     noEvidence: rehearsal,
     id: ch.id, level: ch.level, skill: ch.skill, ok: r.ok, hinted: r.hinted,

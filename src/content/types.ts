@@ -61,7 +61,9 @@ export type Step =
   /** Practise specific words / grammar drills. */
   | { type: 'practice'; words?: string[]; drills?: string[]; intro: Line }
   /** Listen/read an instruction and walk to the right place in the world. */
-  | { type: 'find'; instruction: Line; spot: SpotId }
+  | { type: 'find'; instruction: Line; spot: SpotId;
+      /** a word the player carries there, and what is said on delivery */
+      carry?: string; done?: Line }
   /** Customers order by voice; player picks exactly the ordered word-items (with quantity). */
   | { type: 'serve'; orders: { say: Line; items: { word: string; qty: number }[] }[]; menu: string[] }
   /** Put sentences (recipe, instructions, story) into the right order. `steps` is the correct order. */

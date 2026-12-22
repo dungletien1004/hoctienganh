@@ -136,4 +136,9 @@ label.check { grid-template-columns: auto 1fr; gap: 10px; align-items: start; fo
   .menus:not(.open) .menu-btn { width: 48px; }
   .stick { width: 92px; height: 92px; }
 }
+@media (max-width: 480px) {
+  .bark { bottom: calc(190px + env(safe-area-inset-bottom)); max-width: calc(100vw - 16px); font-size: 14px; }
+  .hud:has(.bark:not([hidden])) ~ #toasts { display: none; }
+  #toasts { bottom: auto; top: 38%; }
+}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }

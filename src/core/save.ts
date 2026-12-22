@@ -27,6 +27,8 @@ export interface SaveData {
   owned: string[];
   badges: string[];
   pages: string[];
+  /** kinds of question each word has been answered correctly in */
+  passed: Record<string, string[]>;
   /** paid shifts ever worked */
   shifts: number;
   daily: { day: string; reviews: number; awakened: number; wisps: number; claimed: boolean; jobs: number };
@@ -54,6 +56,7 @@ export function newSave(): SaveData {
     owned: [],
     badges: [],
     pages: [],
+    passed: {},
     shifts: 0,
     daily: { day: dayKey(), reviews: 0, awakened: 0, wisps: 0, claimed: false, jobs: 0 },
     streak: { last: '', days: 0 },

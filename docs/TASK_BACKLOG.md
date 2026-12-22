@@ -2,7 +2,7 @@
 
 Còn lại từ `docs/REVIEW.md`:
 - [x] Săn tiếng vọng: nghe rồi chạy tới đúng vật
-- [ ] Đánh thức theo cụm
+- [x] Đánh thức đỡ lặp: đổi dạng câu, chuỗi thưởng
 - [x] Bài viết dưới B1 là điền khung câu
 - [x] Đợt đồ họa 2 (chưa chấm lại)
 - [ ] Cây trong rừng còn che vật ở gần; góc bến 356 draw call; thử FPS máy yếu
@@ -10,7 +10,7 @@ Còn lại từ `docs/REVIEW.md`:
 - [x] Pháo sắc màu khi mở khu mới
 - [x] NPC phản ứng theo câu trả lời
 - [x] Lý do quay lại: thư của Wren hiện thêm câu mỗi ngày ghé đảo
-- [ ] Chỉ dẫn "find" có vật cầm theo và hành động tại đích
+- [x] Vật cầm theo trong nhiệm vụ tìm đường
 - [x] Gộp menu trên điện thoại; bố cục màn ngang
 
 - [x] Người trình độ cao: tóm tắt truyện
@@ -21,7 +21,7 @@ Còn lại từ `docs/REVIEW.md`:
 Khác:
 - [ ] Rà nội dung đợt 2 (từ, câu, 24 trang, lời thoại)
 - [ ] Thử trên điện thoại thật, đo FPS
-- [ ] Trạng thái ôn theo mục × kỹ năng
+- [x] Ôn ưu tiên dạng câu chưa làm đúng (lịch FSRS vẫn theo mục)
 - [x] NPC đi dạo quanh chỗ đứng
 - [ ] NPC đổi chỗ theo giờ
 - [ ] Nhà ở và trang trí

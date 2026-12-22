@@ -224,6 +224,9 @@ function commit() {
 }
 
 function drawTracker() {
+  const quest = activeQuest();
+  const walking = quest?.steps[save.quest!.step];
+  world.setCarry(walking?.type === 'find' ? walking.carry ?? null : null);
   if (hunt) {
     world.setMarker(null);
     tracker.replaceChildren(h('b', {}, `🔊 Săn tiếng vọng (${hunt.total - hunt.queue.length + 1}/${hunt.total})`),
@@ -368,7 +371,9 @@ function checkFind() {
   if (Math.hypot(world.pos.x - x, world.pos.z - z) > 6.5) return;
   save.quest!.step++;
   sfx.quest();
-  toast('✨ Đúng chỗ rồi!');
+  world.setCarry(null);
+  if (step.done) speak(ctx, step.done.en);
+  toast(step.done ? `✨ ${step.done.en} · ${step.done.vi}` : '✨ Đúng chỗ rồi!', step.done ? 5000 : 2600);
   void runQuest(q);
 }
 
@@ -410,6 +415,9 @@ async function interact() {
 }
 
 /** Restore a grey word: meet it, prove you understood it, watch the colour return. */
+let combo = 0;
+let lastAwaken = -1e9;
+
 async function wordOrb(id: string) {
   const word = WORDS.find((w) => w.id === id)!;
   busy++;
@@ -422,7 +430,10 @@ async function wordOrb(id: string) {
     const m = modal('🎨 Đánh thức từ', { onClose: () => (abandoned = true) });
     await Promise.race([learnCard(ctx, id, m.body), m.closed]);
     let missed = false;
-    for (const kind of ['listen', 'recall'] as const) {
+    // the checks rotate so that waking the tenth word does not feel like the first
+    const spellable = /^[a-z]{3,7}$/.test(word.en);
+    const plan = ([['listen', 'recall'], ['listen', spellable ? 'spell' : 'recall'], ['recall', 'listen']] as const)[save.awakened.length % 3];
+    for (const kind of plan) {
       let ok = false;
       while (!ok && !abandoned) {
         const ch = challengeFor(ctx, id, kind)!;
@@ -445,6 +456,14 @@ async function wordOrb(id: string) {
     const before = openZones({ ...save, awakened: save.awakened.slice(0, -1) });
     world.awaken(id);
     toast(`🎨 ${word.en} đã trở lại!`);
+    combo = performance.now() - lastAwaken < 45000 ? combo + 1 : 1;
+    lastAwaken = performance.now();
+    if (combo > 1) {
+      const bonus = Math.min(combo, 5);
+      save.coins += bonus;
+      toast(`🔥 Chuỗi ${combo}! +${bonus} 🪙 · đánh thức tiếp trong 45 giây để giữ chuỗi`);
+      world.burst(world.pos.x, 3, world.pos.z);
+    }
     for (const z of openZones(save)) if (!before.has(z)) world.celebrate(z), sfx.quest(), toast(`🔓 Mở khu vực mới: ${ZONE_INFO[z].en} — ${ZONE_INFO[z].vi}`, 5000);
   } finally {
     busy--;

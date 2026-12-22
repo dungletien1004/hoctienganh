@@ -859,11 +859,30 @@ export class World {
     this.halos.visible = halo.opacity > 0;
   }
 
+  private carried: THREE.Group | null = null;
+  private carriedId = '';
+  private lift = 0;
+
+  /** Show the thing the player is taking somewhere, floating above their head. */
+  setCarry(id: string | null) {
+    if ((id ?? '') === this.carriedId) return;
+    this.carriedId = id ?? '';
+    if (this.carried) this.scene.remove(this.carried);
+    this.carried = id ? wordModel(id) : null;
+    if (!this.carried) return;
+    this.carried.scale.setScalar(0.55);
+    this.scene.add(this.carried);
+  }
+
   private updateCamera(dt: number) {
-    const flat = Math.cos(this.camPitch) * this.camDist;
+    this.carried?.position.set(this.pos.x, 2.9 + Math.sin(this.clock * 3) * 0.08, this.pos.z);
+    // tall pines hide the ground in the forest: look down a bit more there
+    this.lift += ((zoneAt(this.pos.x, this.pos.z) === 'forest' ? 0.25 : 0) - this.lift) * Math.min(1, dt * 2);
+    const pitch = Math.min(1.25, this.camPitch + this.lift);
+    const flat = Math.cos(pitch) * this.camDist;
     const want = new THREE.Vector3(
       this.pos.x + Math.sin(this.camYaw) * flat,
-      Math.sin(this.camPitch) * this.camDist + 1.5,
+      Math.sin(pitch) * this.camDist + 1.5,
       this.pos.z + Math.cos(this.camYaw) * flat,
     );
     this.camera.position.lerp(want, Math.min(1, dt * 9));

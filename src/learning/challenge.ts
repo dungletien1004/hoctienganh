@@ -57,9 +57,12 @@ export function blank(sentence: string, target: string): string | null {
   return re.test(sentence) ? sentence.replace(re, '_____') : null;
 }
 
-export function wordChallenge(word: Word, pool: readonly Word[], stage: number, opts: { mic: boolean; kind?: ChallengeKind; rnd?: () => number }): Challenge {
+export function wordChallenge(word: Word, pool: readonly Word[], stage: number, opts: { mic: boolean; kind?: ChallengeKind; rnd?: () => number; passed?: readonly string[] }): Challenge {
   const rnd = opts.rnd ?? Math.random;
-  const kinds = kindsFor(stage, word, opts.mic);
+  // knowing a word by ear is not knowing how to write it: ask what has not been shown yet first
+  const all = kindsFor(stage, word, opts.mic);
+  const untried = all.filter((k) => !opts.passed?.includes(k));
+  const kinds = untried.length ? untried : all;
   let kind = opts.kind ?? kinds[Math.floor(rnd() * kinds.length)];
   const cloze = kind === 'cloze' ? blank(word.ex, word.en) : null;
   if (kind === 'cloze' && !cloze) kind = 'type';

@@ -110,3 +110,10 @@ describe('visit counter and ear training data', () => {
     expect(new Set(PAIRS.map((p) => p.a + p.b)).size).toBe(PAIRS.length);
   });
 });
+
+describe('question choice', () => {
+  const word = { id: 'w_cat', en: 'cat', vi: 'con mèo', topic: 'animals', icon: '🐱', ex: 'I see a cat.', exVi: 'Tôi thấy một con mèo.', level: 'PreA1' } as Word;
+  it('asks for a kind the learner has not passed yet', () => {
+    for (let i = 0; i < 20; i++) expect(wordChallenge(word, [word], 2, { mic: false, passed: ['listen', 'recall'] }).kind).toBe('spell');
+  });
+});
