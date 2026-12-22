@@ -167,10 +167,14 @@ for (const name of ['Việc làm', 'Sổ tay', 'Bản đồ', 'Vườn', 'Tai th
 }
 
 await page.setViewportSize({ width: 390, height: 844 });
+// pretend the last visit was long ago so the welcome panel shows
+await page.evaluate(() => { window.__game.save.streak.last = '2020-01-01'; window.__game.save.pos = [0, 58]; });
 await page.reload();
 await page.getByRole('button', { name: /Chơi tiếp/ }).click();
 await page.waitForTimeout(1500);
 await shot('06-phone');
+if (await page.getByRole('button', { name: 'Để sau' }).count()) await page.getByRole('button', { name: 'Để sau' }).click();
+else errors.push('no welcome back panel');
 await page.getByRole('button', { name: 'Sổ tay' }).click();
 await page.waitForTimeout(300);
 await shot('07-phone-notebook');

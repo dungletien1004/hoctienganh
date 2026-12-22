@@ -10,7 +10,7 @@ import { SPOT_POS, ZONE_INFO, zoneAt } from './world/layout';
 import { applyAttempt, charLevel, openZones, questState, reviewQueue, rollDay, zoneSaturation } from './game/rules';
 import { dueIds, stage } from './learning/srs';
 import { levelIndex } from './learning/proficiency';
-import { canSpeak, sfx } from './audio/audio';
+import { ambience, canSpeak, sfx } from './audio/audio';
 import { h, modal, onModalChange, toast, ui } from './ui/dom';
 import { level, lineEl, speak, speakButton, viMode, type Ctx } from './ui/context';
 import { ask, challengeFor, learnCard, practice, record } from './ui/challenge';
@@ -24,7 +24,7 @@ import { PAGES } from './content/pages';
 import { CHATTER } from './content/chatter';
 import { readPage } from './ui/pages';
 import type { Errand } from './game/jobs';
-import { shuffle } from './core/util';
+import { dayKey, shuffle } from './core/util';
 import { daily, garden, LEVEL_NAMES, map, notebook, settings, shop, SHOP } from './ui/panels';
 import { creator, placementTest, titleScreen } from './ui/intro';
 
@@ -621,6 +621,7 @@ function frame(now: number) {
     checkFind();
     checkErrand();
     chatter(now);
+    soundscape(now);
     if (!document.hidden) save.playSeconds += dt;
     if ((sinceSave += dt) > 5) {
       sinceSave = 0;
@@ -655,7 +656,30 @@ function storySoFar() {
 function begin() {
   started = true;
   hud.hidden = false;
+  welcomeBack();
   commit();
+}
+
+/** After a day or more away: a short, friendly way back in. Nothing is lost by having been gone. */
+function welcomeBack() {
+  const last = save.streak.last;
+  if (!last || last === dayKey()) return;
+  const due = reviewQueue(save, knownIds, 5);
+  const m = modal('👋 Chào mừng bạn trở lại!');
+  m.body.append(
+    lineEl(ctx, { en: 'Welcome back! The island missed you.', vi: 'Mừng bạn quay lại! Cả đảo nhớ bạn đấy.' }),
+    h('p', {}, due.length ? 'Vài từ đang chờ được tưới. Ôn một chút rồi đi chơi tiếp nhé?' : 'Đi một vòng xem hôm nay có gì mới nhé.'),
+    h('div', { class: 'row' },
+      due.length ? h('button', { class: 'primary', onclick: () => { m.close(); void practice(ctx, '🌱 Tưới lại từ cũ', due); } }, `Ôn ${due.length} mục`) : '',
+      h('button', { class: 'ghost', onclick: () => m.close() }, 'Để sau')),
+  );
+}
+
+let nextSound = 0;
+function soundscape(now: number) {
+  if (!started || document.hidden || now < nextSound) return;
+  nextSound = now + 3500 + Math.random() * 5000;
+  ambience(zoneAt(world.pos.x, world.pos.z), world.night > 0.6, world.raining);
 }
 
 titleScreen(ctx, !!stored?.placed, async () => {

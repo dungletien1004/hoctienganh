@@ -50,6 +50,19 @@ export const sfx = {
   wisp: () => play([311, 233, 175], 0.1, 0.4, 'sawtooth'),
 };
 
+/** Small sounds that tell where you are; called every few seconds, follows the music volume. */
+export function ambience(zone: string | null, night: boolean, raining: boolean) {
+  if (!ctx || ctx.state !== 'running') return;
+  const chirp = (base: number, n: number, gap: number, len: number, peak: number, type: OscillatorType = 'sine') => {
+    for (let i = 0; i < n; i++) tone(musicGain, base * (1 + (i % 2) * 0.12 + Math.random() * 0.04), i * gap, len, type, peak);
+  };
+  if (raining) return chirp(2600, 14, 0.07, 0.04, 0.03, 'triangle');
+  if (night) return chirp(4200, 6, 0.09, 0.05, 0.05); // crickets
+  if (zone === 'harbor' || zone === 'lighthouse') return chirp(880, 2, 0.35, 0.3, 0.07, 'sawtooth'); // gulls
+  if (zone === 'forest' || zone === 'farm' || zone === null) return chirp(2000 + Math.random() * 900, 3, 0.13, 0.09, 0.09); // birds
+  chirp(1320, 1, 0, 0.9, 0.04); // a distant bell in the village and town
+}
+
 function startAmbience() {
   if (!ctx) return;
   // surf: looped noise through a slowly swelling low-pass filter
