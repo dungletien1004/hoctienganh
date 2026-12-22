@@ -1,18 +1,29 @@
-# Chế độ phát triển qua đêm (bắt đầu 2026-12-22, khoảng 21:40)
+# Chế độ phát triển liên tục tới 03:00 ngày 23/12/2026 (GMT+7)
 
-## Quyền và giới hạn (theo chủ dự án)
-- Tự quyết kỹ thuật, commit, push. Không deploy công khai, không tốn tiền, không Extra Usage, không bấm "Reset for free".
-- Hạn mức 5 giờ: <85% làm bình thường; 85–92% giảm song song; 92–95% test, commit, ghi tiến độ; ≥95% dừng mọi sub-session/agent, đợi reset + 2–5 phút rồi làm tiếp.
-- Hạn mức tuần: **không có ngưỡng dừng** (quy định 82% đã bị huỷ). Hết thì ghi checkpoint và đợi reset.
-- Ưu tiên chia việc bằng sub-session. Test tắt âm hoàn toàn.
+## Yêu cầu của chủ dự án
+- Làm liên tục tới 03:00; không kết thúc chỉ vì xong việc hay hết backlog. Hết việc thì nghiên cứu, playtest, đánh giá rồi làm tiếp. Không tạo việc vô nghĩa. Không hỏi, không chờ.
+- Được: commit, push, branch, worktree, dependency đáng tin cậy, đổi kiến trúc, sub-session.
+- Không: deploy công khai, chi phí, Extra Usage, "Reset for free", đụng dữ liệu cá nhân hay dự án khác, đổi cấu hình bảo mật.
+- Hạn mức 5 giờ ≥95%: checkpoint, đợi reset rồi làm tiếp. Không có ngưỡng hạn mức tuần.
+- Test tắt âm hoàn toàn.
 
-## Cơ chế tự tiếp tục
-- `CronCreate` lặp ở phút 13 và 43. Chỉ sống trong phiên này: app Claude phải mở, máy không ngủ. Tắt: `CronDelete`, hoặc đóng phiên.
-- Khi tạm dừng vì hạn mức: chạy thêm một lệnh `sleep` nền đến sau giờ reset, để máy không ngủ và phiên được gọi lại.
-- `request_keep_awake(session_idle)` tối đa 12 giờ, không chống được gập máy.
+## Mốc giờ
+- 02:40 ngừng bắt đầu tính năng lớn. 02:45 ngừng giao sub-session, tích hợp, build, test.
+- 02:50 commit, push, cập nhật `OVERNIGHT_REPORT.md` và `docs/NEXT_SESSION.md`.
+- 02:55 dừng sub-session, server; `CronDelete` lịch tự tiếp tục; kiểm tra git.
+- 03:00 máy tắt.
 
-## Mỗi chu kỳ
-1. `get_usage`. 2. Xem `docs/NEXT_SESSION.md`, `docs/REVIEW.md`, `TASK_BACKLOG.md`. 3. Làm, test (`npm test`, `npm run build`, `npm run e2e`), commit, push. 4. Cập nhật `OVERNIGHT_REPORT.md`.
+## Tắt máy
+Tác vụ một lần của Windows `EchoIsle-TatMay-0300` (Task Scheduler), chạy `shutdown /s /t 0`, không ép đóng ứng dụng, hết hạn 03:10. Độc lập với Claude.
+Hủy:
+```powershell
+Unregister-ScheduledTask -TaskName EchoIsle-TatMay-0300 -Confirm:$false
+```
 
-## Push
-`git push` thường là đủ (đã chạy được).
+## Tự tiếp tục
+- `CronCreate` id `ac0f771c`, phút 7/27/47, chỉ sống trong phiên này (app phải mở).
+- `request_keep_awake(session_idle)` đang bật; máy đặt không tự ngủ.
+- Hook Stop bị chế độ quyền tự động từ chối, không dùng.
+
+## Chạy test
+`NO_HMR=1 node node_modules/vite/bin/vite.js --port <trống> --strictPort --bypass-lock` bằng tác vụ nền, `E2E_URL=http://localhost:<cổng>/ node tests/e2e.mjs`, rồi TaskStop.

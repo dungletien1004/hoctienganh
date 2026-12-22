@@ -582,8 +582,21 @@ function chatter(now: number) {
 
 let last = performance.now();
 let sinceSave = 0;
+// a slow machine gets a lighter picture by itself (not under automation, where rendering is in software)
+let slowFor = 0;
+function watchSpeed(seconds: number) {
+  if (save.settings.quality !== 'high' || navigator.webdriver || document.hidden || !started) return;
+  slowFor = seconds > 1 / 26 ? slowFor + seconds : Math.max(0, slowFor - seconds);
+  if (slowFor < 6) return;
+  save.settings.quality = 'low';
+  world.lighten();
+  persist(save);
+  toast('🐢 Máy hơi chậm nên mình chuyển đồ họa sang “Nhẹ máy”. Đổi lại được trong Cài đặt.', 6000);
+}
+
 function frame(now: number) {
   const dt = Math.min(0.05, (now - last) / 1000);
+  watchSpeed(Math.min(0.5, (now - last) / 1000));
   last = now;
   world.update(dt, move());
   if (started) {

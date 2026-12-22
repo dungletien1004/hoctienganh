@@ -877,6 +877,13 @@ export class World {
     });
   }
 
+  /** Drop shadows and extra pixels without rebuilding the island; the rest applies on reload. */
+  lighten() {
+    this.renderer.setPixelRatio(1);
+    this.sun.castShadow = false;
+    this.resize();
+  }
+
   private carried: THREE.Group | null = null;
   private carriedId = '';
   private lift = 0;
