@@ -564,7 +564,12 @@ export class World {
 
   get target() { return this.markerTarget; }
 
-  wordPositions() { return this.words.map((w) => ({ x: w.x, z: w.z, awake: w.awake, zone: w.word.zone! })); }
+  /** Written names give the answer away during a hunt. */
+  setWordLabels(visible: boolean) {
+    for (const w of this.words) if (w.label) w.label.visible = visible;
+  }
+
+  wordPositions() { return this.words.map((w) => ({ id: w.word.id, x: w.x, z: w.z, awake: w.awake, zone: w.word.zone! })); }
   npcPositions() { return this.npcs.map((n) => ({ x: n.x, z: n.z, id: n.npc.id })); }
 
   teleport(x: number, z: number) {

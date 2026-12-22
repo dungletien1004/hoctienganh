@@ -125,6 +125,27 @@ await page.evaluate(() => { window.__game.world.teleport(-30, 24); });
 await page.waitForTimeout(1500);
 await shot('09-farm-models');
 
+// echo hunt: one wrong pick, then every target
+await close();
+await page.getByRole('button', { name: 'Việc làm' }).click();
+await page.getByRole('button', { name: /Săn tiếng vọng/ }).click();
+for (let i = 0; i < 12; i++) {
+  const found = await page.evaluate((wrong) => {
+    const g = window.__game;
+    const h = g.hunt();
+    if (!h) return false;
+    const id = wrong ? g.world.wordPositions().find((w) => w.awake && w.id !== h.queue[0]).id : h.queue[0];
+    const w = g.world.wordPositions().find((p) => p.id === id);
+    g.world.teleport(w.x, w.z);
+    return true;
+  }, i === 0);
+  if (!found) break;
+  await page.waitForTimeout(400);
+  const choose = page.getByRole('button', { name: /Chọn vật này/ });
+  if (await choose.count()) await choose.click();
+}
+if (await page.evaluate(() => !!window.__game.hunt())) jobErrors.push('hunt did not finish');
+
 for (const name of ['Việc làm', 'Sổ tay', 'Bản đồ', 'Vườn', 'Tai thính', 'Hôm nay', 'Cửa hàng', 'Cài đặt']) {
   await page.getByRole('button', { name }).click();
   await page.waitForTimeout(300);

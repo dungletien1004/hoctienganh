@@ -19,6 +19,7 @@ import { build, mystery, sequence, serve, write } from './ui/steps';
 import { earGame } from './ui/ears';
 import { jobBoard, payShift } from './ui/jobs';
 import { award } from './game/achievements';
+import { HUNT_MIN_WORDS, huntTargets, pick, type Hunt } from './game/hunt';
 import { PAGES } from './content/pages';
 import { CHATTER } from './content/chatter';
 import { readPage } from './ui/pages';
@@ -64,7 +65,7 @@ menus.append(
   menuButton('📒', 'Sổ tay', () => notebook(ctx)),
   menuButton('🗺️', 'Bản đồ', () => map(ctx, [world.pos.x, world.pos.z], world.target, travel)),
   menuButton('🌱', 'Vườn', () => garden(ctx)),
-  menuButton('💼', 'Việc làm', () => jobBoard(ctx, startErrands)),
+  menuButton('💼', 'Việc làm', () => jobBoard(ctx, startErrands, startHunt)),
   menuButton('👂', 'Tai thính', () => earGame(ctx)),
   menuButton('📅', 'Hôm nay', () => daily(ctx)),
   menuButton('🛍️', 'Cửa hàng', () => shop(ctx, applyLook)),
@@ -104,7 +105,55 @@ function nextMain(): Quest | null {
 let errands: Errand[] = [];
 let errandHinted = false;
 
+// ---------- echo hunt ----------
+
+let hunt: Hunt | null = null;
+const huntWord = () => WORDS.find((w) => w.id === hunt!.queue[0])!;
+const sayHunt = () => speak(ctx, huntWord().en);
+
+function startHunt() {
+  const ids = huntTargets(world.wordPositions(), world.pos);
+  if (!ids) return toast(`Cần đánh thức ít nhất ${HUNT_MIN_WORDS} từ ở cùng một khu.`, 4000);
+  errands = [];
+  hunt = { queue: ids, total: ids.length, missed: false, right: 0 };
+  world.setWordLabels(false);
+  drawTracker();
+  sayHunt();
+}
+
+function endHunt() {
+  hunt = null;
+  world.setWordLabels(true);
+  drawTracker();
+}
+
+function huntPick(id: string) {
+  const word = huntWord();
+  const picked = WORDS.find((w) => w.id === id)!;
+  const r = pick(hunt!, id);
+  if (r.clean) applyAttempt(save, { id: word.id, level: word.level, skill: 'listening', ok: r.correct, hinted: false, given: picked.en, expected: word.en });
+  if (!r.correct) {
+    sfx.bad();
+    toast(`Đó là ${picked.vi}. Nghe lại nhé.`);
+    return sayHunt();
+  }
+  sfx.good();
+  toast(`✨ ${word.en} = ${word.vi}`);
+  if (r.done) {
+    const coins = 5 * hunt!.right;
+    save.coins += coins;
+    save.xp += 20;
+    toast(`🔊 Săn xong: ${hunt!.right}/${hunt!.total} lần đúng ngay · +${coins} 🪙`, 4500);
+    endHunt();
+  } else {
+    drawTracker();
+    setTimeout(() => { if (hunt) sayHunt(); }, 900);
+  }
+  commit();
+}
+
 function startErrands(list: Errand[]) {
+  if (hunt) endHunt();
   if (!list.length) return;
   errands = list;
   nextErrand();
@@ -176,6 +225,15 @@ function commit() {
 }
 
 function drawTracker() {
+  if (hunt) {
+    world.setMarker(null);
+    tracker.replaceChildren(h('b', {}, `🔊 Săn tiếng vọng (${hunt.total - hunt.queue.length + 1}/${hunt.total})`),
+      h('div', {}, 'Nghe rồi tới đúng vật đó.'),
+      h('div', { class: 'row' },
+        h('button', { class: 'speak', onclick: sayHunt }, '🔊 Nghe lại'),
+        h('button', { class: 'ghost small', onclick: endHunt }, 'Thôi')));
+    return;
+  }
   if (errands.length) {
     const e = errands[0];
     world.setMarker(errandHinted ? { spot: e.spot } : null);
@@ -322,6 +380,7 @@ let near: Near | null = null;
 async function interact() {
   if (!near || busy) return;
   const target = near;
+  if (hunt && target.kind === 'word') return huntPick(target.id);
   if (target.kind === 'garden') return garden(ctx);
   if (target.kind === 'page') return readPage(ctx, PAGES.find((p) => p.id === target.id)!);
   if (target.kind === 'boss') return void (await bossFight(target.id as ZoneId));
@@ -516,6 +575,7 @@ function frame(now: number) {
         : near.kind === 'garden' ? '🌱 Vào Vườn từ'
         : near.kind === 'boss' ? '⚔️ Đấu Sương Chúa'
         : near.kind === 'page' ? '📄 Nhặt trang sách'
+        : hunt ? '🎯 Chọn vật này'
         : save.awakened.includes(near.id) ? `🔁 Ôn “${WORDS.find((w) => w.id === near!.id)!.en}”`
         : '🎨 Đánh thức';
       if (prompt.textContent !== label) prompt.textContent = label;
@@ -561,4 +621,4 @@ titleScreen(ctx, !!stored?.placed, async () => {
 
 addEventListener('pagehide', () => { if (started) { save.pos = [world.pos.x, world.pos.z]; persist(save); } });
 if ('serviceWorker' in navigator && import.meta.env.PROD) void navigator.serviceWorker.register('./sw.js');
-if (import.meta.env.DEV) Object.assign(window, { __game: { world, save, commit, runQuest, bossFight, startErrands, busy: () => busy, QUESTS, WORDS, SPOT_POS } });
+if (import.meta.env.DEV) Object.assign(window, { __game: { world, save, commit, runQuest, bossFight, startErrands, hunt: () => hunt, busy: () => busy, QUESTS, WORDS, SPOT_POS } });

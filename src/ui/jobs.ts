@@ -20,7 +20,7 @@ export function payShift(c: Ctx, full: number) {
   toast(`💼 Xong ca làm · +${pay} 🪙`);
 }
 
-export function jobBoard(c: Ctx, onErrands: (list: Errand[]) => void) {
+export function jobBoard(c: Ctx, onErrands: (list: Errand[]) => void, onHunt: () => void) {
   rollDay(c.save);
   const open = openZones(c.save);
   const left = Math.max(0, FULL_PAY_SHIFTS - c.save.daily.jobs);
@@ -36,5 +36,9 @@ export function jobBoard(c: Ctx, onErrands: (list: Errand[]) => void) {
       m.close();
       onErrands(delivery(lv(), (s) => { const z = zoneAt(...SPOT_POS[s]); return !z || open.has(z); }));
     } }, h('span', {}, '📦 Giao hàng cho Captain Marlo'), h('small', {}, 'Nghe địa chỉ rồi tự tìm đường, không có mũi tên')),
+    h('button', { class: 'option quest', onclick: () => {
+      m.close();
+      onHunt();
+    } }, h('span', {}, '🔊 Săn tiếng vọng'), h('small', {}, 'Nghe tên rồi tìm đúng vật trên đảo, chữ bị giấu đi')),
   );
 }

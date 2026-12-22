@@ -3,6 +3,7 @@ import { cafeShift, delivery } from '../src/game/jobs';
 import { award, BADGES } from '../src/game/achievements';
 import { applyAttempt, questState } from '../src/game/rules';
 import { normalize } from '../src/learning/challenge';
+import { huntTargets, pick } from '../src/game/hunt';
 import { newSave } from '../src/core/save';
 import { mulberry32 } from '../src/core/util';
 import { WORDS } from '../src/content/words';
@@ -60,5 +61,22 @@ describe('review regressions', () => {
   });
   it('accepts American spelling', () => {
     expect(normalize('My favorite color is gray, Mom.')).toBe(normalize('My favourite colour is grey, mum'));
+  });
+});
+
+describe('echo hunt', () => {
+  const words = Array.from({ length: 8 }, (_, i) => ({ id: `w${i}`, x: i, z: 0, awake: i < 7, zone: 'farm' }));
+  it('needs enough awake words and only picks those', () => {
+    expect(huntTargets(words.slice(0, 5), { x: 0, z: 0 })).toBeNull();
+    const t = huntTargets(words, { x: 0, z: 0 })!;
+    expect(t).toHaveLength(5);
+    expect(t).not.toContain('w7');
+  });
+  it('only a first try counts as right', () => {
+    const h = { queue: ['a', 'b'], total: 2, missed: false, right: 0 };
+    expect(pick(h, 'b')).toEqual({ correct: false, clean: true, done: false });
+    expect(pick(h, 'a')).toEqual({ correct: true, clean: false, done: false });
+    expect(pick(h, 'b')).toEqual({ correct: true, clean: true, done: true });
+    expect(h.right).toBe(1);
   });
 });
