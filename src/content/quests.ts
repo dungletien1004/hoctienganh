@@ -1,0 +1,595 @@
+import type { Line, Quest, Step } from './types';
+
+const l = (en: string, vi: string): Line => ({ en, vi });
+type Order = Extract<Step, { type: 'serve' }>['orders'][number];
+const order = (en: string, vi: string, ...items: [string, number][]): Order => ({
+  say: l(en, vi),
+  items: items.map(([word, qty]) => ({ word, qty })),
+});
+
+/* Cốt truyện (người viết nội dung cần biết):
+ * Mười năm trước, Ione — người giữ hải đăng — cãi nhau với em gái Wren và nói "I wish you would never speak to me again".
+ * Wren lên phà của Marlo đi ngay đêm đó lúc 9:15. Ione tắt đèn; Sương Im Lặng (the Hush) bắt đầu từ đó.
+ * Wren vẫn sống và vẫn viết thư, nhưng Sương xoá trắng chữ. Người chơi khôi phục từ ngữ để thư hiện lại.
+ */
+
+const MAIN: Quest[] = [
+  // ───────── Harbor ─────────
+  {
+    id: 'q_arrival', npc: 'n_marlo', level: 'PreA1', main: true,
+    title: l('Hello, Island', 'Chào hòn đảo'),
+    hookVi: 'Cả bến cảng xám xịt. Một lời chào có đủ để gọi màu trở lại?',
+    requires: [],
+    steps: [
+      {
+        type: 'dialogue',
+        lines: [l('Hello!', 'Xin chào!')],
+        choices: [l('Hello!', 'Xin chào!'), l('Goodbye!', 'Tạm biệt!')],
+        answer: 0,
+        explainVi: '"Hello" là lời chào khi gặp nhau. "Goodbye" là khi chia tay.',
+      },
+      { type: 'find', instruction: l('Go to the boat.', 'Đi tới con thuyền.'), spot: 'boat' },
+      { type: 'practice', words: ['w_boat', 'w_red'], intro: l('Look! A boat. It is red.', 'Nhìn kìa! Con thuyền. Nó màu đỏ.') },
+    ],
+    reward: { coins: 20, xp: 30 },
+    outro: [
+      l('Red! I can see red!', 'Màu đỏ! Ta thấy màu đỏ rồi!'),
+      l('You are a Word Keeper.', 'Cháu là Người Giữ Chữ.'),
+    ],
+  },
+  {
+    id: 'q_colours', npc: 'n_pip', level: 'PreA1', main: true,
+    title: l('Grey Boxes', 'Những chiếc hộp xám'),
+    hookVi: 'Pip bảo trong đống hộp có một thứ không chịu lên màu.',
+    requires: ['q_arrival'],
+    steps: [
+      { type: 'practice', words: ['w_blue', 'w_yellow', 'w_green', 'w_box'], drills: ['g_prea1_03', 'g_prea1_07'], intro: l('Say the colours with me!', 'Đọc tên màu cùng mình!') },
+      { type: 'find', instruction: l('Look at the boxes.', 'Nhìn mấy cái hộp.'), spot: 'harbor_crates' },
+      { type: 'build', prompt: l('Say: it is a small box.', 'Nói: đó là một cái hộp nhỏ.'), answer: 'It is a small box' },
+      {
+        type: 'mystery', title: l('The grey letter', 'Lá thư xám'),
+        clues: [l('A letter is in the box.', 'Trong hộp có một lá thư.'), l('The letter is white.', 'Lá thư màu trắng.'), l('It has a big W.', 'Trên đó có chữ W to.')],
+        question: l('What is in the box?', 'Trong hộp có gì?'),
+        options: [l('A fish', 'Một con cá'), l('A letter', 'Một lá thư'), l('A cat', 'Một con mèo')],
+        answer: 1,
+        explainVi: '"A letter is in the box" = có một lá thư trong hộp.',
+      },
+    ],
+    reward: { coins: 30, xp: 40, item: 'w_letter' },
+    outro: [l('No words on the paper. Only W.', 'Giấy không có chữ. Chỉ có chữ W.'), l('Who is W?', 'W là ai?')],
+  },
+  {
+    id: 'q_fish_stall', npc: 'n_suri', level: 'PreA1', main: true,
+    title: l('One Fish, Please', 'Cho một con cá'),
+    hookVi: 'Suri đổi một manh mối lấy một buổi phụ bán hàng.',
+    requires: ['q_colours'],
+    steps: [
+      {
+        type: 'serve',
+        menu: ['w_fish', 'w_apple', 'w_banana', 'w_water'],
+        orders: [
+          order('One fish, please.', 'Cho một con cá.', ['w_fish', 1]),
+          order('Two apples, please.', 'Cho hai quả táo.', ['w_apple', 2]),
+          order('One banana and one water, please.', 'Cho một quả chuối và một phần nước.', ['w_banana', 1], ['w_water', 1]),
+        ],
+      },
+      {
+        type: 'dialogue',
+        lines: [l('Thank you! You are good.', 'Cảm ơn! Bạn giỏi đấy.'), l('W is for Wren. She liked apples.', 'W là Wren. Cô ấy thích táo.')],
+        choices: [l('Who is Wren?', 'Wren là ai?'), l('I am ten.', 'Tôi mười tuổi.'), l('It is a pen.', 'Đó là cái bút.')],
+        answer: 0,
+        explainVi: 'Muốn biết một người là ai thì hỏi "Who is...?".',
+      },
+    ],
+    reward: { coins: 40, xp: 50, item: 'w_fish' },
+    outro: [l('Ask Nana Bo at the café.', 'Đến quán cà phê hỏi bà Nana Bo đi.')],
+  },
+  // ───────── Village ─────────
+  {
+    id: 'q_cafe', npc: 'n_nana', level: 'A1', main: true,
+    title: l('The Quiet Café', 'Quán cà phê lặng tiếng'),
+    hookVi: 'Bà Nana quên tên các món. Không gọi được món thì quán không có màu.',
+    requires: ['q_fish_stall'],
+    steps: [
+      { type: 'practice', words: ['w_soup', 'w_cheese', 'w_juice', 'w_sandwich'], drills: ['g_a1_10', 'g_a1_15'], intro: l('Help me remember my menu, dear.', 'Giúp bà nhớ lại thực đơn nhé.') },
+      {
+        type: 'serve',
+        menu: ['w_soup', 'w_sandwich', 'w_juice', 'w_cake', 'w_tea', 'w_bread'],
+        orders: [
+          order('Can I have some soup and some bread, please?', 'Cho tôi súp và bánh mì nhé?', ['w_soup', 1], ['w_bread', 1]),
+          order('I would like two sandwiches and a juice.', 'Tôi muốn hai bánh mì kẹp và một nước ép.', ['w_sandwich', 2], ['w_juice', 1]),
+          order('Three cups of tea and one cake, please.', 'Cho ba tách trà và một bánh ngọt.', ['w_tea', 3], ['w_cake', 1]),
+        ],
+      },
+      {
+        type: 'dialogue',
+        lines: [l('Do you like my café, dear?', 'Con thích quán của bà không?')],
+        choices: [l('Yes, I am.', 'Vâng, tôi là.'), l('Yes, I do. It is lovely.', 'Có ạ. Quán dễ thương lắm.'), l('Yes, it does.', 'Vâng, nó có.')],
+        answer: 1,
+        explainVi: 'Câu hỏi "Do you...?" trả lời "Yes, I do".',
+      },
+    ],
+    reward: { coins: 50, xp: 60, item: 'w_cake' },
+    outro: [l('A girl called Wren always ordered honey cake.', 'Có cô bé tên Wren lúc nào cũng gọi bánh mật ong.'), l('I cannot remember the recipe.', 'Bà không nhớ nổi công thức.')],
+  },
+  {
+    id: 'q_recipe', npc: 'n_nana', level: 'A1', main: true,
+    title: l('Wren\'s Honey Cake', 'Bánh mật ong của Wren'),
+    hookVi: 'Mùi bánh có thể gọi lại một ký ức đã mất.',
+    requires: ['q_cafe'],
+    steps: [
+      {
+        type: 'mystery', title: l('The torn recipe', 'Công thức bị rách'),
+        clues: [l('The note says: "Wren likes it very sweet."', 'Mẩu giấy ghi: "Wren thích thật ngọt."'), l('There is no sugar in this cake.', 'Bánh này không dùng đường.'), l('A bee is on the note.', 'Trên mẩu giấy có vẽ con ong.')],
+        question: l('What makes the cake sweet?', 'Cái gì làm bánh ngọt?'),
+        options: [l('Salt', 'Muối'), l('Sugar', 'Đường'), l('Honey', 'Mật ong')],
+        answer: 2,
+        explainVi: 'Không có đường, lại có con ong: bánh ngọt nhờ mật ong (honey).',
+      },
+      {
+        type: 'sequence', title: l('Make the honey cake', 'Làm bánh mật ong'),
+        steps: [
+          l('First, wash your hands.', 'Đầu tiên, rửa tay.'),
+          l('Then put butter and honey in a bowl.', 'Rồi cho bơ và mật ong vào tô.'),
+          l('Next, add two eggs.', 'Tiếp theo, thêm hai quả trứng.'),
+          l('After that, add flour and mix.', 'Sau đó, thêm bột và trộn.'),
+          l('Finally, bake the cake for thirty minutes.', 'Cuối cùng, nướng bánh ba mươi phút.'),
+        ],
+      },
+      { type: 'build', prompt: l('Tell Nana: Wren likes honey cake.', 'Nói với bà: Wren thích bánh mật ong.'), answer: 'Wren likes honey cake' },
+    ],
+    reward: { coins: 60, xp: 70, item: 'w_honey' },
+    outro: [l('I remember now! Wren had a big sister.', 'Bà nhớ rồi! Wren có một người chị.'), l('Rosa at the farm saw them that day.', 'Rosa ở nông trại đã thấy hai chị em hôm đó.')],
+  },
+  // ───────── Farm ─────────
+  {
+    id: 'q_farm', npc: 'n_rosa', level: 'A1', main: true,
+    title: l('Hungry Animals', 'Đàn vật đói'),
+    hookVi: 'Lũ vật im bặt từ khi Sương đến. Rosa không còn gọi được chúng.',
+    requires: ['q_recipe'],
+    steps: [
+      { type: 'practice', words: ['w_cow', 'w_sheep', 'w_horse', 'w_chicken', 'w_rabbit'], drills: ['g_a1_08', 'g_a1_09'], intro: l('Call each animal by its name.', 'Gọi đúng tên từng con.') },
+      { type: 'find', instruction: l('The horse is in the barn. Take this carrot to it.', 'Ngựa ở trong kho. Mang củ cà rốt này cho nó.'), spot: 'barn' },
+      { type: 'find', instruction: l('Now pick an apple for the sheep. Go to the apple tree.', 'Giờ hái táo cho cừu. Ra cây táo.'), spot: 'apple_tree' },
+      { type: 'build', prompt: l('Report to Rosa.', 'Báo lại cho Rosa.'), answer: 'The animals are not hungry now' },
+    ],
+    reward: { coins: 60, xp: 80, item: 'w_egg' },
+    outro: [l('Listen! They are loud again.', 'Nghe kìa! Chúng lại ồn ào rồi.'), l('About Wren... help me with the harvest and I will tell you.', 'Còn chuyện Wren... giúp tôi thu hoạch rồi tôi kể.')],
+  },
+  {
+    id: 'q_harvest', npc: 'n_rosa', level: 'A2', main: true,
+    title: l('The Last Harvest', 'Mùa gặt cuối'),
+    hookVi: 'Rosa nhớ tiếng khóc trong vườn đúng đêm đèn biển tắt.',
+    requires: ['q_farm'],
+    steps: [
+      {
+        type: 'serve',
+        menu: ['w_pumpkin', 'w_carrot', 'w_potato', 'w_tomato', 'w_corn', 'w_strawberry'],
+        orders: [
+          order('Could you put two pumpkins and five potatoes on the cart?', 'Xếp hai quả bí và năm củ khoai lên xe nhé?', ['w_pumpkin', 2], ['w_potato', 5]),
+          order('The café needs three tomatoes, but no corn today.', 'Quán cà phê cần ba quả cà chua, hôm nay không lấy ngô.', ['w_tomato', 3]),
+          order('Suri wants four carrots and six strawberries.', 'Suri muốn bốn củ cà rốt và sáu quả dâu.', ['w_carrot', 4], ['w_strawberry', 6]),
+        ],
+      },
+      {
+        type: 'dialogue',
+        lines: [
+          l('Ten years ago, I heard two women shouting near the apple tree.', 'Mười năm trước, tôi nghe hai người phụ nữ quát nhau gần cây táo.'),
+          l('Then one of them ran into the forest.', 'Rồi một người chạy vào rừng.'),
+        ],
+        choices: [l('What did she do in the forest?', 'Cô ấy làm gì trong rừng?'), l('What does she doing?', 'Cô ấy đang làm gì?'), l('What did she did?', 'Cô ấy đã làm gì?')],
+        answer: 0,
+        explainVi: 'Câu hỏi quá khứ: What did + chủ ngữ + động từ nguyên mẫu.',
+      },
+    ],
+    reward: { coins: 80, xp: 100, item: 'w_pumpkin' },
+    outro: [l('Ask Fern in the forest. Fern never forgets a footprint.', 'Vào rừng hỏi Fern. Fern không bao giờ quên một dấu chân.')],
+  },
+  // ───────── Forest ─────────
+  {
+    id: 'q_forest', npc: 'n_fern', level: 'A2', main: true,
+    title: l('Into the Grey Forest', 'Vào rừng xám'),
+    hookVi: 'Trong rừng có một lối đi chỉ hiện ra khi bạn hiểu chỉ dẫn.',
+    requires: ['q_harvest'],
+    steps: [
+      { type: 'find', instruction: l('Start at the forest gate. Do not go left.', 'Bắt đầu ở cổng rừng. Đừng rẽ trái.'), spot: 'forest_gate' },
+      { type: 'practice', words: ['w_footprint', 'w_torch', 'w_owl', 'w_fox'], drills: ['g_a2_04', 'g_a2_05', 'g_a2_14'], intro: l('Before we go, tell me what you saw and where you went.', 'Trước khi đi, kể tôi nghe bạn thấy gì, đã đi đâu.') },
+      { type: 'find', instruction: l('Walk past the gate and follow the water. Stop where the frogs are.', 'Qua cổng rồi đi theo dòng nước. Dừng ở chỗ có ếch.'), spot: 'pond' },
+      {
+        type: 'mystery', title: l('Footprints by the pond', 'Dấu chân bên ao'),
+        clues: [
+          l('There are two sets of footprints: one small, one large.', 'Có hai loại dấu chân: một nhỏ, một to.'),
+          l('The small footprints go to the old bridge.', 'Dấu nhỏ đi về phía cầu cũ.'),
+          l('The large footprints stop at the pond and turn back.', 'Dấu to dừng ở ao rồi quay lại.'),
+        ],
+        question: l('What happened?', 'Chuyện gì đã xảy ra?'),
+        options: [
+          l('Both people crossed the bridge.', 'Cả hai qua cầu.'),
+          l('One person followed, but gave up before the bridge.', 'Một người đuổi theo nhưng bỏ cuộc trước cầu.'),
+          l('Nobody went near the water.', 'Không ai đến gần nước.'),
+        ],
+        answer: 1,
+        explainVi: '"Turn back" = quay lại. Người to chân đi theo đến ao rồi về.',
+      },
+    ],
+    reward: { coins: 90, xp: 120, item: 'w_torch' },
+    outro: [l('Someone stopped following her. I wonder why.', 'Có người đã thôi đuổi theo cô ấy. Tại sao nhỉ?')],
+  },
+  {
+    id: 'q_bridge', npc: 'n_fern', level: 'B1', main: true,
+    title: l('What the Bridge Remembers', 'Cây cầu còn nhớ'),
+    hookVi: 'Trên ván cầu có khắc chữ. Ai đó đã đợi ở đây rất lâu.',
+    requires: ['q_forest'],
+    steps: [
+      { type: 'find', instruction: l('The footprints end where the planks are broken. Go and look.', 'Dấu chân hết ở chỗ ván cầu gãy. Đến xem đi.'), spot: 'old_bridge' },
+      {
+        type: 'mystery', title: l('Carved words', 'Chữ khắc trên gỗ'),
+        clues: [
+          l('"I waited until nine. You did not come."', '"Em đợi đến chín giờ. Chị không đến."'),
+          l('"The captain leaves at a quarter past."', '"Thuyền trưởng rời bến lúc chín giờ mười lăm."'),
+          l('"If you still want me to stay, ring the bell."', '"Nếu chị còn muốn em ở lại, hãy rung chuông."'),
+        ],
+        question: l('What was Wren hoping for?', 'Wren đã mong điều gì?'),
+        options: [
+          l('That the captain would be late.', 'Thuyền trưởng đến muộn.'),
+          l('That someone would ask her to stay.', 'Có người giữ cô ở lại.'),
+          l('That nobody would find her.', 'Không ai tìm ra cô.'),
+        ],
+        answer: 1,
+        explainVi: '"If you still want me to stay, ring the bell" cho thấy Wren muốn được giữ lại.',
+      },
+      {
+        type: 'write', prompt: l('Write Fern a short report. Use "have found" and "because".', 'Viết báo cáo ngắn cho Fern. Dùng "have found" và "because".'),
+        mustInclude: ['have found', 'because'], minWords: 15,
+        sample: 'I have found a message on the bridge. Wren waited there because she wanted her sister to stop her.',
+      },
+    ],
+    reward: { coins: 110, xp: 150, item: 'w_map' },
+    outro: [l('The bell never rang. The records will be in the town library.', 'Chuông đã không reo. Sổ ghi chép chắc nằm ở thư viện thị trấn.')],
+  },
+  // ───────── Town ─────────
+  {
+    id: 'q_library', npc: 'n_quill', level: 'B1', main: true,
+    title: l('The Blank Pages', 'Những trang trắng'),
+    hookVi: 'Mọi tờ báo đều còn nguyên, trừ đúng một ngày.',
+    requires: ['q_bridge'],
+    steps: [
+      { type: 'practice', words: ['w_newspaper', 'w_evidence', 'w_witness', 'w_rumour'], drills: ['g_b1_03', 'g_b1_05', 'g_b1_12'], intro: l('The letters will only return to someone who uses them properly.', 'Chữ chỉ trở về với người dùng chúng cho đúng.') },
+      {
+        type: 'sequence', title: l('Put the night back in order', 'Sắp lại đêm hôm ấy'),
+        steps: [
+          l('The two sisters had a terrible argument in the afternoon.', 'Buổi chiều, hai chị em cãi nhau kịch liệt.'),
+          l('After the argument, the younger one ran to the forest and waited at the bridge.', 'Cãi xong, người em chạy vào rừng đợi ở cầu.'),
+          l('When nobody came, she walked down to the harbor.', 'Không thấy ai đến, cô đi xuống bến.'),
+          l('The ferry left at a quarter past nine with one passenger.', 'Phà rời bến lúc 9:15 với một hành khách.'),
+          l('A few minutes later, the lighthouse went dark.', 'Vài phút sau, hải đăng tắt.'),
+        ],
+      },
+    ],
+    reward: { coins: 120, xp: 160, item: 'w_newspaper' },
+    outro: [l('A quarter past nine. Look up at our clock tower.', 'Chín giờ mười lăm. Hãy nhìn lên tháp đồng hồ.')],
+  },
+  {
+    id: 'q_clock', npc: 'n_bram', level: 'B2', main: true,
+    title: l('Nine Fifteen', 'Chín giờ mười lăm'),
+    hookVi: 'Đồng hồ tháp đứng im mười năm. Bram thề nó không hỏng.',
+    requires: ['q_library'],
+    steps: [
+      { type: 'find', instruction: l('If you insist on asking questions, you had better come up the tower.', 'Nếu cứ nhất định hỏi thì lên tháp đi.'), spot: 'clock_tower' },
+      {
+        type: 'mystery', title: l('The clockmaker\'s account', 'Lời kể của người thợ đồng hồ'),
+        clues: [
+          l('"Ione ran up here that evening, out of breath."', '"Tối đó Ione chạy lên đây, thở không ra hơi."'),
+          l('"She begged me to hold back the hands, as though that could hold back the ferry."', '"Cô ấy xin tôi giữ kim lại, như thể làm thế giữ được chiếc phà."'),
+          l('"I refused. I stopped the clock only after the horn had sounded."', '"Tôi từ chối. Tôi chỉ dừng đồng hồ sau khi còi phà đã vang."'),
+          l('"Had I helped her ring the bell instead, things might have been different."', '"Giá tôi giúp cô ấy rung chuông, mọi chuyện có lẽ đã khác."'),
+        ],
+        question: l('Why does Bram feel responsible?', 'Vì sao Bram thấy mình có lỗi?'),
+        options: [
+          l('He broke the clock by accident.', 'Ông vô tình làm hỏng đồng hồ.'),
+          l('He sailed the ferry that night.', 'Ông lái chuyến phà đêm đó.'),
+          l('He did not help Ione reach her sister in time.', 'Ông đã không giúp Ione níu em lại kịp lúc.'),
+        ],
+        answer: 2,
+        explainVi: '"Had I helped her..." là đảo ngữ của "If I had helped her": ông tiếc vì đã không giúp.',
+      },
+      { type: 'practice', drills: ['g_b2_01', 'g_b2_02', 'g_b2_04'], words: ['w_regret', 'w_reluctant', 'w_conceal'], intro: l('Say what should have happened. Perhaps then I can bear to hear it.', 'Hãy nói lẽ ra phải thế nào. Có thể khi đó tôi nghe nổi.') },
+    ],
+    reward: { coins: 140, xp: 200, item: 'w_clock' },
+    outro: [l('The mayor has the lighthouse key. She will not hand it over easily.', 'Thị trưởng giữ chìa khoá hải đăng. Bà ấy không dễ đưa đâu.')],
+  },
+  {
+    id: 'q_council', npc: 'n_odile', level: 'B2', main: true,
+    title: l('Persuade the Council', 'Thuyết phục hội đồng'),
+    hookVi: 'Hải đăng bị niêm phong "vì an toàn". An toàn cho ai?',
+    requires: ['q_clock'],
+    steps: [
+      {
+        type: 'dialogue',
+        lines: [l('The council decided to leave the lighthouse closed. Why should we reconsider?', 'Hội đồng đã quyết định đóng hải đăng. Vì sao phải xét lại?')],
+        choices: [
+          l('Because I want to. Give me the key.', 'Vì tôi muốn. Đưa chìa khoá đây.'),
+          l('I understand your concern; however, the evidence suggests the fog began the night the light went out.', 'Tôi hiểu bà lo ngại; tuy vậy, bằng chứng cho thấy sương bắt đầu đúng đêm đèn tắt.'),
+          l('Whatever. The fog is not my problem.', 'Sao cũng được. Sương đâu phải việc của tôi.'),
+        ],
+        answer: 1,
+        explainVi: 'Thuyết phục trang trọng: thừa nhận lo ngại, rồi nêu bằng chứng.',
+      },
+      {
+        type: 'write', prompt: l('Write a short proposal to reopen the lighthouse. Use "evidence", "therefore" and "propose".', 'Viết đề xuất ngắn xin mở lại hải đăng. Dùng "evidence", "therefore" và "propose".'),
+        mustInclude: ['evidence', 'therefore', 'propose'], minWords: 30,
+        sample: 'There is clear evidence that the fog began on the night the lighthouse went dark. I therefore propose that the council reopen it for one week and record any change in the harbor.',
+      },
+    ],
+    reward: { coins: 160, xp: 220, item: 'w_key' },
+    outro: [l('One week. And... I sealed it because she asked me to.', 'Một tuần. Và... tôi niêm phong nó vì chính cô ấy nhờ.')],
+  },
+  // ───────── Lighthouse ─────────
+  {
+    id: 'q_keeper', npc: 'n_ione', level: 'C1', main: true,
+    title: l('The Keeper\'s Silence', 'Sự im lặng của người giữ đèn'),
+    hookVi: 'Ione không đuổi bạn đi. Bà chỉ không chịu nói thành lời điều đã xảy ra.',
+    requires: ['q_council'],
+    steps: [
+      { type: 'find', instruction: l('If you must pry, start where I watched her go: out on the cliff.', 'Nếu cứ muốn đào bới thì bắt đầu ở nơi ta nhìn con bé đi: ngoài vách đá.'), spot: 'cliff' },
+      {
+        type: 'mystery', title: l('The keeper\'s logbook', 'Sổ nhật trình'),
+        clues: [
+          l('"18:02. W. accused me of caring more for the lamp than for her."', '"18:02. W. trách tôi quý ngọn đèn hơn em."'),
+          l('"18:05. I said I wished she would never speak to me again. I did not mean a word of it."', '"18:05. Tôi nói ước gì em đừng bao giờ nói với tôi nữa. Tôi không hề có ý đó."'),
+          l('"21:17. Lamp extinguished. No vessel deserves to be guided away from home."', '"21:17. Tắt đèn. Không con thuyền nào đáng được dẫn đi xa nhà."'),
+        ],
+        question: l('What can we infer about why Ione put out the lamp?', 'Suy ra được gì về lý do Ione tắt đèn?'),
+        options: [
+          l('The lamp had run out of oil, as such lamps often do.', 'Đèn hết dầu.'),
+          l('She acted out of anguish, as if darkness might stop her sister from leaving.', 'Bà hành động trong đau đớn, như thể bóng tối giữ được em lại.'),
+          l('The council had ordered her to do so for reasons of safety.', 'Hội đồng ra lệnh tắt vì an toàn.'),
+        ],
+        answer: 1,
+        explainVi: 'Câu cuối không nhắc dầu hay mệnh lệnh; nó cho thấy bà không muốn đèn dẫn em mình đi xa.',
+      },
+      { type: 'practice', drills: ['g_c1_01', 'g_c1_03', 'g_c1_07', 'g_c1_14'], words: ['w_remorse', 'w_reconcile', 'w_deliberately'], intro: l('Say it precisely or do not say it at all.', 'Hoặc nói cho chính xác, hoặc đừng nói.') },
+      {
+        type: 'dialogue',
+        lines: [l('So now you know. I suppose you think me a monster.', 'Giờ bạn biết rồi. Chắc bạn nghĩ ta là quái vật.')],
+        choices: [
+          l('Frankly, yes. It was entirely your fault.', 'Thật tình là vâng. Lỗi hoàn toàn do bà.'),
+          l('Never mind, it was nothing.', 'Thôi, có gì đâu.'),
+          l('What you said was cruel, but it need not be the last thing you ever say to her.', 'Lời bà nói thật tàn nhẫn, nhưng nó không nhất thiết là lời cuối bà nói với cô ấy.'),
+        ],
+        answer: 2,
+        explainVi: 'Câu trả lời khéo: thành thật, không phủ nhận lỗi, nhưng mở ra hy vọng.',
+      },
+    ],
+    reward: { coins: 200, xp: 280, item: 'w_logbook' },
+    outro: [l('There is a chest of envelopes downstairs. Every page inside is blank.', 'Dưới nhà có một rương phong bì. Trang nào bên trong cũng trắng.')],
+  },
+  {
+    id: 'q_last_letter', npc: 'n_ione', level: 'C2', main: true,
+    title: l('The Letter That Lights the Lamp', 'Lá thư thắp đèn'),
+    hookVi: 'Wren vẫn viết thư suốt mười năm. Liệu còn kịp trả lời?',
+    requires: ['q_keeper'],
+    steps: [
+      { type: 'practice', drills: ['g_c2_01', 'g_c2_02', 'g_c2_04', 'g_c2_10'], words: ['w_irrevocable', 'w_assuage', 'w_ineffable'], intro: l('Be that as it may, the ink will not return by itself.', 'Dù sao đi nữa, mực sẽ không tự hiện lại.') },
+      {
+        type: 'mystery', title: l('The newest envelope', 'Phong bì mới nhất'),
+        clues: [
+          l('"I shall not pretend the words did not land; they did, and they stayed."', '"Em sẽ không giả vờ là lời ấy không trúng vào em; nó trúng, và nó ở lại."'),
+          l('"Yet I have long since ceased to believe you meant them."', '"Nhưng từ lâu em đã thôi tin rằng chị thật lòng nói thế."'),
+          l('"The spring ferry passes the island. I will be on deck. If the lamp is lit, I shall take it as your answer."', '"Phà mùa xuân đi ngang đảo. Em sẽ đứng trên boong. Nếu đèn sáng, em coi đó là câu trả lời của chị."'),
+        ],
+        question: l('Which best describes Wren\'s attitude?', 'Câu nào tả đúng nhất thái độ của Wren?'),
+        options: [
+          l('Unhurt and indifferent to what happened.', 'Không tổn thương, chẳng bận tâm.'),
+          l('Wounded, yet willing to forgive if Ione reaches out.', 'Bị tổn thương, nhưng sẵn lòng tha thứ nếu Ione đưa tay ra.'),
+          l('Determined never to set eyes on the island again.', 'Quyết không bao giờ nhìn lại đảo.'),
+        ],
+        answer: 1,
+        explainVi: 'Cô thừa nhận lời nói đã làm đau, nhưng không còn tin chị thật lòng, và chờ ánh đèn làm câu trả lời.',
+      },
+      {
+        type: 'write', prompt: l('Help Ione reply. Include "I never meant", "had I" and "come home".', 'Giúp Ione viết thư đáp. Có "I never meant", "had I" và "come home".'),
+        mustInclude: ['I never meant', 'had I', 'come home'], minWords: 40,
+        sample: 'Dear Wren, I never meant what I said that night. Had I found the courage to ring the bell, you might have stayed, and I have regretted my pride every day since. The lamp is lit. Please come home, if you still wish to.',
+      },
+      { type: 'find', instruction: l('Now take me to the lamp. It is time.', 'Giờ đưa ta đến chỗ ngọn đèn. Đến lúc rồi.'), spot: 'lighthouse' },
+    ],
+    reward: { coins: 300, xp: 500, item: 'w_beacon' },
+    outro: [
+      l('The beam swept the bay, and for the first time in ten years, the sea was blue.', 'Luồng sáng quét qua vịnh, và lần đầu sau mười năm, biển lại xanh.'),
+      l('Far out, a ship sounded its horn. Three times.', 'Ngoài xa, một con tàu kéo còi. Ba tiếng.'),
+    ],
+  },
+];
+
+const SIDE: Quest[] = [
+  {
+    id: 'q_side_lost_cat', npc: 'n_pip', level: 'PreA1', main: false,
+    title: l('Where Is the Cat?', 'Mèo đâu rồi?'),
+    hookVi: 'Con mèo của Pip trốn đâu đó, xám lẫn vào xám.',
+    requires: ['q_arrival'],
+    steps: [
+      { type: 'practice', words: ['w_cat', 'w_dog', 'w_bird'], drills: ['g_prea1_15', 'g_prea1_18'], intro: l('My cat! Where is my cat?', 'Mèo của mình! Mèo đâu rồi?') },
+      { type: 'find', instruction: l('Look! The cat is at the fish.', 'Kìa! Mèo ở chỗ bán cá.'), spot: 'fish_stall' },
+      { type: 'build', prompt: l('Tell Pip about the cat.', 'Tả con mèo cho Pip.'), answer: 'The cat is black' },
+    ],
+    reward: { coins: 25, xp: 30 },
+    outro: [l('My cat! Thank you!', 'Mèo của mình! Cảm ơn!')],
+  },
+  {
+    id: 'q_side_captain', npc: 'n_marlo', level: 'A1', main: false,
+    title: l('The Captain\'s Morning', 'Buổi sáng của thuyền trưởng'),
+    hookVi: 'Marlo không bao giờ cho phà chạy buổi tối. Vì sao?',
+    requires: ['q_fish_stall'],
+    steps: [
+      {
+        type: 'sequence', title: l('Marlo\'s day', 'Một ngày của Marlo'),
+        steps: [
+          l('I get up at five.', 'Ta dậy lúc năm giờ.'),
+          l('Then I have breakfast.', 'Rồi ăn sáng.'),
+          l('After breakfast, I clean my boat.', 'Ăn sáng xong, ta lau thuyền.'),
+          l('At night, I go to bed early.', 'Buổi tối, ta đi ngủ sớm.'),
+        ],
+      },
+      {
+        type: 'dialogue',
+        lines: [l('I do not sail at night. Not any more.', 'Ta không chạy đêm. Không còn nữa.')],
+        choices: [l('Why not?', 'Sao vậy ạ?'), l('I am fine, thank you.', 'Tôi khoẻ, cảm ơn.'), l('It is a boat.', 'Đó là thuyền.')],
+        answer: 0,
+        explainVi: '"Why not?" = sao lại không?',
+      },
+    ],
+    reward: { coins: 40, xp: 50, item: 'w_anchor' },
+    outro: [l('Another day, child.', 'Để hôm khác, cháu ạ.')],
+  },
+  {
+    id: 'q_side_fountain', npc: 'n_nana', level: 'A1', main: false,
+    title: l('Wake the Fountain', 'Đánh thức đài phun nước'),
+    hookVi: 'Đài phun nước chỉ chảy khi được hỏi han tử tế.',
+    requires: ['q_cafe'],
+    steps: [
+      { type: 'practice', drills: ['g_a1_14', 'g_a1_16', 'g_a1_20'], words: ['w_fountain', 'w_happy'], intro: l('The children used to play there. Let us wake it.', 'Lũ trẻ từng chơi ở đó. Ta đánh thức nó đi.') },
+      { type: 'find', instruction: l('Go to the fountain in the square.', 'Ra đài phun nước ở quảng trường.'), spot: 'fountain' },
+      {
+        type: 'write', prompt: l('Write two sentences about your family. Use "I have" and "My".', 'Viết hai câu về gia đình. Dùng "I have" và "My".'),
+        mustInclude: ['I have', 'My'], minWords: 8,
+        sample: 'I have one sister. My mother is a teacher.',
+      },
+    ],
+    reward: { coins: 40, xp: 60 },
+    outro: [l('Water! Look at it sparkle.', 'Nước rồi! Nhìn lấp lánh chưa.')],
+  },
+  {
+    id: 'q_side_barn', npc: 'n_rosa', level: 'A2', main: false,
+    title: l('Noises in the Barn', 'Tiếng động trong kho'),
+    hookVi: 'Đêm nào kho cũng có tiếng sột soạt. Rosa nghi có trộm.',
+    requires: ['q_farm'],
+    steps: [
+      {
+        type: 'mystery', title: l('Who took the eggs?', 'Ai lấy trứng?'),
+        clues: [
+          l('Three eggs disappeared last night.', 'Đêm qua mất ba quả trứng.'),
+          l('The door was closed, but there was a small hole in the wall.', 'Cửa đóng, nhưng tường có lỗ nhỏ.'),
+          l('We found red fur next to the hole.', 'Cạnh lỗ có lông đỏ.'),
+        ],
+        question: l('Who took the eggs?', 'Ai đã lấy trứng?'),
+        options: [l('A horse', 'Con ngựa'), l('A fox', 'Con cáo'), l('A neighbour', 'Người hàng xóm')],
+        answer: 1,
+        explainVi: 'Lỗ nhỏ và lông đỏ: là cáo (fox).',
+      },
+      {
+        type: 'write', prompt: l('Leave Rosa a note. Use "fox" and "should".', 'Để lại lời nhắn cho Rosa. Dùng "fox" và "should".'),
+        mustInclude: ['fox', 'should'], minWords: 10,
+        sample: 'A fox took your eggs. You should close the hole today.',
+      },
+    ],
+    reward: { coins: 60, xp: 80, item: 'w_ladder' },
+    outro: [l('A fox! Well, even foxes get hungry.', 'Cáo à! Thôi, cáo cũng biết đói.')],
+  },
+  {
+    id: 'q_side_stones', npc: 'n_fern', level: 'B1', main: false,
+    title: l('The Stone Circle', 'Vòng đá cổ'),
+    hookVi: 'Người xưa khắc lên đá lời cảnh báo về một màn sương khác.',
+    requires: ['q_forest'],
+    steps: [
+      { type: 'find', instruction: l('Head to the ring of ancient stones beyond the trees.', 'Đến vòng đá cổ sau rặng cây.'), spot: 'stone_circle' },
+      {
+        type: 'mystery', title: l('The old warning', 'Lời cảnh báo xưa'),
+        clues: [
+          l('"When a word is used to wound and never taken back, grey comes from the sea."', '"Khi một lời dùng để làm đau mà không được rút lại, màu xám từ biển kéo vào."'),
+          l('"No sword can cut it. No wall can stop it."', '"Không gươm nào chém được. Không tường nào ngăn được."'),
+          l('"What was broken by speaking is mended by speaking."', '"Cái gì vỡ vì lời nói thì lành bằng lời nói."'),
+        ],
+        question: l('How can the fog be defeated?', 'Đánh bại màn sương bằng cách nào?'),
+        options: [l('By building a high wall', 'Xây tường cao'), l('By fighting it with weapons', 'Đánh bằng vũ khí'), l('By saying what needs to be said', 'Nói ra điều cần nói')],
+        answer: 2,
+        explainVi: '"Mended by speaking" = được hàn gắn bằng lời nói.',
+      },
+      { type: 'practice', words: ['w_ancient', 'w_silence', 'w_truth'], drills: ['g_b1_07', 'g_b1_09'], intro: l('Read the carvings aloud.', 'Đọc to những chữ khắc.') },
+    ],
+    reward: { coins: 90, xp: 120, item: 'w_stone' },
+    outro: [l('So it is not a monster. It is something somebody did not say.', 'Vậy nó không phải quái vật. Nó là điều ai đó đã không nói.')],
+  },
+  {
+    id: 'q_side_overdue', npc: 'n_quill', level: 'B1', main: false,
+    title: l('Ten Years Overdue', 'Quá hạn mười năm'),
+    hookVi: 'Một cuốn sách thơ mượn mãi chưa trả, người mượn ký tên "W.".',
+    requires: ['q_library'],
+    steps: [
+      { type: 'practice', drills: ['g_b1_15', 'g_b1_16', 'g_b1_21'], words: ['w_explain', 'w_suggest', 'w_promise'], intro: l('Library rules: one explanation for every late book.', 'Luật thư viện: sách trễ thì phải giải trình.') },
+      {
+        type: 'write', prompt: l('Write a polite notice to the borrower. Use "return" and "would".', 'Viết thông báo lịch sự cho người mượn. Dùng "return" và "would".'),
+        mustInclude: ['return', 'would'], minWords: 15,
+        sample: 'Dear reader, your book is ten years late. We would be very grateful if you could return it soon.',
+      },
+    ],
+    reward: { coins: 90, xp: 110, item: 'w_book' },
+    outro: [l('I have nowhere to send it. Keep the notice; you may meet her yet.', 'Tôi chẳng biết gửi đâu. Giữ lấy; biết đâu bạn gặp cô ấy.')],
+  },
+  {
+    id: 'q_side_festival', npc: 'n_odile', level: 'B2', main: false,
+    title: l('The Lantern Festival', 'Lễ hội đèn lồng'),
+    hookVi: 'Lễ hội bị hoãn mười năm. Dân thị trấn còn muốn nó không?',
+    requires: ['q_council'],
+    steps: [
+      {
+        type: 'sequence', title: l('Build the argument', 'Dựng lập luận'),
+        steps: [
+          l('For ten years, the festival has been postponed because of the fog.', 'Mười năm nay lễ hội bị hoãn vì sương.'),
+          l('Admittedly, holding it now carries some risk.', 'Phải thừa nhận tổ chức lúc này có rủi ro.'),
+          l('Nevertheless, a recent survey shows that most residents want it back.', 'Dù vậy, khảo sát gần đây cho thấy đa số muốn khôi phục.'),
+          l('We therefore recommend holding it on a single evening this spring.', 'Do đó chúng tôi đề nghị tổ chức một tối mùa xuân này.'),
+        ],
+      },
+      { type: 'find', instruction: l('Hang the first lantern above the doors of the town hall.', 'Treo đèn lồng đầu tiên trên cửa toà thị chính.'), spot: 'town_hall' },
+      { type: 'practice', drills: ['g_b2_13', 'g_b2_15'], words: ['w_postpone', 'w_persuade', 'w_budget'], intro: l('Now help me draft the announcement.', 'Giờ giúp tôi thảo thông báo.') },
+    ],
+    reward: { coins: 130, xp: 170, item: 'w_lantern' },
+    outro: [l('I had forgotten how loud happy people can be.', 'Tôi đã quên người ta vui thì ồn thế nào.')],
+  },
+  {
+    id: 'q_side_marlo_secret', npc: 'n_marlo', level: 'C1', main: false,
+    title: l('The Ferryman\'s Account', 'Lời khai của người lái phà'),
+    hookVi: 'Marlo đã im lặng mười năm về hành khách duy nhất đêm ấy.',
+    requires: ['q_keeper'],
+    steps: [
+      {
+        type: 'mystery', title: l('What the captain saw', 'Điều thuyền trưởng thấy'),
+        clues: [
+          l('"She kept her eyes on the clock tower until we rounded the point."', '"Con bé nhìn tháp đồng hồ mãi cho đến khi phà vòng qua mũi đất."'),
+          l('"Twice she asked whether that was a bell. I told her it was the buoy."', '"Hai lần nó hỏi có phải tiếng chuông không. Ta bảo là phao tiêu."'),
+          l('"Had I turned back, she would not have objected. I knew it, and I sailed on."', '"Giá ta quay mũi, nó sẽ không phản đối. Ta biết, mà vẫn đi."'),
+        ],
+        question: l('What does Marlo admit?', 'Marlo thừa nhận điều gì?'),
+        options: [
+          l('He could have taken her back but chose not to.', 'Ông có thể đưa cô về nhưng đã chọn không làm.'),
+          l('She forced him to keep sailing.', 'Cô ép ông đi tiếp.'),
+          l('He did not realise she had any doubts.', 'Ông không biết cô lưỡng lự.'),
+        ],
+        answer: 0,
+        explainVi: '"I knew it, and I sailed on": ông biết cô muốn quay lại nhưng vẫn đi.',
+      },
+      { type: 'practice', drills: ['g_c1_08', 'g_c1_10', 'g_c1_16'], words: ['w_candid', 'w_lament', 'w_corroborate'], intro: l('I would rather you did not soften it for me.', 'Ta muốn cháu đừng nói giảm cho ta.') },
+    ],
+    reward: { coins: 180, xp: 250, item: 'w_rope' },
+    outro: [l('When that lamp is lit, I will take the ferry out to meet her.', 'Đèn sáng thì ta sẽ đưa phà ra đón nó.')],
+  },
+  {
+    id: 'q_side_pip_story', npc: 'n_pip', level: 'A2', main: false,
+    title: l('Pip\'s Detective Book', 'Sổ thám tử của Pip'),
+    hookVi: 'Pip muốn chép lại cả cuộc phiêu lưu, nhưng cần bạn giúp.',
+    requires: ['q_harvest'],
+    steps: [
+      { type: 'practice', drills: ['g_a2_03', 'g_a2_06', 'g_a2_07'], words: ['w_yesterday', 'w_remember'], intro: l('What did we do? I want to write it all down.', 'Mình đã làm những gì? Mình muốn ghi hết.') },
+      {
+        type: 'write', prompt: l('Write three things you did on the island. Use "I found" and "Then".', 'Viết ba việc bạn đã làm trên đảo. Dùng "I found" và "Then".'),
+        mustInclude: ['I found', 'Then'], minWords: 15,
+        sample: 'I found a white letter in a box. Then I helped Nana. After that, I fed the animals.',
+      },
+    ],
+    reward: { coins: 60, xp: 90, item: 'w_pen' },
+    outro: [l('Case file number one: still open!', 'Hồ sơ số một: vẫn chưa khép!')],
+  },
+];
+
+export const QUESTS: Quest[] = [...MAIN, ...SIDE];

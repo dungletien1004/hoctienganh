@@ -1,0 +1,428 @@
+import './style.css';
+import { WORDS } from './content/words';
+import { DRILLS } from './content/drills';
+import { NPCS } from './content/npcs';
+import { QUESTS } from './content/quests';
+import type { Npc, Quest, Step, ZoneId } from './content/types';
+import { load, newSave, persist, type SaveData } from './core/save';
+import { World, type MoveInput, type Near } from './world/world';
+import { SPOT_POS, ZONE_INFO, zoneAt } from './world/layout';
+import { applyAttempt, charLevel, openZones, questState, reviewQueue, rollDay, zoneSaturation } from './game/rules';
+import { dueIds, stage } from './learning/srs';
+import { sfx } from './audio/audio';
+import { h, modal, onModalChange, toast, ui } from './ui/dom';
+import { level, speak, speakButton, type Ctx } from './ui/context';
+import { ask, challengeFor, learnCard, practice, record } from './ui/challenge';
+import { dialogue } from './ui/dialogue';
+import { build, mystery, sequence, serve, write } from './ui/steps';
+import { daily, garden, LEVEL_NAMES, map, notebook, settings, shop, SHOP } from './ui/panels';
+import { creator, placementTest, titleScreen } from './ui/intro';
+
+const stored = load();
+const save: SaveData = stored ?? newSave();
+const canvas = document.getElementById('game') as HTMLCanvasElement;
+
+let world: World;
+try {
+  world = new World(canvas, save.settings.quality === 'high' && !matchMedia('(pointer: coarse)').matches);
+} catch (e) {
+  ui().append(h('div', { class: 'title-screen' }, h('h1', {}, 'Echo Isle'), h('p', {}, 'Trình duyệt không khởi tạo được đồ họa 3D (WebGL). Hãy thử trình duyệt khác hoặc bật tăng tốc phần cứng.')));
+  throw e;
+}
+
+const ctx: Ctx = { save, words: WORDS, drills: DRILLS, npcs: NPCS, quests: QUESTS, commit };
+let started = false;
+let busy = 0;
+const knownIds = new Set([...WORDS, ...DRILLS].map((x) => x.id));
+const npcById = (id: string) => NPCS.find((n) => n.id === id)!;
+const npcZone = (n: Npc) => zoneAt(...SPOT_POS[n.spot]);
+const stateOf = (q: Quest) => { const n = npcById(q.npc); return questState(q, save, npcZone(n)); };
+
+// ---------- HUD ----------
+
+const hudStats = h('div', { class: 'stats' });
+const tracker = h('div', { class: 'tracker' });
+const prompt = h('button', { class: 'interact', hidden: true, onclick: () => void interact() });
+const stick = h('div', { class: 'stick' }, h('i', {}));
+const menuButton = (icon: string, label: string, open: () => void) =>
+  h('button', { class: 'menu-btn', title: label, 'aria-label': label, onclick: () => { sfx.click(); open(); } }, icon, h('small', {}, label));
+const hud = h('div', { class: 'hud', hidden: true },
+  hudStats,
+  tracker,
+  h('nav', { class: 'menus' },
+    menuButton('📒', 'Sổ tay', () => notebook(ctx)),
+    menuButton('🗺️', 'Bản đồ', () => map(ctx, [world.pos.x, world.pos.z], world.target, travel)),
+    menuButton('🌱', 'Vườn', () => garden(ctx)),
+    menuButton('📅', 'Hôm nay', () => daily(ctx)),
+    menuButton('🛍️', 'Cửa hàng', () => shop(ctx, applyLook)),
+    menuButton('⚙️', 'Cài đặt', () => settings(ctx, () => {})),
+  ),
+  prompt, stick,
+);
+ui().append(hud);
+
+function travel(zone: ZoneId) {
+  const z = ZONE_INFO[zone];
+  world.teleport(z.x + 2, z.z + z.r * 0.45);
+}
+
+function applyLook() {
+  world.setPlayerLook(save.look);
+  const pet = SHOP.find((s) => s.slot === 'pet' && save.owned.includes(`wear:${s.id}`));
+  world.setPetColor(pet?.value ?? '#45c4b0');
+}
+
+function activeQuest() {
+  return save.quest ? QUESTS.find((q) => q.id === save.quest!.id) ?? null : null;
+}
+
+function nextMain(): Quest | null {
+  return QUESTS.find((q) => q.main && stateOf(q) === 'available') ?? QUESTS.find((q) => stateOf(q) === 'available') ?? null;
+}
+
+function commit() {
+  persist(save);
+  if (!started) return;
+  rollDay(save);
+  const open = openZones(save);
+  world.setZones(open, zoneSaturation(WORDS, new Set(save.awakened)));
+  const due = dueIds(save.cards).filter((id) => knownIds.has(id)).length;
+  hudStats.replaceChildren(
+    h('span', { title: 'Cấp nhân vật (không phải trình độ tiếng Anh)' }, `⭐ ${charLevel(save.xp)}`),
+    h('span', { title: 'Mức tiếng Anh đang luyện' }, `🎓 ${LEVEL_NAMES[level(ctx)]}`),
+    h('span', {}, `🪙 ${save.coins}`),
+    h('span', { title: 'Chuỗi ngày' }, `🔥 ${save.streak.days}`),
+    h('span', { title: 'Từ đã đánh thức' }, `🎨 ${save.awakened.length}`),
+    ...(due ? [h('span', { class: 'due', title: 'Cây đang khát trong Vườn từ' }, `💧 ${due}`)] : []),
+  );
+  world.setGarden(WORDS.filter((w) => save.cards[w.id]).map((w) => ({ stage: stage(save.cards, w.id), thirsty: save.cards[w.id].due.getTime() <= Date.now() })));
+
+  const marks: Record<string, string> = {};
+  for (const q of QUESTS) {
+    const s = stateOf(q);
+    if (s === 'active') marks[q.npc] = '…';
+    else if (s === 'available' && !marks[q.npc]) marks[q.npc] = q.main ? '❗' : '❔';
+  }
+  world.setNpcMarks(marks);
+  drawTracker();
+}
+
+function drawTracker() {
+  const q = activeQuest();
+  if (q) {
+    const step = q.steps[save.quest!.step];
+    if (step?.type === 'find') {
+      world.setMarker(null);
+      tracker.replaceChildren(h('b', {}, `📜 ${q.title.en}`), h('div', {}, speakButton(ctx, step.instruction.en), ' ', step.instruction.en),
+        h('button', { class: 'ghost small', onclick: () => { findHinted = true; world.setMarker({ spot: step.spot }); toast(step.instruction.vi, 5000); } }, '💡 Gợi ý'));
+    } else {
+      world.setMarker({ npc: q.npc });
+      tracker.replaceChildren(h('b', {}, `📜 ${q.title.en}`), h('div', {}, `Gặp ${npcById(q.npc).name} hoặc bấm tiếp tục`),
+        h('button', { class: 'primary small', onclick: () => void runQuest(q) }, 'Tiếp tục'));
+    }
+    return;
+  }
+  const next = nextMain();
+  if (next) {
+    world.setMarker({ npc: next.npc });
+    tracker.replaceChildren(h('b', {}, `❗ ${npcById(next.npc).name} cần bạn`), h('div', {}, next.hookVi));
+  } else {
+    world.setMarker(null);
+    const locked = QUESTS.some((x) => stateOf(x) === 'locked');
+    tracker.replaceChildren(h('b', {}, locked ? '🎨 Đánh thức thêm từ' : '🏝️ Bạn đã hoàn thành mọi nhiệm vụ'),
+      h('div', {}, locked ? 'Chạm các bong bóng xám để mở khu vực mới.' : 'Hãy chăm vườn từ để giữ đảo luôn rực rỡ.'));
+  }
+}
+
+// ---------- quests ----------
+
+let findHinted = false;
+
+async function runStep(q: Quest, step: Step, key: string): Promise<boolean> {
+  const npc = npcById(q.npc);
+  switch (step.type) {
+    case 'dialogue': {
+      const choice = step.choices ? { choices: step.choices, answer: step.answer ?? 0, explainVi: step.explainVi } : undefined;
+      const r = await dialogue(ctx, npc, step.lines, choice);
+      if (r.finished && choice) applyAttempt(save, { id: key, level: q.level, skill: 'listening', ok: r.firstTry, expected: step.choices![step.answer ?? 0].en });
+      return r.finished;
+    }
+    case 'practice': {
+      const ids = [...(step.words ?? []), ...(step.drills ?? [])];
+      const intro = h('div', {}, h('p', {}, h('b', {}, `${npc.name}: `), step.intro.en, speakButton(ctx, step.intro.en)), h('p', { class: 'vi' }, step.intro.vi));
+      return (await practice(ctx, `🎯 ${q.title.en}`, ids, { intro })).finished;
+    }
+    case 'serve': return serve(ctx, key, step);
+    case 'sequence': return sequence(ctx, key, step);
+    case 'build': return build(ctx, key, step);
+    case 'mystery': return mystery(ctx, key, step);
+    case 'write': return write(ctx, key, step);
+    case 'find': return false; // completed by walking there, see checkFind()
+  }
+}
+
+async function runQuest(q: Quest) {
+  if (busy) return;
+  busy++;
+  try {
+    if (save.quest?.id !== q.id) save.quest = { id: q.id, step: 0 };
+    while (save.quest && save.quest.step < q.steps.length) {
+      commit();
+      const i = save.quest.step;
+      const step = q.steps[i];
+      if (step.type === 'find') {
+        findHinted = false;
+        drawTracker();
+        speak(ctx, step.instruction.en);
+        toast(`🧭 ${step.instruction.en}`, 5000);
+        return;
+      }
+      if (!(await runStep(q, step, `q:${q.id}:${i}`))) return;
+      save.quest.step = i + 1;
+    }
+    await finishQuest(q);
+  } finally {
+    busy--;
+    commit();
+  }
+}
+
+async function finishQuest(q: Quest) {
+  save.quest = null;
+  save.questsDone.push(q.id);
+  save.coins += q.reward.coins;
+  save.xp += q.reward.xp;
+  if (q.reward.item) save.owned.push(q.reward.item);
+  sfx.awaken();
+  world.burst(world.pos.x, 2.5, world.pos.z);
+  commit();
+  await dialogue(ctx, npcById(q.npc), q.outro);
+  toast(`✅ ${q.title.vi} · +${q.reward.coins} 🪙 · +${q.reward.xp} XP`, 4500);
+}
+
+function checkFind() {
+  const q = activeQuest();
+  if (!q || busy) return;
+  const step = q.steps[save.quest!.step];
+  if (step?.type !== 'find') return;
+  const [x, z] = SPOT_POS[step.spot];
+  if (Math.hypot(world.pos.x - x, world.pos.z - z) > 6.5) return;
+  applyAttempt(save, { id: `q:${q.id}:${save.quest!.step}`, level: q.level, skill: 'listening', ok: true, hinted: findHinted, expected: step.instruction.en });
+  save.quest!.step++;
+  sfx.quest();
+  toast('✨ Đúng chỗ rồi!');
+  void runQuest(q);
+}
+
+// ---------- world interaction ----------
+
+let near: Near | null = null;
+
+async function interact() {
+  if (!near || busy) return;
+  const target = near;
+  if (target.kind === 'garden') return garden(ctx);
+  if (target.kind === 'word') return void (await wordOrb(target.id));
+
+  const npc = npcById(target.id);
+  world.waveNpc(npc.id);
+  const active = activeQuest();
+  if (active?.npc === npc.id && active.steps[save.quest!.step]?.type !== 'find') return runQuest(active);
+  const offers = QUESTS.filter((q) => q.npc === npc.id && stateOf(q) === 'available').sort((a, b) => Number(b.main) - Number(a.main));
+  speak(ctx, npc.greet.en);
+  const m = modal(`${npc.name} · ${npc.roleVi}`);
+  m.body.append(
+    h('div', { class: 'line' }, h('div', { class: 'en' }, speakButton(ctx, npc.greet.en), h('span', {}, npc.greet.en)), h('div', { class: 'vi' }, npc.greet.vi)),
+    ...offers.map((q) => h('button', { class: 'option quest', onclick: () => {
+      m.close();
+      if (save.quest && save.quest.id !== q.id && !confirm('Bạn đang làm một nhiệm vụ khác. Bỏ dở để nhận nhiệm vụ này?')) return;
+      void runQuest(q);
+    } }, h('span', {}, `${q.main ? '❗' : '❔'} ${q.title.en}`), h('small', {}, `${q.title.vi} · ${LEVEL_NAMES[q.level]} · 🪙 ${q.reward.coins}`))),
+    offers.length ? '' : h('p', { class: 'hint' }, 'Hiện chưa có nhiệm vụ mới ở đây.'),
+    h('button', { class: 'ghost', onclick: async () => {
+      m.close();
+      const ids = reviewQueue(save, knownIds, 4);
+      if (!ids.length) return toast('Hãy học vài từ trước đã nhé.');
+      await practice(ctx, `💬 Trò chuyện ôn tập cùng ${npc.name}`, ids);
+    } }, '💬 Ôn tập cùng nhau'),
+  );
+}
+
+/** Restore a grey word: meet it, prove you understood it, watch the colour return. */
+async function wordOrb(id: string) {
+  const word = WORDS.find((w) => w.id === id)!;
+  busy++;
+  try {
+    if (save.awakened.includes(id)) {
+      await practice(ctx, `🔁 ${word.icon}`, [id]);
+      return;
+    }
+    let abandoned = false;
+    const m = modal('🎨 Đánh thức từ', { onClose: () => (abandoned = true) });
+    await learnCard(ctx, id, m.body);
+    for (const kind of ['listen', 'recall'] as const) {
+      let ok = false;
+      while (!ok && !abandoned) {
+        const ch = challengeFor(ctx, id, kind)!;
+        const first = !save.cards[id];
+        const r = await ask(ctx, ch, m.body);
+        if (abandoned) return;
+        ok = !!r?.ok;
+        if (r && (first || r.ok)) record(ctx, ch, r);
+      }
+    }
+    if (abandoned) return;
+    m.close();
+    save.awakened.push(id);
+    save.daily.awakened++;
+    save.xp += 15;
+    save.coins += 3;
+    sfx.awaken();
+    const before = openZones({ ...save, awakened: save.awakened.slice(0, -1) });
+    world.awaken(id);
+    toast(`🎨 ${word.en} đã trở lại!`);
+    for (const z of openZones(save)) if (!before.has(z)) toast(`🔓 Mở khu vực mới: ${ZONE_INFO[z].en} — ${ZONE_INFO[z].vi}`, 5000);
+  } finally {
+    busy--;
+    commit();
+  }
+}
+
+async function encounter(zone: ZoneId) {
+  if (busy) return;
+  const ids = reviewQueue(save, knownIds, 4);
+  if (ids.length < 2) return;
+  busy++;
+  sfx.wisp();
+  const r = await practice(ctx, '👻 Đốm Sương chặn đường!', ids, {
+    intro: h('div', {}, h('div', { class: 'big-icon' }, '👻'), h('p', {}, 'Đốm Sương đang cố xoá trí nhớ của bạn. Nhớ lại đúng để xua nó đi!')),
+  });
+  busy--;
+  if (r.finished && r.total && r.right / r.total >= 0.5) {
+    save.daily.wisps++;
+    save.coins += 8;
+    world.calmWisps(zone, 150);
+    sfx.coin();
+    toast('👻 Đốm Sương tan biến · +8 🪙');
+  } else toast('Đốm Sương lảng đi… nó sẽ quay lại.');
+  commit();
+}
+
+// ---------- input ----------
+
+const keys = new Set<string>();
+const joy: MoveInput = { x: 0, y: 0 };
+const move = (): MoveInput => {
+  const has = (...k: string[]) => Number(k.some((x) => keys.has(x)));
+  const x = has('KeyD', 'ArrowRight') - has('KeyA', 'ArrowLeft') + joy.x;
+  const y = has('KeyW', 'ArrowUp') - has('KeyS', 'ArrowDown') + joy.y;
+  return { x, y };
+};
+const typing = () => /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName ?? '');
+addEventListener('keydown', (e) => {
+  if (world.frozen || typing()) return;
+  keys.add(e.code);
+  if (e.code === 'KeyE' && !e.repeat) void interact();
+});
+addEventListener('keyup', (e) => keys.delete(e.code));
+addEventListener('blur', () => keys.clear());
+
+const pointers = new Map<number, { x: number; y: number }>();
+canvas.addEventListener('pointerdown', (e) => { pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointermove', (e) => {
+  const prev = pointers.get(e.pointerId);
+  if (!prev) return;
+  const others = [...pointers].filter(([id]) => id !== e.pointerId);
+  if (others.length) {
+    const o = others[0][1];
+    world.zoom((Math.hypot(prev.x - o.x, prev.y - o.y) - Math.hypot(e.clientX - o.x, e.clientY - o.y)) * 0.05);
+  } else world.orbit(e.clientX - prev.x, e.clientY - prev.y);
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+});
+for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, (e) => pointers.delete((e as PointerEvent).pointerId));
+canvas.addEventListener('wheel', (e) => { e.preventDefault(); world.zoom(e.deltaY * 0.012); }, { passive: false });
+
+let stickId: number | null = null;
+const knob = stick.firstElementChild as HTMLElement;
+const moveStick = (e: PointerEvent) => {
+  if (e.pointerId !== stickId) return;
+  const r = stick.getBoundingClientRect();
+  let x = (e.clientX - r.x - r.width / 2) / (r.width / 2);
+  let y = (e.clientY - r.y - r.height / 2) / (r.height / 2);
+  const len = Math.hypot(x, y);
+  if (len > 1) { x /= len; y /= len; }
+  joy.x = x;
+  joy.y = -y;
+  knob.style.transform = `translate(${x * 36}px, ${y * 36}px)`;
+};
+const endStick = () => { stickId = null; joy.x = joy.y = 0; knob.style.transform = ''; };
+stick.addEventListener('pointerdown', (e) => { stickId = e.pointerId; stick.setPointerCapture(e.pointerId); moveStick(e); });
+stick.addEventListener('pointermove', moveStick);
+stick.addEventListener('pointerup', endStick);
+stick.addEventListener('pointercancel', endStick);
+
+addEventListener('resize', () => world.resize());
+onModalChange((open) => {
+  world.frozen = open;
+  hud.classList.toggle('behind', open);
+  if (open) { keys.clear(); endStick(); }
+});
+
+// ---------- loop ----------
+
+let last = performance.now();
+let sinceSave = 0;
+function frame(now: number) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  world.update(dt, move());
+  if (started) {
+    near = world.frozen ? null : world.near();
+    prompt.hidden = !near;
+    if (near) {
+      const label = near.kind === 'npc' ? `💬 Nói chuyện với ${npcById(near.id).name}`
+        : near.kind === 'garden' ? '🌱 Vào Vườn từ'
+        : save.awakened.includes(near.id) ? `🔁 Ôn “${WORDS.find((w) => w.id === near!.id)!.en}”`
+        : '🎨 Đánh thức';
+      if (prompt.textContent !== label) prompt.textContent = label;
+    }
+    checkFind();
+    if (!document.hidden) save.playSeconds += dt;
+    if ((sinceSave += dt) > 5) {
+      sinceSave = 0;
+      save.pos = [world.pos.x, world.pos.z];
+      persist(save);
+    }
+  }
+  world.render();
+  requestAnimationFrame(frame);
+}
+
+world.onBlocked = (z) => toast(`🔒 ${ZONE_INFO[z].vi}: đánh thức đủ ${ZONE_INFO[z].need} từ để mở (hiện có ${save.awakened.length}).`);
+world.onWisp = (z) => void encounter(z);
+world.addNpcs(NPCS);
+world.addWords(WORDS, new Set(save.awakened));
+applyLook();
+world.setZones(openZones(save), zoneSaturation(WORDS, new Set(save.awakened)));
+world.teleport(save.pos[0], save.pos[1]);
+requestAnimationFrame(frame);
+
+function begin() {
+  started = true;
+  hud.hidden = false;
+  commit();
+}
+
+titleScreen(ctx, !!stored?.placed, async () => {
+  Object.assign(save, newSave(), { settings: save.settings });
+  persist(save);
+  await creator(ctx, applyLook);
+  await placementTest(ctx);
+  world.teleport(save.pos[0], save.pos[1]);
+  begin();
+  toast('Đi bằng WASD / phím mũi tên / cần điều khiển. Đến chỗ dấu ❗ nhé!', 6000);
+}, begin);
+
+addEventListener('pagehide', () => { if (started) { save.pos = [world.pos.x, world.pos.z]; persist(save); } });
+if ('serviceWorker' in navigator && import.meta.env.PROD) void navigator.serviceWorker.register('./sw.js');
+if (import.meta.env.DEV) Object.assign(window, { __game: { world, save, commit, runQuest, busy: () => busy, QUESTS, WORDS, SPOT_POS } });

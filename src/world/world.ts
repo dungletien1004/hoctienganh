@@ -24,6 +24,7 @@ export class World {
   private hemi = new THREE.HemisphereLight(0xcfe9ff, 0x7a6a50, 1.25);
   private player!: Character;
   private pet = makePet();
+  private petColor = '#45c4b0';
   private colliders: Collider[] = [];
   private words: WordObj[] = [];
   private npcs: NpcObj[] = [];
@@ -144,7 +145,7 @@ export class World {
     const at = (s: SpotId, dx = 0, dz = 0) => [SPOT_POS[s][0] + dx, SPOT_POS[s][1] + dz] as const;
     // harbor
     for (let i = 0; i < 9; i++) this.place(kit.group(kit.mesh(kit.box(4, 0.25, 1.4), 0x9c6b43, 0, 0.05, 0)), 0, 73 + i * 1.5);
-    this.place(kit.boat(), ...at('boat'), 0, -0.3);
+    this.place(kit.boat(), ...at('boat'), 2, -0.3);
     for (const [dx, dz] of [[0, 0], [1.4, 0.3], [0.4, 1.4]]) this.place(kit.crate(), ...at('harbor_crates', dx - 1.5, dz), 0.9, dx);
     this.place(kit.stall(0x3f88c5), ...at('fish_stall', 0, -2.5), 2, -0.4);
     // village
@@ -182,8 +183,8 @@ export class World {
     // signposts naming each area in English
     for (const id of ZONES) {
       const z = ZONE_INFO[id];
-      const sign = kit.sprite(z.en, { size: 9 });
-      sign.position.set(z.x, 8, z.z);
+      const sign = kit.sprite(z.en, { size: 6.5 });
+      sign.position.set(z.x, 10, z.z);
       this.scene.add(sign);
     }
   }
@@ -256,6 +257,16 @@ export class World {
     if (this.player) this.scene.remove(this.player.root);
     this.player = makeCharacter(look);
     this.scene.add(this.player.root);
+  }
+
+  setPetColor(color: string) {
+    if (color === this.petColor) return;
+    this.petColor = color;
+    const next = makePet(color);
+    next.root.position.copy(this.pet.root.position);
+    this.scene.remove(this.pet.root);
+    this.scene.add(next.root);
+    this.pet = next;
   }
 
   addNpcs(list: readonly Npc[]) {
@@ -421,7 +432,7 @@ export class World {
   private recolor() {
     const c = new THREE.Color();
     const fade = (base: THREE.Color, zone: ZoneId | null) => {
-      const s = zone ? 0.12 + 0.88 * this.sat[zone] : 0.8;
+      const s = zone ? 0.42 + 0.58 * this.sat[zone] : 0.9;
       const grey = base.r * 0.3 + base.g * 0.59 + base.b * 0.11;
       return c.setRGB(lerp(grey, base.r, s), lerp(grey, base.g, s), lerp(grey, base.b, s));
     };

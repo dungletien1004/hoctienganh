@@ -1,0 +1,190 @@
+/** Runs a queue of challenges in one panel. Misses come back once, with the reason explained. */
+import type { Challenge } from '../learning/challenge';
+import { drillChallenge, isCorrect, wordChallenge } from '../learning/challenge';
+import { stage } from '../learning/srs';
+import { applyAttempt } from '../game/rules';
+import { canRecognise, canSpeak, listen, sfx } from '../audio/audio';
+import { h, modal } from './dom';
+import { level, speak, speakButton, viMode, type Ctx } from './context';
+import { levelIndex } from '../learning/proficiency';
+
+export interface PracticeResult { finished: boolean; right: number; total: number; }
+
+export const micOn = (c: Ctx) => c.save.settings.mic && canRecognise();
+
+export function challengeFor(c: Ctx, id: string, kind?: Challenge['kind']): Challenge | null {
+  const word = c.words.find((w) => w.id === id);
+  if (word) return wordChallenge(word, c.words, stage(c.save.cards, id), { mic: micOn(c), kind });
+  const drill = c.drills.find((d) => d.id === id);
+  return drill ? drillChallenge(drill) : null;
+}
+
+/** Introduce a never-seen word before testing it. */
+export function learnCard(c: Ctx, id: string, body: HTMLElement): Promise<void> {
+  const w = c.words.find((x) => x.id === id)!;
+  speak(c, w.en);
+  return new Promise((resolve) => {
+    const heard = h('div', { class: 'hint' });
+    body.replaceChildren(
+      h('div', { class: 'learn' },
+        h('div', { class: 'big-icon' }, w.icon || '💬'),
+        h('div', { class: 'big-word' }, w.en, ' ', speakButton(c, w.en)),
+        h('div', { class: 'meaning' }, w.vi),
+        h('div', { class: 'example' }, speakButton(c, w.ex), h('span', {}, w.ex)),
+        viMode(c) === 'english' ? null : h('div', { class: 'vi' }, w.exVi),
+        micOn(c)
+          ? h('button', { class: 'ghost', onclick: async () => {
+              heard.textContent = '🎙️ Đang nghe… hãy nhại lại cả câu';
+              const alts = await listen();
+              const said = alts[0] ?? '';
+              heard.textContent = said ? `Momo nghe được: “${said}”` : 'Chưa nghe rõ, thử lại nhé.';
+            } }, '🦜 Nhại theo Momo')
+          : h('div', { class: 'hint' }, '🦜 Momo: đọc to theo mình nhé!'),
+        heard,
+        h('button', { class: 'primary', autofocus: true, onclick: () => resolve() }, 'Mình nhớ rồi →')),
+    );
+  });
+}
+
+/** Show one challenge; resolves with what the player did (null = skipped, no penalty). */
+export function ask(c: Ctx, ch: Challenge, body: HTMLElement, opts: { grade?: boolean } = {}): Promise<{ ok: boolean; given: string; hinted: boolean } | null> {
+  return new Promise((resolve) => {
+    let hinted = false;
+    let answered = false;
+    const voice = canSpeak();
+    const feedback = h('div', { class: 'feedback', 'aria-live': 'polite' });
+    const area = h('div', { class: 'answers' });
+
+    const submit = (given: string, button?: HTMLElement) => {
+      if (answered) return;
+      answered = true;
+      const ok = isCorrect(ch, given);
+      area.querySelectorAll('button, input').forEach((b) => ((b as HTMLButtonElement).disabled = true));
+      button?.classList.add(ok ? 'right' : 'wrong');
+      if (!ok) area.querySelector(`[data-v="${CSS.escape(ch.answer)}"]`)?.classList.add('right');
+      (ok ? sfx.good : sfx.bad)();
+      if (ch.word && voice) speak(c, ch.word.en);
+      const label = ch.word ? `${ch.word.en} = ${ch.word.vi}` : ch.drill ? ch.prompt.replace(/_+/, ch.answer) : ch.answer;
+      const why = ch.drill ? (viMode(c) === 'english' ? ch.drill.explainEn : ch.drill.explainVi) : ch.word ? ch.word.ex : '';
+      feedback.className = `feedback ${ok ? 'good' : 'bad'}`;
+      feedback.replaceChildren(
+        h('strong', {}, ok ? '✨ Chính xác!' : '💡 Chưa đúng'),
+        h('div', {}, label),
+        !ok || ch.drill ? h('div', { class: 'why' }, why) : '',
+        h('button', { class: 'primary', onclick: () => resolve({ ok, given, hinted }) }, 'Tiếp tục →'),
+      );
+      (feedback.querySelector('button') as HTMLButtonElement).focus();
+    };
+
+    const options = () => {
+      for (const o of ch.options!) {
+        const b = h('button', { class: 'option', 'data-v': o.value, onclick: () => submit(o.value, b) },
+          ch.kind === 'listen' && o.icon ? h('span', { class: 'opt-icon' }, o.icon) : null, h('span', {}, o.label));
+        area.append(b);
+      }
+    };
+
+    const typeBox = () => {
+      const input = h('input', { type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: false, 'aria-label': 'Câu trả lời', placeholder: 'Gõ tiếng Anh…' });
+      input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && input.value.trim()) submit(input.value); });
+      const first = h('button', { class: 'ghost small', onclick: () => { hinted = true; input.value = ch.answer.slice(0, Math.ceil(ch.answer.length / 3)); input.focus(); } }, 'Gợi ý');
+      area.append(input, h('div', { class: 'row' }, first, h('button', { class: 'primary', onclick: () => input.value.trim() && submit(input.value) }, 'Kiểm tra')));
+      setTimeout(() => input.focus(), 30);
+    };
+
+    const tiles = () => {
+      const picked: HTMLButtonElement[] = [];
+      const slots = h('div', { class: 'slots' });
+      const draw = () => {
+        slots.replaceChildren(...picked.map((t) => h('button', { class: 'tile', onclick: () => { picked.splice(picked.indexOf(t), 1); t.disabled = false; draw(); } }, t.textContent!)));
+        if (picked.length === ch.answer.length) submit(picked.map((t) => t.textContent).join(''));
+      };
+      const rack = h('div', { class: 'rack' }, ...ch.tiles!.map((l) => {
+        const t = h('button', { class: 'tile', onclick: () => { t.disabled = true; picked.push(t); draw(); } }, l);
+        return t;
+      }));
+      area.append(slots, rack);
+    };
+
+    const speakIt = () => {
+      const status = h('div', { class: 'hint' }, 'Nhấn micro rồi đọc to.');
+      area.append(
+        h('button', { class: 'primary mic', onclick: async (e: Event) => {
+          const btn = e.currentTarget as HTMLButtonElement;
+          btn.disabled = true;
+          status.textContent = '🎙️ Đang nghe…';
+          const alts = await listen();
+          btn.disabled = false;
+          if (!alts.length) { status.textContent = 'Chưa nghe được. Thử lại hoặc bỏ qua.'; return; }
+          submit(alts.find((a) => isCorrect(ch, a)) ?? alts[0]);
+        } }, '🎙️ Nói'),
+        h('button', { class: 'ghost', onclick: () => resolve(null) }, 'Bỏ qua (không tính lỗi)'),
+        status,
+      );
+    };
+
+    const isListening = ch.kind === 'listen';
+    const head: (Node | string)[] = [];
+    if (isListening && voice) {
+      head.push(h('div', { class: 'instruction' }, ch.prompt), h('button', { class: 'speak huge', 'aria-label': 'Nghe lại', onclick: () => speak(c, ch.say!) }, '🔊'));
+      setTimeout(() => speak(c, ch.say!), 150);
+    } else {
+      const instruction: Record<string, string> = {
+        meaning: 'Từ này nghĩa là gì?', recall: 'Tiếng Anh là gì?', spell: 'Ghép thành từ tiếng Anh', type: 'Viết bằng tiếng Anh',
+        cloze: 'Điền từ còn thiếu', speak: 'Đọc to từ này', gap: 'Chọn đáp án đúng', listen: 'Chọn đúng nghĩa (máy không có giọng đọc)',
+      };
+      head.push(h('div', { class: 'instruction' }, instruction[ch.kind]),
+        h('div', { class: 'prompt' }, isListening ? ch.say! : ch.prompt, ch.say && ch.kind !== 'spell' && voice ? speakButton(c, ch.say) : ''));
+      if (ch.kind === 'cloze' && levelIndex(level(c)) < 4) head.push(h('div', { class: 'hint' }, ch.word!.exVi));
+    }
+
+    if (ch.kind === 'type' || ch.kind === 'cloze') typeBox();
+    else if (ch.kind === 'spell') tiles();
+    else if (ch.kind === 'speak') speakIt();
+    else options();
+
+    body.replaceChildren(h('div', { class: 'challenge' }, ...head, area, feedback));
+    if (opts.grade === false) return;
+  });
+}
+
+export function record(c: Ctx, ch: Challenge, r: { ok: boolean; given: string; hinted: boolean }) {
+  applyAttempt(c.save, {
+    id: ch.id, level: ch.level, skill: ch.skill, ok: r.ok, hinted: r.hinted,
+    point: ch.drill?.point ?? ch.word?.topic, given: ch.options?.find((o) => o.value === r.given)?.label ?? r.given,
+    expected: ch.word && (ch.kind === 'listen' || ch.kind === 'meaning') ? ch.word.vi : ch.answer,
+  });
+}
+
+/** `finished` is false if the player closed the panel early; answers already given still count. */
+export function practice(c: Ctx, title: string, ids: string[], opts: { intro?: Node; kinds?: Challenge['kind'][] } = {}): Promise<PracticeResult> {
+  return new Promise((resolve) => {
+    let right = 0, total = 0, closed = false, finished = false;
+    const m = modal(title, { onClose: () => { closed = true; c.commit(); resolve({ finished, right, total }); } });
+    const run = async () => {
+      if (opts.intro) {
+        await new Promise<void>((next) => m.body.replaceChildren(opts.intro!, h('button', { class: 'primary', onclick: () => next() }, 'Bắt đầu →')));
+      }
+      const queue = ids.map((id, i) => ({ id, retry: false, kind: opts.kinds?.[i] }));
+      for (let i = 0; i < queue.length && !closed; i++) {
+        const item = queue[i];
+        if (!c.save.cards[item.id] && c.words.some((w) => w.id === item.id)) await learnCard(c, item.id, m.body);
+        if (closed) return;
+        const ch = challengeFor(c, item.id, item.kind);
+        if (!ch) continue;
+        const r = await ask(c, ch, m.body);
+        if (!r) continue;
+        if (!item.retry) {
+          total++;
+          if (r.ok) right++;
+          record(c, ch, r);
+          c.commit();
+        }
+        if (!r.ok && queue.filter((q) => q.id === item.id).length < 3) queue.push({ id: item.id, retry: true, kind: undefined });
+      }
+      finished = true;
+      m.close();
+    };
+    void run();
+  });
+}

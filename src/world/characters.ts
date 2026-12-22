@@ -58,8 +58,8 @@ export function makeCharacter(look: Npc['look'] | { skin: string; hair: string; 
   };
 }
 
-/** Pip, the echo bird who repeats English back. */
-export function makePet(color = 0x45c4b0) {
+/** Momo, the echo bird who repeats English back. */
+export function makePet(color: number | string = 0x45c4b0) {
   const wingL = group(mesh(box(0.5, 0.08, 0.34), color, -0.25, 0, 0));
   const wingR = group(mesh(box(0.5, 0.08, 0.34), color, 0.25, 0, 0));
   wingL.position.x = -0.25;

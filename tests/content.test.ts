@@ -1,0 +1,157 @@
+import { describe, expect, it } from 'vitest';
+import { DRILLS } from '../src/content/drills';
+import { NPCS } from '../src/content/npcs';
+import { QUESTS } from '../src/content/quests';
+import { LEVELS, SPOTS, ZONES, type Level, type Step } from '../src/content/types';
+import { WORDS } from '../src/content/words';
+
+const words = new Map(WORDS.map((w) => [w.id, w]));
+const drills = new Map(DRILLS.map((d) => [d.id, d]));
+const npcIds = new Set(NPCS.map((n) => n.id));
+const quests = new Map(QUESTS.map((q) => [q.id, q]));
+const rank = (l: Level) => LEVELS.indexOf(l);
+const duplicates = (values: string[]) => values.filter((v, i) => values.indexOf(v) !== i);
+const steps: { quest: string; step: Step }[] = QUESTS.flatMap((q) => q.steps.map((step) => ({ quest: q.id, step })));
+const countWords = (s: string) => s.trim().split(/\s+/).length;
+
+describe('ids', () => {
+  it('are unique', () => {
+    for (const list of [WORDS, DRILLS, NPCS, QUESTS]) {
+      expect(duplicates(list.map((x) => x.id))).toEqual([]);
+    }
+    expect(duplicates(WORDS.map((w) => w.en.toLowerCase()))).toEqual([]);
+    expect(duplicates(DRILLS.map((d) => d.prompt))).toEqual([]);
+  });
+});
+
+describe('words', () => {
+  it('meet the per-level minimums', () => {
+    const min: Record<Level, number> = { PreA1: 70, A1: 90, A2: 70, B1: 50, B2: 35, C1: 25, C2: 15 };
+    for (const level of LEVELS) {
+      expect(WORDS.filter((w) => w.level === level).length, level).toBeGreaterThanOrEqual(min[level]);
+    }
+  });
+
+  it('use `en` as a whole word in the example', () => {
+    const bad = WORDS.filter((w) => {
+      const escaped = w.en.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return !new RegExp(`(^|[^A-Za-z])${escaped}`, 'i').test(w.ex);
+    });
+    expect(bad.map((w) => w.id)).toEqual([]);
+  });
+
+  it('give every placeable object an icon and a real zone', () => {
+    const placed = WORDS.filter((w) => w.zone);
+    expect(placed.length).toBeGreaterThanOrEqual(60);
+    for (const w of placed) {
+      expect(w.icon, w.id).not.toBe('');
+      expect(ZONES, w.id).toContain(w.zone);
+    }
+    for (const zone of ZONES) expect(placed.some((w) => w.zone === zone), zone).toBe(true);
+  });
+});
+
+describe('drills', () => {
+  it('cover every level with a single listed answer', () => {
+    expect(DRILLS.length).toBeGreaterThanOrEqual(140);
+    for (const level of LEVELS) expect(DRILLS.some((d) => d.level === level), level).toBe(true);
+    for (const d of DRILLS) {
+      expect(d.prompt, d.id).toContain('___');
+      expect(d.wrong.length, d.id).toBeGreaterThanOrEqual(2);
+      expect(d.wrong.length, d.id).toBeLessThanOrEqual(3);
+      expect(duplicates([d.answer, ...d.wrong].map((s) => s.toLowerCase())), d.id).toEqual([]);
+      expect(d.explainVi && d.explainEn, d.id).toBeTruthy();
+    }
+  });
+});
+
+describe('npcs', () => {
+  it('stand on distinct, existing spots', () => {
+    expect(NPCS.length).toBeGreaterThanOrEqual(8);
+    expect(NPCS.length).toBeLessThanOrEqual(10);
+    for (const n of NPCS) expect(SPOTS, n.id).toContain(n.spot);
+    expect(duplicates(NPCS.map((n) => n.spot))).toEqual([]);
+  });
+});
+
+describe('quests', () => {
+  it('have enough main and side quests and use every step type', () => {
+    expect(QUESTS.filter((q) => q.main).length).toBeGreaterThanOrEqual(12);
+    expect(QUESTS.filter((q) => !q.main).length).toBeGreaterThanOrEqual(8);
+    const used = new Set(steps.map((s) => s.step.type));
+    expect([...used].sort()).toEqual(['build', 'dialogue', 'find', 'mystery', 'practice', 'sequence', 'serve', 'write']);
+  });
+
+  it('start with a short PreA1 quest', () => {
+    const first = quests.get('q_arrival')!;
+    expect(first.level).toBe('PreA1');
+    expect(first.requires).toEqual([]);
+    expect(first.steps.length).toBeLessThanOrEqual(3);
+  });
+
+  it('reference existing npcs, quests, words, drills and spots', () => {
+    for (const q of QUESTS) {
+      expect(npcIds.has(q.npc), `${q.id} npc ${q.npc}`).toBe(true);
+      for (const r of q.requires) expect(quests.has(r), `${q.id} requires ${r}`).toBe(true);
+      if (q.reward.item) expect(words.has(q.reward.item), `${q.id} item ${q.reward.item}`).toBe(true);
+    }
+    for (const { quest, step } of steps) {
+      if (step.type === 'find') expect(SPOTS, quest).toContain(step.spot);
+      if (step.type === 'practice') {
+        expect((step.words?.length ?? 0) + (step.drills?.length ?? 0), quest).toBeGreaterThan(0);
+        for (const id of step.words ?? []) expect(words.has(id), `${quest} word ${id}`).toBe(true);
+        for (const id of step.drills ?? []) expect(drills.has(id), `${quest} drill ${id}`).toBe(true);
+      }
+    }
+  });
+
+  it('only serve menu items that exist and have an icon', () => {
+    for (const { quest, step } of steps) {
+      if (step.type !== 'serve') continue;
+      for (const id of step.menu) expect(words.get(id)?.icon, `${quest} menu ${id}`).toBeTruthy();
+      for (const o of step.orders) {
+        for (const item of o.items) {
+          expect(step.menu, `${quest} order ${item.word}`).toContain(item.word);
+          expect(item.qty, quest).toBeGreaterThan(0);
+        }
+      }
+    }
+  });
+
+  it('have valid answers', () => {
+    for (const { quest, step } of steps) {
+      if (step.type === 'dialogue') {
+        expect(step.choices === undefined, quest).toBe(step.answer === undefined);
+        if (step.choices) expect(step.choices[step.answer!], quest).toBeDefined();
+      }
+      if (step.type === 'mystery') expect(step.options[step.answer], quest).toBeDefined();
+      if (step.type === 'sequence') expect(step.steps.length, quest).toBeGreaterThanOrEqual(3);
+      if (step.type === 'build') expect(countWords(step.answer), quest).toBeGreaterThanOrEqual(3);
+      if (step.type === 'write') {
+        expect(countWords(step.sample), quest).toBeGreaterThanOrEqual(step.minWords);
+        for (const phrase of step.mustInclude) {
+          expect(step.sample.toLowerCase(), `${quest} sample misses "${phrase}"`).toContain(phrase.toLowerCase());
+        }
+      }
+    }
+  });
+
+  it('have no requires cycles and never require a higher level', () => {
+    const done = new Set<string>();
+    const visit = (id: string, path: string[]) => {
+      expect(path, `cycle: ${[...path, id].join(' -> ')}`).not.toContain(id);
+      if (done.has(id)) return;
+      for (const r of quests.get(id)!.requires) {
+        expect(rank(quests.get(r)!.level), `${id} requires ${r}`).toBeLessThanOrEqual(rank(quests.get(id)!.level));
+        visit(r, [...path, id]);
+      }
+      done.add(id);
+    };
+    for (const q of QUESTS) visit(q.id, []);
+  });
+
+  it('keep the main story reachable from q_arrival', () => {
+    const reaches = (id: string): boolean => id === 'q_arrival' || quests.get(id)!.requires.some(reaches);
+    expect(QUESTS.filter((q) => !reaches(q.id)).map((q) => q.id)).toEqual([]);
+  });
+});
