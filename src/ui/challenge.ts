@@ -153,9 +153,21 @@ export function ask(c: Ctx, ch: Challenge, body: HTMLElement, opts: { grade?: bo
     if (ch.kind === 'type' || ch.kind === 'cloze') typeBox();
     else if (ch.kind === 'spell') tiles();
     else if (ch.kind === 'speak') speakIt();
-    else options();
+    else if (ch.kind === 'recall' && stage(c.save.cards, ch.id) >= 2) {
+      // a familiar word is worth trying from memory before the choices appear
+      const gate = h('div', { class: 'row wrap' },
+        h('button', { class: 'primary', onclick: () => {
+          gate.remove();
+          ch = { ...ch, kind: 'type', skill: 'writing', options: undefined };
+          typeBox();
+        } }, '✍️ Tự gõ (nhớ lâu hơn)'),
+        h('button', { class: 'ghost', onclick: () => { gate.remove(); options(); } }, 'Hiện lựa chọn'));
+      area.append(gate);
+    } else options();
 
-    body.replaceChildren(h('div', { class: 'challenge' }, ...head, area, feedback));
+    // admitting it beats a lucky guess: it counts as a miss and shows the answer
+    const forgot = opts.grade !== false && (ch.options || ch.tiles) ? h('button', { class: 'ghost small forgot', onclick: () => { forgot!.remove(); submit('—'); } }, '🤷 Chưa nhớ') : null;
+    body.replaceChildren(h('div', { class: 'challenge' }, ...head, area, forgot ?? '', feedback));
     if (opts.grade === false) return;
   });
 }

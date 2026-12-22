@@ -101,7 +101,7 @@ for (let i = 0; i < 300 && (await page.locator('.overlay').count()); i++) {
     if (input) { input.value = 'x'; return [...m.querySelectorAll('button')].find((b) => b.textContent === 'Kiểm tra').click(); }
     const full = m.querySelector('.rack') && [...m.querySelectorAll('button')].find((b) => b.textContent === 'Kiểm tra' && !b.disabled);
     if (full) return full.click();
-    (m.querySelector('.rack .tile:not(:disabled)') ?? m.querySelector('.option:not(:disabled)'))?.click();
+    (m.querySelector('.rack .tile:not(:disabled)') ?? m.querySelector('.option:not(:disabled)') ?? [...m.querySelectorAll('button')].find((b) => b.textContent === 'Hiện lựa chọn'))?.click();
   });
 }
 if (await page.locator('.overlay').count()) jobErrors.push('boss fight never ended');

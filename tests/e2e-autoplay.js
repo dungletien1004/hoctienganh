@@ -46,6 +46,8 @@ window.__autoplay = async function (limit = 100) {
       const tile = m.querySelector('.rack .tile:not(:disabled)');
       if (tile) { tile.click(); continue; }
       if (m.querySelector('.rack') && byText(m, /^Kiểm tra/) && !byText(m, /^Kiểm tra/).disabled) { byText(m, /^Kiểm tra/).click(); continue; }
+      const reveal = byText(m, /^Hiện lựa chọn/);
+      if (reveal) { reveal.click(); continue; }
       const opts = [...m.querySelectorAll('.option:not(:disabled)')];
       if (opts.length) { opts[turn++ % opts.length].click(); await sleep(step?.type === 'dialogue' ? 40 : 2); continue; }
     }
