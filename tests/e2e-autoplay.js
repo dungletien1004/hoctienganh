@@ -46,6 +46,8 @@ window.__autoplay = async function (limit = 100) {
       const tile = m.querySelector('.rack .tile:not(:disabled)');
       if (tile) { tile.click(); continue; }
       if (m.querySelector('.rack') && byText(m, /^Kiểm tra/) && !byText(m, /^Kiểm tra/).disabled) { byText(m, /^Kiểm tra/).click(); continue; }
+      const stay = byText(m, /^Ở lại đảo/);
+      if (stay) { stay.click(); continue; }
       const reveal = byText(m, /^Hiện lựa chọn/);
       if (reveal) { reveal.click(); continue; }
       const opts = [...m.querySelectorAll('.option:not(:disabled)')];

@@ -348,6 +348,24 @@ async function finishQuest(q: Quest) {
   commit();
   await dialogue(ctx, npcById(q.npc), q.outro);
   toast(`✅ ${q.title.vi} · +${q.reward.coins} 🪙 · +${q.reward.xp} XP`, 4500);
+  if (q.id === 'q_last_letter') ending();
+}
+
+/** Closing the story deserves more than a toast: the whole island answers, then what was done. */
+function ending() {
+  for (const z of openZones(save)) world.celebrate(z);
+  sfx.quest();
+  const m = modal('🌈 Đảo đã có tiếng nói trở lại');
+  const words = new Set(save.awakened).size;
+  m.body.append(
+    h('p', { class: 'prompt' }, '“The island can speak again.”'),
+    h('ul', { class: 'recap' },
+      h('li', {}, `🎨 ${words} từ đã trở lại`),
+      h('li', {}, `📜 ${save.questsDone.length} nhiệm vụ đã hoàn thành`),
+      h('li', {}, `📄 ${save.pages.length} trang sách đã đọc`),
+      h('li', {}, `📅 ${save.streak.days} ngày liên tiếp`)),
+    h('p', {}, 'Truyện đã khép, nhưng từ ngữ vẫn cần được chăm: ôn ở Vườn từ, nhận việc làm thêm, sửa nốt biển hiệu.'),
+    h('button', { class: 'primary', onclick: () => m.close() }, 'Ở lại đảo →'));
 }
 
 function checkErrand() {
