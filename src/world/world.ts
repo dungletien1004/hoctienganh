@@ -678,22 +678,66 @@ export class World {
     });
   }
 
+  private goal: { x: number; z: number; stuck: number } | null = null;
+  private goalRing: THREE.Mesh | null = null;
+
+  /** Walk to the spot of ground under a tap. Obstacles are slid around, not path-found. */
+  walkTo(clientX: number, clientY: number) {
+    if (this.frozen) return;
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(new THREE.Vector2((clientX / window.innerWidth) * 2 - 1, -(clientY / window.innerHeight) * 2 + 1), this.camera);
+    const hit = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3());
+    if (!hit || Math.hypot(hit.x - this.pos.x, hit.z - this.pos.z) > 45) return;
+    this.goal = { x: hit.x, z: hit.z, stuck: 0 };
+    if (!this.goalRing) {
+      this.goalRing = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.7, 24), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.9 }));
+      this.goalRing.rotation.x = -Math.PI / 2;
+      this.scene.add(this.goalRing);
+    }
+    this.goalRing.position.set(hit.x, 0.12, hit.z);
+    this.goalRing.visible = true;
+  }
+
+  private stopWalking() {
+    this.goal = null;
+    if (this.goalRing) this.goalRing.visible = false;
+  }
+
   update(dt: number, input: MoveInput) {
     this.clock += dt;
     this.time += dt;
     let speed = 0;
     const mag = Math.min(1, Math.hypot(input.x, input.y));
+    if (this.frozen || mag > 0.08) this.stopWalking();
+    let dx = 0, dz = 0, pace = 0;
     if (!this.frozen && mag > 0.08) {
       const sin = Math.sin(this.camYaw), cos = Math.cos(this.camYaw);
       const len = Math.hypot(input.x, input.y);
-      const dx = (input.x * cos - input.y * sin) / len;
-      const dz = (-input.x * sin - input.y * cos) / len;
-      const step = SPEED * mag * dt;
+      dx = (input.x * cos - input.y * sin) / len;
+      dz = (-input.x * sin - input.y * cos) / len;
+      pace = mag;
+    } else if (this.goal) {
+      const gap = Math.hypot(this.goal.x - this.pos.x, this.goal.z - this.pos.z);
+      if (gap < 0.5) this.stopWalking();
+      else {
+        dx = (this.goal.x - this.pos.x) / gap;
+        dz = (this.goal.z - this.pos.z) / gap;
+        pace = 1;
+      }
+    }
+    if (pace > 0) {
+      const step = SPEED * pace * dt;
+      const fromX = this.pos.x, fromZ = this.pos.z;
       const nx = this.pos.x + dx * step, nz = this.pos.z + dz * step;
       if (!this.blocked(nx, nz)) this.pos.set(nx, 0, nz);
       else if (!this.blocked(nx, this.pos.z)) this.pos.x = nx;
       else if (!this.blocked(this.pos.x, nz)) this.pos.z = nz;
-      speed = SPEED * mag;
+      speed = SPEED * pace;
+      // give up when something is in the way instead of walking into it for ever
+      if (this.goal) {
+        this.goal.stuck = Math.hypot(this.pos.x - fromX, this.pos.z - fromZ) < step * 0.25 ? this.goal.stuck + dt : 0;
+        if (this.goal.stuck > 0.4) this.stopWalking();
+      }
       const want = Math.atan2(dx, dz);
       const diff = Math.atan2(Math.sin(want - this.heading), Math.cos(want - this.heading));
       this.heading += diff * Math.min(1, dt * 14);

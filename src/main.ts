@@ -523,6 +523,13 @@ canvas.addEventListener('pointermove', (e) => {
   } else world.orbit(e.clientX - prev.x, e.clientY - prev.y);
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 });
+// a short press that barely moves is "walk there"; anything longer is turning the camera
+let tap: { x: number; y: number; at: number } | null = null;
+canvas.addEventListener('pointerdown', (e) => { tap = pointers.size === 1 && e.button === 0 ? { x: e.clientX, y: e.clientY, at: performance.now() } : null; });
+canvas.addEventListener('pointerup', (e) => {
+  if (tap && performance.now() - tap.at < 350 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 10) world.walkTo(e.clientX, e.clientY);
+  tap = null;
+});
 for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, (e) => pointers.delete((e as PointerEvent).pointerId));
 canvas.addEventListener('wheel', (e) => { e.preventDefault(); world.zoom(e.deltaY * 0.012); }, { passive: false });
 
@@ -690,7 +697,7 @@ titleScreen(ctx, !!stored?.placed, async () => {
   world.teleport(save.pos[0], save.pos[1]);
   begin();
   if (levelIndex(save.placed ?? 'PreA1') >= levelIndex('B1')) storySoFar();
-  toast(matchMedia('(pointer: coarse)').matches ? 'Kéo cần tròn để đi. Đến chỗ dấu ❗ nhé!' : 'Đi bằng WASD hoặc phím mũi tên. Đến chỗ dấu ❗ nhé!', 6000);
+  toast(matchMedia('(pointer: coarse)').matches ? 'Chạm xuống đất hoặc kéo cần tròn để đi. Đến chỗ dấu ❗ nhé!' : 'Bấm chuột xuống đất hoặc dùng WASD để đi. Đến chỗ dấu ❗ nhé!', 6000);
 }, begin);
 
 addEventListener('pagehide', () => { if (started) { save.pos = [world.pos.x, world.pos.z]; persist(save); } });

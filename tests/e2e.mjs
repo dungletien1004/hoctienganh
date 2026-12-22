@@ -138,6 +138,16 @@ await page.evaluate(() => window.__game.world.teleport(0, 66));
 await page.waitForTimeout(1200);
 await shot('13-yard');
 
+// a tap on the ground walks there
+await close();
+await page.evaluate(() => window.__game.world.teleport(0, 66));
+await page.waitForTimeout(1200);
+const before = await page.evaluate(() => [window.__game.world.pos.x, window.__game.world.pos.z]);
+await page.mouse.click(640, 250);
+await page.waitForTimeout(900);
+const after = await page.evaluate(() => [window.__game.world.pos.x, window.__game.world.pos.z]);
+if (Math.hypot(after[0] - before[0], after[1] - before[1]) < 1) jobErrors.push('tap to walk did not move');
+
 // echo hunt: one wrong pick, then every target
 await close();
 await page.getByRole('button', { name: 'Việc làm' }).click();
