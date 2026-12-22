@@ -1,0 +1,101 @@
+import type { Card } from 'ts-fsrs';
+import { dayKey } from './util';
+import type { Level, Skill } from '../content/types';
+
+export const SAVE_VERSION = 1;
+const KEY = 'echo-isle-save';
+
+export interface Evidence { level: Level; ok: boolean; }
+export interface ErrorNote { id: string; point: string; given: string; expected: string; at: number; count: number; }
+
+export interface SaveData {
+  v: number;
+  created: number;
+  name: string;
+  look: { skin: string; hair: string; top: string; bottom: string; hat: string };
+  pos: [number, number];
+  /** Level the player tested into; null until the arrival test is done. */
+  placed: Level | null;
+  cards: Record<string, Card>;
+  evidence: Record<Skill, Evidence[]>;
+  errors: ErrorNote[];
+  awakened: string[];
+  questsDone: string[];
+  quest: { id: string; step: number } | null;
+  coins: number;
+  xp: number;
+  owned: string[];
+  daily: { day: string; reviews: number; awakened: number; wisps: number; claimed: boolean };
+  streak: { last: string; days: number; best: number };
+  settings: { music: number; sfx: number; voiceRate: number; viHints: 'auto' | 'always' | 'never'; quality: 'high' | 'low'; mic: boolean };
+  playSeconds: number;
+}
+
+export function newSave(): SaveData {
+  return {
+    v: SAVE_VERSION,
+    created: Date.now(),
+    name: '',
+    look: { skin: '#f2c49b', hair: '#3b2a20', top: '#e8684a', bottom: '#3d5a80', hat: 'none' },
+    pos: [0, 58],
+    placed: null,
+    cards: {},
+    evidence: { listening: [], speaking: [], reading: [], writing: [], vocabulary: [], grammar: [] },
+    errors: [],
+    awakened: [],
+    questsDone: [],
+    quest: null,
+    coins: 0,
+    xp: 0,
+    owned: [],
+    daily: { day: dayKey(), reviews: 0, awakened: 0, wisps: 0, claimed: false },
+    streak: { last: '', days: 0, best: 0 },
+    settings: { music: 0.35, sfx: 0.7, voiceRate: 0.9, viHints: 'auto', quality: 'high', mic: false },
+    playSeconds: 0,
+  };
+}
+
+/** Accept anything that was once a save; fill in fields added later. Returns null if unusable. */
+export function migrate(raw: unknown): SaveData | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Partial<SaveData>;
+  if (typeof r.v !== 'number' || r.v > SAVE_VERSION) return null;
+  const base = newSave();
+  const out: SaveData = {
+    ...base,
+    ...r,
+    look: { ...base.look, ...r.look },
+    evidence: { ...base.evidence, ...r.evidence },
+    daily: { ...base.daily, ...r.daily },
+    streak: { ...base.streak, ...r.streak },
+    settings: { ...base.settings, ...r.settings },
+  };
+  // JSON turns Date into string; FSRS needs Date back.
+  for (const c of Object.values(out.cards)) {
+    c.due = new Date(c.due);
+    if (c.last_review) c.last_review = new Date(c.last_review);
+  }
+  return out;
+}
+
+export function load(): SaveData | null {
+  try {
+    const s = localStorage.getItem(KEY);
+    return s ? migrate(JSON.parse(s)) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function persist(data: SaveData): boolean {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(data));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function wipe() {
+  localStorage.removeItem(KEY);
+}

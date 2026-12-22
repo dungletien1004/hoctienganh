@@ -1,0 +1,641 @@
+import * as THREE from 'three';
+import * as kit from './kit';
+import { makeCharacter, makePet, makeWisp, type Character } from './characters';
+import { ISLAND_RADIUS, SPOT_POS, ZONE_INFO, zoneAt } from './layout';
+import { clamp, lerp, mulberry32 } from '../core/util';
+import { ZONES, type Npc, type SpotId, type Word, type ZoneId } from '../content/types';
+
+export interface Near { kind: 'npc' | 'word' | 'garden'; id: string; }
+export interface MoveInput { x: number; y: number; }
+
+interface WordObj { word: Word; node: THREE.Group; icon: THREE.Sprite; label: THREE.Sprite | null; awake: boolean; x: number; z: number; }
+interface NpcObj { npc: Npc; ch: Character; mark: THREE.Sprite; markText: string; x: number; z: number; }
+interface Wisp { node: THREE.Group; zone: ZoneId; x: number; z: number; phase: number; cooldown: number; }
+interface Collider { x: number; z: number; r: number; }
+
+const DAY_SECONDS = 480;
+const SPEED = 9;
+
+export class World {
+  readonly renderer: THREE.WebGLRenderer;
+  private scene = new THREE.Scene();
+  private camera = new THREE.PerspectiveCamera(52, 1, 0.5, 420);
+  private sun = new THREE.DirectionalLight(0xfff2d8, 2.4);
+  private hemi = new THREE.HemisphereLight(0xcfe9ff, 0x7a6a50, 1.25);
+  private player!: Character;
+  private pet = makePet();
+  private colliders: Collider[] = [];
+  private words: WordObj[] = [];
+  private npcs: NpcObj[] = [];
+  private wisps: Wisp[] = [];
+  private barriers = new Map<ZoneId, THREE.Group>();
+  private unlocked = new Set<ZoneId>(['harbor']);
+  private sat: Record<ZoneId, number> = { harbor: 0, village: 0, farm: 0, forest: 0, town: 0, lighthouse: 0 };
+  private ground!: THREE.Mesh;
+  private groundBase!: Float32Array;
+  private groundZone!: (ZoneId | null)[];
+  private foliage: { mesh: THREE.InstancedMesh; base: THREE.Color[]; zones: (ZoneId | null)[] }[] = [];
+  private water!: THREE.Mesh;
+  private gardenGroup = new THREE.Group();
+  private animated: { flames: THREE.Object3D[]; beams: THREE.Object3D[] } = { flames: [], beams: [] };
+  private marker: THREE.Group;
+  private markerTarget: [number, number] | null = null;
+  private rain: THREE.Points;
+  private rainLeft = 0;
+  private nextRain = 150;
+  private bursts: { pts: THREE.Points; vel: THREE.Vector3[]; life: number }[] = [];
+
+  pos = new THREE.Vector3(0, 0, 58);
+  private heading = Math.PI;
+  camYaw = 0;
+  camPitch = 0.55;
+  camDist = 15;
+  time = DAY_SECONDS * 0.18;
+  frozen = false;
+  onWisp: (zone: ZoneId) => void = () => {};
+  onBlocked: (zone: ZoneId) => void = () => {};
+  private blockedAt = 0;
+  private clock = 0;
+
+  constructor(canvas: HTMLCanvasElement, private high: boolean) {
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: high, powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, high ? 1.75 : 1));
+    this.renderer.shadowMap.enabled = high;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.scene.fog = new THREE.Fog(0xbfe3f2, 60, 190);
+    this.scene.background = new THREE.Color(0xbfe3f2);
+
+    this.sun.castShadow = high;
+    this.sun.shadow.mapSize.set(1024, 1024);
+    const s = this.sun.shadow.camera;
+    s.left = s.bottom = -35; s.right = s.top = 35; s.far = 140;
+    this.sun.shadow.bias = -0.002;
+    this.scene.add(this.sun, this.sun.target, this.hemi, this.pet.root, this.gardenGroup);
+
+    this.buildTerrain();
+    this.buildLandmarks();
+    this.buildNature();
+    this.marker = this.buildMarker();
+    this.rain = this.buildRain();
+    this.setPlayerLook({ skin: '#f2c49b', hair: '#3b2a20', top: '#e8684a', bottom: '#3d5a80' });
+    this.resize();
+  }
+
+  // ---------- construction ----------
+
+  private buildTerrain() {
+    const size = 200, seg = 110;
+    const g = new THREE.PlaneGeometry(size, size, seg, seg).rotateX(-Math.PI / 2).toNonIndexed();
+    const p = g.attributes.position;
+    const colors = new Float32Array(p.count * 3);
+    this.groundZone = new Array(p.count);
+    const rnd = mulberry32(7);
+    const c = new THREE.Color();
+    const paths: [ZoneId, ZoneId][] = [['harbor', 'village'], ['village', 'farm'], ['village', 'forest'], ['village', 'town'], ['town', 'lighthouse'], ['forest', 'lighthouse']];
+    const onPath = (x: number, z: number) => paths.some(([a, b]) => {
+      const A = ZONE_INFO[a], B = ZONE_INFO[b];
+      const dx = B.x - A.x, dz = B.z - A.z;
+      const t = clamp(((x - A.x) * dx + (z - A.z) * dz) / (dx * dx + dz * dz), 0, 1);
+      return Math.hypot(x - A.x - dx * t, z - A.z - dz * t) < 2.2;
+    });
+    for (let tri = 0; tri < p.count; tri += 3) {
+      const cx = (p.getX(tri) + p.getX(tri + 1) + p.getX(tri + 2)) / 3;
+      const cz = (p.getZ(tri) + p.getZ(tri + 1) + p.getZ(tri + 2)) / 3;
+      const d = Math.hypot(cx, cz);
+      const zone = zoneAt(cx, cz);
+      if (d > ISLAND_RADIUS - 6) c.set(0xe8d5a0);
+      else if (onPath(cx, cz)) c.set(0xd2b27c);
+      else if (zone) c.set(ZONE_INFO[zone].ground);
+      else c.set(0x79b35a);
+      c.offsetHSL(0, 0, (rnd() - 0.5) * 0.06);
+      for (let k = 0; k < 3; k++) {
+        const i = tri + k;
+        const r = Math.hypot(p.getX(i), p.getZ(i));
+        p.setY(i, r > ISLAND_RADIUS ? -Math.min(5, (r - ISLAND_RADIUS) * 0.9) : 0);
+        colors.set([c.r, c.g, c.b], i * 3);
+        this.groundZone[i] = zone;
+      }
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    g.computeVertexNormals();
+    this.groundBase = colors.slice();
+    this.ground = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
+    this.ground.receiveShadow = true;
+    this.water = new THREE.Mesh(
+      new THREE.PlaneGeometry(600, 600, 40, 40).rotateX(-Math.PI / 2),
+      new THREE.MeshLambertMaterial({ color: 0x3aa6c9, transparent: true, opacity: 0.9, flatShading: true }),
+    );
+    this.water.position.y = -1.3;
+    this.scene.add(this.ground, this.water);
+  }
+
+  private place(obj: THREE.Object3D, x: number, z: number, radius = 0, rot = 0) {
+    obj.position.set(x, obj.position.y, z);
+    obj.rotation.y = rot;
+    this.scene.add(obj);
+    if (radius) this.colliders.push({ x, z, r: radius });
+    obj.traverse((o) => {
+      if (o.name === 'flame') this.animated.flames.push(o);
+      if (o.name === 'beam') this.animated.beams.push(o);
+    });
+  }
+
+  private buildLandmarks() {
+    const at = (s: SpotId, dx = 0, dz = 0) => [SPOT_POS[s][0] + dx, SPOT_POS[s][1] + dz] as const;
+    // harbor
+    for (let i = 0; i < 9; i++) this.place(kit.group(kit.mesh(kit.box(4, 0.25, 1.4), 0x9c6b43, 0, 0.05, 0)), 0, 73 + i * 1.5);
+    this.place(kit.boat(), ...at('boat'), 0, -0.3);
+    for (const [dx, dz] of [[0, 0], [1.4, 0.3], [0.4, 1.4]]) this.place(kit.crate(), ...at('harbor_crates', dx - 1.5, dz), 0.9, dx);
+    this.place(kit.stall(0x3f88c5), ...at('fish_stall', 0, -2.5), 2, -0.4);
+    // village
+    this.place(kit.fountain(), ...at('fountain'), 3.3);
+    this.place(kit.stall(0xe8544a), ...at('market_stall', 1, -2), 2, -0.5);
+    this.place(kit.house(0xf3d9b1, 0x8a5a9e, 7, 5), ...at('cafe', -3, -2), 3.8, 0.6);
+    this.place(kit.house(0xf0a08a, 0xb8433a), ...at('red_house', -2, 3), 3.4, 2.2);
+    this.place(kit.house(0xbcd9ee, 0x3f6fa8), ...at('blue_house', 3, -2), 3.4, -0.8);
+    this.place(kit.bench(), ...at('bench', 0, 1), 1.1, Math.PI);
+    this.place(kit.well(), ...at('well', 0, -1.5), 1.4);
+    // farm
+    this.place(kit.barn(), ...at('barn', -2, -2), 4.6, 0.7);
+    this.place(kit.fence(12), ...at('garden', 0, -5.5));
+    this.place(kit.fence(12), ...at('garden', 0, 6.5));
+    const appleTree = kit.group(kit.mesh(kit.cyl(0.35, 0.5, 2.4), 0x7a5230, 0, 1.2, 0), kit.mesh(kit.ball(2.2, 1), 0x5f9e47, 0, 3.8, 0));
+    for (let i = 0; i < 9; i++) appleTree.add(kit.mesh(kit.ball(0.24, 0), 0xe8484a, Math.cos(i * 2.4) * 1.9, 3 + (i % 4) * 0.55, Math.sin(i * 2.4) * 1.9));
+    this.place(appleTree, ...at('apple_tree', 0, -2), 0.8);
+    // forest
+    const arch = kit.group(kit.mesh(kit.box(0.8, 5, 0.8), 0x6b4a32, -2.6, 2.5, 0), kit.mesh(kit.box(0.8, 5, 0.8), 0x6b4a32, 2.6, 2.5, 0), kit.mesh(kit.box(6.8, 0.8, 0.9), 0x8d6240, 0, 5.2, 0));
+    this.place(arch, ...at('forest_gate'), 0, Math.PI / 2.4);
+    this.place(kit.campfire(), ...at('campfire'), 1.1);
+    this.place(kit.bridge(), ...at('old_bridge'), 0, 0.4);
+    const pond = new THREE.Mesh(new THREE.CircleGeometry(4.5, 20).rotateX(-Math.PI / 2), kit.mat(0x4fb3cf));
+    pond.position.y = 0.05;
+    this.place(pond, ...at('pond', 1, 2), 4);
+    // town
+    this.place(kit.columnsHall(0xd9b98c, 0x8a4f3d), ...at('library', -3, -2), 4.8, 0.8);
+    this.place(kit.clockTower(), ...at('clock_tower', 0, -3), 2.6);
+    this.place(kit.columnsHall(0xe9e2d0, 0x40618c), ...at('town_hall', 0, -4), 4.8, 0.2);
+    // lighthouse
+    this.place(kit.lighthouseModel(), ...at('lighthouse', 1, -3), 2.8);
+    for (let i = 0; i < 7; i++) this.place(kit.group(kit.mesh(kit.ball(1.4, 0), 0x8f96a3, 0, 0.5, 0)), ...at('cliff', 3 + Math.sin(i * 2) * 3, -3 + i), 1.4);
+    this.place(kit.stoneCircle(), ...at('stone_circle'));
+    for (const [x, z] of [[-3, 66], [4, 45], [-6, 24], [8, 12], [-20, -24], [-26, -40], [-12, -28], [28, -36]]) this.place(kit.lamp(), x, z, 0.3);
+    // signposts naming each area in English
+    for (const id of ZONES) {
+      const z = ZONE_INFO[id];
+      const sign = kit.sprite(z.en, { size: 9 });
+      sign.position.set(z.x, 8, z.z);
+      this.scene.add(sign);
+    }
+  }
+
+  private buildNature() {
+    const rnd = mulberry32(42);
+    const spots = Object.values(SPOT_POS);
+    const free = (x: number, z: number, gap: number) =>
+      Math.hypot(x, z) < ISLAND_RADIUS - 5 &&
+      spots.every(([sx, sz]) => Math.hypot(x - sx, z - sz) > gap) &&
+      // keep the straight walking lanes between zones open
+      !(Math.abs(x) < 4 && z > 10 && z < 72) && !(Math.abs(z - 16) < 4 && Math.abs(x) < 46);
+    const scatter = (n: number, gap: number, accept: (zone: ZoneId | null) => number) => {
+      const out: { x: number; z: number; s: number; zone: ZoneId | null }[] = [];
+      for (let tries = 0; out.length < n && tries < n * 30; tries++) {
+        const x = (rnd() - 0.5) * 2 * ISLAND_RADIUS, z = (rnd() - 0.5) * 2 * ISLAND_RADIUS;
+        const zone = zoneAt(x, z);
+        if (free(x, z, gap) && rnd() < accept(zone)) out.push({ x, z, s: 0.7 + rnd() * 0.7, zone });
+      }
+      return out;
+    };
+    const dummy = new THREE.Object3D();
+    const instanced = (geom: THREE.BufferGeometry, items: ReturnType<typeof scatter>, y: number, palette: number[], shadow: boolean) => {
+      const m = new THREE.InstancedMesh(geom, new THREE.MeshLambertMaterial({ flatShading: true }), items.length);
+      const base: THREE.Color[] = [];
+      items.forEach((it, i) => {
+        dummy.position.set(it.x, y * it.s, it.z);
+        dummy.scale.setScalar(it.s);
+        dummy.rotation.y = it.x;
+        dummy.updateMatrix();
+        m.setMatrixAt(i, dummy.matrix);
+        base.push(new THREE.Color(palette[i % palette.length]));
+        m.setColorAt(i, base[i]);
+      });
+      m.castShadow = shadow;
+      this.scene.add(m);
+      this.foliage.push({ mesh: m, base, zones: items.map((i) => i.zone) });
+    };
+    const trees = scatter(this.high ? 330 : 200, 7, (z) => (z === 'forest' ? 1 : z === null ? 0.55 : z === 'town' || z === 'harbor' ? 0.05 : 0.12));
+    instanced(new THREE.CylinderGeometry(0.22, 0.34, 2, 5), trees, 1, [0x7a5230], false);
+    instanced(new THREE.ConeGeometry(1.5, 3.4, 6), trees, 3.3, [0x3f8f4f, 0x58a84a, 0x2f7d5a, 0x7cb342], true);
+    for (const t of trees) this.colliders.push({ x: t.x, z: t.z, r: 0.45 * t.s });
+    instanced(new THREE.IcosahedronGeometry(0.6, 0), scatter(80, 5, () => 0.5), 0.25, [0x9a9a94, 0x84878f], true);
+    instanced(new THREE.ConeGeometry(0.18, 0.55, 4), scatter(this.high ? 700 : 250, 3, (z) => (z === 'town' ? 0.1 : 0.7)), 0.25, [0x6ea84a, 0x8fc15c], false);
+    instanced(new THREE.IcosahedronGeometry(0.16, 0), scatter(this.high ? 220 : 90, 3, (z) => (z === 'town' || z === 'forest' ? 0.2 : 0.8)), 0.3, [0xffd24a, 0xff7aa2, 0xffffff, 0xb38cff], false);
+  }
+
+  private buildMarker() {
+    const m = new THREE.Mesh(kit.cone(0.6, 1.3, 4), new THREE.MeshBasicMaterial({ color: 0xffd23f }));
+    m.rotation.x = Math.PI;
+    const g = kit.group(m);
+    g.visible = false;
+    this.scene.add(g);
+    return g;
+  }
+
+  private buildRain() {
+    const n = 900, a = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) a.set([(Math.random() - 0.5) * 60, Math.random() * 30, (Math.random() - 0.5) * 60], i * 3);
+    const g = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(a, 3));
+    const pts = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xcfe6ff, size: 0.14, transparent: true, opacity: 0.7 }));
+    pts.visible = false;
+    this.scene.add(pts);
+    return pts;
+  }
+
+  // ---------- content ----------
+
+  setPlayerLook(look: { skin: string; hair: string; top: string; bottom: string; hat?: string }) {
+    if (this.player) this.scene.remove(this.player.root);
+    this.player = makeCharacter(look);
+    this.scene.add(this.player.root);
+  }
+
+  addNpcs(list: readonly Npc[]) {
+    for (const npc of list) {
+      const [sx, sz] = SPOT_POS[npc.spot];
+      const x = sx + 2.2, z = sz + 1.2;
+      const ch = makeCharacter(npc.look);
+      ch.root.position.set(x, 0, z);
+      const name = kit.sprite(npc.name, { size: 3.6, font: 52 });
+      name.position.y = 3.1;
+      const mark = kit.sprite('', { bubble: true, size: 1.2 });
+      mark.position.y = 4.1;
+      mark.visible = false;
+      ch.root.add(name, mark);
+      this.scene.add(ch.root);
+      this.colliders.push({ x, z, r: 0.7 });
+      this.npcs.push({ npc, ch, mark, markText: '', x, z });
+    }
+  }
+
+  setNpcMarks(marks: Record<string, string>) {
+    for (const n of this.npcs) {
+      const text = marks[n.npc.id] ?? '';
+      if (text === n.markText) continue;
+      n.markText = text;
+      n.mark.visible = !!text;
+      if (!text) continue;
+      const fresh = kit.sprite(text, { bubble: true, size: 1.2, font: 170 });
+      n.mark.material.map?.dispose();
+      n.mark.material.map = fresh.material.map;
+      n.mark.material.needsUpdate = true;
+    }
+  }
+
+  /** Grey word-bubbles scattered round each zone, at positions stable across sessions. */
+  addWords(list: readonly Word[], awakened: ReadonlySet<string>) {
+    const byZone = new Map<ZoneId, Word[]>();
+    for (const w of list) if (w.zone && w.icon) byZone.set(w.zone, [...(byZone.get(w.zone) ?? []), w]);
+    for (const [zoneId, words] of byZone) {
+      const zone = ZONE_INFO[zoneId];
+      const rnd = mulberry32(zoneId.length * 977 + words.length);
+      words.forEach((word, i) => {
+        let x = zone.x, z = zone.z;
+        for (let tries = 0; tries < 60; tries++) {
+          const a = i * 2.39996 + tries * 0.7;
+          const r = zone.r * (0.28 + 0.66 * Math.sqrt((i + 0.5) / words.length)) - (tries % 5) + rnd();
+          x = zone.x + Math.cos(a) * r;
+          z = zone.z + Math.sin(a) * r;
+          const clear = this.colliders.every((c) => Math.hypot(x - c.x, z - c.z) > c.r + 1.2) &&
+            this.words.every((o) => Math.hypot(x - o.x, z - o.z) > 3.2);
+          if (clear) break;
+        }
+        const node = kit.group();
+        node.position.set(x, 0, z);
+        const awake = awakened.has(word.id);
+        const icon = kit.sprite(word.icon, { bubble: true, grey: !awake, size: 1.6 });
+        icon.position.y = 1.6;
+        const ring = kit.mesh(kit.cyl(0.75, 0.9, 0.18, 12), 0xbdb8c9, 0, 0.09, 0, false);
+        node.add(ring, icon);
+        const obj: WordObj = { word, node, icon, label: null, awake, x, z };
+        if (awake) this.labelWord(obj);
+        this.scene.add(node);
+        this.words.push(obj);
+      });
+    }
+  }
+
+  private labelWord(o: WordObj) {
+    o.label = kit.sprite(o.word.en, { size: 3.4 });
+    o.label.position.y = 2.85;
+    o.node.add(o.label);
+  }
+
+  awaken(wordId: string) {
+    const o = this.words.find((w) => w.word.id === wordId);
+    if (!o || o.awake) return;
+    o.awake = true;
+    o.node.remove(o.icon);
+    kit.disposeSprite(o.icon);
+    o.icon = kit.sprite(o.word.icon, { bubble: true, size: 1.6 });
+    o.icon.position.y = 1.6;
+    o.node.add(o.icon);
+    this.labelWord(o);
+    this.burst(o.x, 1.6, o.z);
+  }
+
+  burst(x: number, y: number, z: number) {
+    const n = 90, a = new Float32Array(n * 3), col = new Float32Array(n * 3), vel: THREE.Vector3[] = [];
+    const c = new THREE.Color();
+    for (let i = 0; i < n; i++) {
+      a.set([x, y, z], i * 3);
+      c.setHSL(Math.random(), 0.9, 0.62);
+      col.set([c.r, c.g, c.b], i * 3);
+      vel.push(new THREE.Vector3((Math.random() - 0.5) * 8, Math.random() * 8, (Math.random() - 0.5) * 8));
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(a, 3));
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const pts = new THREE.Points(g, new THREE.PointsMaterial({ size: 0.28, vertexColors: true, transparent: true }));
+    this.scene.add(pts);
+    this.bursts.push({ pts, vel, life: 1.4 });
+  }
+
+  setGarden(plants: { stage: number; thirsty: boolean }[]) {
+    this.gardenGroup.clear();
+    const [gx, gz] = SPOT_POS.garden;
+    plants.slice(0, 60).forEach((p, i) => {
+      const node = kit.plant(p.stage, p.thirsty);
+      node.position.set(gx - 5 + (i % 10) * 1.1, 0, gz - 3.5 + Math.floor(i / 10) * 1.5);
+      this.gardenGroup.add(node);
+    });
+  }
+
+  /** `open` lists walkable zones, `sat` how much colour each has regained (0..1). */
+  setZones(open: ReadonlySet<ZoneId>, sat: Record<ZoneId, number>) {
+    this.unlocked = new Set(open);
+    this.sat = { ...sat };
+    this.recolor();
+    for (const id of ZONES) {
+      if (open.has(id)) {
+        const b = this.barriers.get(id);
+        if (b) this.scene.remove(b);
+        this.barriers.delete(id);
+        if (id !== 'harbor' && !this.wisps.some((w) => w.zone === id)) this.spawnWisps(id);
+      } else if (!this.barriers.has(id)) {
+        this.barriers.set(id, this.makeBarrier(id));
+      }
+    }
+    if (open.has('harbor') && !this.wisps.some((w) => w.zone === 'harbor')) this.spawnWisps('harbor');
+  }
+
+  private makeBarrier(id: ZoneId) {
+    const z = ZONE_INFO[id];
+    const wall = new THREE.Mesh(
+      new THREE.CylinderGeometry(z.r, z.r, 5, 40, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0x8d86b8, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false }),
+    );
+    wall.position.y = 2.5;
+    const lock = kit.sprite(`🔒 ${z.vi}`, { size: 10, font: 52 });
+    lock.position.y = 5.5;
+    const g = kit.group(wall, lock);
+    g.position.set(z.x, 0, z.z);
+    this.scene.add(g);
+    return g;
+  }
+
+  private spawnWisps(zone: ZoneId) {
+    const z = ZONE_INFO[zone];
+    for (let i = 0; i < 2; i++) {
+      const node = makeWisp();
+      const a = i * 3 + z.x;
+      const x = z.x + Math.cos(a) * z.r * 0.6, zz = z.z + Math.sin(a) * z.r * 0.6;
+      this.scene.add(node);
+      this.wisps.push({ node, zone, x, z: zz, phase: a, cooldown: 4 });
+    }
+  }
+
+  /** Send the wisps of a zone away for a while after an encounter. */
+  calmWisps(zone: ZoneId, seconds = 60) {
+    for (const w of this.wisps) if (w.zone === zone) w.cooldown = seconds;
+  }
+
+  private recolor() {
+    const c = new THREE.Color();
+    const fade = (base: THREE.Color, zone: ZoneId | null) => {
+      const s = zone ? 0.12 + 0.88 * this.sat[zone] : 0.8;
+      const grey = base.r * 0.3 + base.g * 0.59 + base.b * 0.11;
+      return c.setRGB(lerp(grey, base.r, s), lerp(grey, base.g, s), lerp(grey, base.b, s));
+    };
+    const attr = this.ground.geometry.attributes.color as THREE.BufferAttribute;
+    const base = new THREE.Color();
+    for (let i = 0; i < attr.count; i++) {
+      base.fromArray(this.groundBase, i * 3);
+      fade(base, this.groundZone[i]);
+      attr.setXYZ(i, c.r, c.g, c.b);
+    }
+    attr.needsUpdate = true;
+    for (const f of this.foliage) {
+      f.base.forEach((b, i) => f.mesh.setColorAt(i, fade(b, f.zones[i])));
+      f.mesh.instanceColor!.needsUpdate = true;
+    }
+  }
+
+  setMarker(target: { spot: SpotId } | { npc: string } | null) {
+    if (!target) this.markerTarget = null;
+    else if ('spot' in target) this.markerTarget = SPOT_POS[target.spot];
+    else {
+      const n = this.npcs.find((o) => o.npc.id === target.npc);
+      this.markerTarget = n ? [n.x, n.z] : null;
+    }
+    this.marker.visible = !!this.markerTarget;
+  }
+
+  get target() { return this.markerTarget; }
+
+  wordPositions() { return this.words.map((w) => ({ x: w.x, z: w.z, awake: w.awake, zone: w.word.zone! })); }
+  npcPositions() { return this.npcs.map((n) => ({ x: n.x, z: n.z, id: n.npc.id })); }
+
+  teleport(x: number, z: number) {
+    this.pos.set(x, 0, z);
+    this.pet.root.position.set(x + 1, 2.4, z);
+  }
+
+  waveNpc(id: string) {
+    const n = this.npcs.find((o) => o.npc.id === id);
+    n?.ch.wave();
+    if (n) this.heading = Math.atan2(n.x - this.pos.x, n.z - this.pos.z);
+  }
+
+  near(): Near | null {
+    const d = (x: number, z: number) => Math.hypot(x - this.pos.x, z - this.pos.z);
+    const npc = this.npcs.filter((n) => d(n.x, n.z) < 3.4).sort((a, b) => d(a.x, a.z) - d(b.x, b.z))[0];
+    if (npc) return { kind: 'npc', id: npc.npc.id };
+    const word = this.words.filter((w) => d(w.x, w.z) < 2.6).sort((a, b) => d(a.x, a.z) - d(b.x, b.z))[0];
+    if (word) return { kind: 'word', id: word.word.id };
+    if (d(...SPOT_POS.garden) < 8) return { kind: 'garden', id: 'garden' };
+    return null;
+  }
+
+  // ---------- per frame ----------
+
+  private blocked(x: number, z: number): boolean {
+    if (Math.hypot(x, z) > ISLAND_RADIUS - 1.5 && !(Math.abs(x) < 2 && z > 0 && z < 86)) return true;
+    const zone = zoneAt(x, z);
+    if (zone && !this.unlocked.has(zone) && zoneAt(this.pos.x, this.pos.z) !== zone) {
+      if (this.clock - this.blockedAt > 3) { this.blockedAt = this.clock; this.onBlocked(zone); }
+      return true;
+    }
+    return this.colliders.some((c) => {
+      const d = Math.hypot(x - c.x, z - c.z);
+      // never trap a player who is already inside a collider: allow moving outwards
+      return d < c.r + 0.45 && d < Math.hypot(this.pos.x - c.x, this.pos.z - c.z);
+    });
+  }
+
+  update(dt: number, input: MoveInput) {
+    this.clock += dt;
+    this.time += dt;
+    let speed = 0;
+    const mag = Math.min(1, Math.hypot(input.x, input.y));
+    if (!this.frozen && mag > 0.08) {
+      const sin = Math.sin(this.camYaw), cos = Math.cos(this.camYaw);
+      const len = Math.hypot(input.x, input.y);
+      const dx = (input.x * cos - input.y * sin) / len;
+      const dz = (-input.x * sin - input.y * cos) / len;
+      const step = SPEED * mag * dt;
+      const nx = this.pos.x + dx * step, nz = this.pos.z + dz * step;
+      if (!this.blocked(nx, nz)) this.pos.set(nx, 0, nz);
+      else if (!this.blocked(nx, this.pos.z)) this.pos.x = nx;
+      else if (!this.blocked(this.pos.x, nz)) this.pos.z = nz;
+      speed = SPEED * mag;
+      const want = Math.atan2(dx, dz);
+      const diff = Math.atan2(Math.sin(want - this.heading), Math.cos(want - this.heading));
+      this.heading += diff * Math.min(1, dt * 14);
+    }
+    this.player.root.position.copy(this.pos);
+    this.player.root.rotation.y = this.heading;
+    this.player.animate(dt, speed);
+
+    const goal = new THREE.Vector3(this.pos.x - Math.sin(this.heading) * 1.3 + 1, 2.7 + Math.sin(this.clock * 2) * 0.25, this.pos.z - Math.cos(this.heading) * 1.3);
+    this.pet.root.position.lerp(goal, Math.min(1, dt * 3));
+    this.pet.root.rotation.y = this.heading;
+    this.pet.flap(this.clock);
+
+    for (const n of this.npcs) {
+      const d = Math.hypot(n.x - this.pos.x, n.z - this.pos.z);
+      const want = d < 10 ? Math.atan2(this.pos.x - n.x, this.pos.z - n.z) : Math.sin(this.clock * 0.3 + n.x) * 1.2;
+      const diff = Math.atan2(Math.sin(want - n.ch.root.rotation.y), Math.cos(want - n.ch.root.rotation.y));
+      n.ch.root.rotation.y += diff * Math.min(1, dt * 4);
+      n.ch.animate(dt, 0);
+    }
+    for (const w of this.words) w.icon.position.y = 1.6 + Math.sin(this.clock * 1.8 + w.x) * 0.16;
+    this.updateWisps(dt);
+    this.updateEffects(dt);
+    this.updateSky(dt);
+    this.updateCamera(dt);
+  }
+
+  private updateWisps(dt: number) {
+    for (const w of this.wisps) {
+      w.cooldown -= dt;
+      w.node.visible = w.cooldown <= 0;
+      if (w.cooldown > 0 || this.frozen) continue;
+      const zone = ZONE_INFO[w.zone];
+      const toPlayer = Math.hypot(this.pos.x - w.x, this.pos.z - w.z);
+      w.phase += dt * 0.35;
+      let tx = zone.x + Math.cos(w.phase) * zone.r * 0.6, tz = zone.z + Math.sin(w.phase * 1.3) * zone.r * 0.6;
+      if (toPlayer < 7 && zoneAt(this.pos.x, this.pos.z) === w.zone) { tx = this.pos.x; tz = this.pos.z; }
+      const d = Math.hypot(tx - w.x, tz - w.z) || 1;
+      const step = Math.min(d, 2.4 * dt);
+      w.x += ((tx - w.x) / d) * step;
+      w.z += ((tz - w.z) / d) * step;
+      w.node.position.set(w.x, 1.5 + Math.sin(this.clock * 3 + w.phase) * 0.3, w.z);
+      w.node.rotation.y = Math.atan2(this.pos.x - w.x, this.pos.z - w.z);
+      if (toPlayer < 1.5) {
+        this.calmWisps(w.zone, 45);
+        this.onWisp(w.zone);
+        return;
+      }
+    }
+  }
+
+  private updateEffects(dt: number) {
+    for (const f of this.animated.flames) f.scale.set(1, 1 + Math.sin(this.clock * 9) * 0.2, 1);
+    for (const b of this.animated.beams) b.rotation.y += dt * 0.6;
+    this.water.position.y = -1.3 + Math.sin(this.clock * 0.8) * 0.12;
+    if (this.markerTarget) {
+      this.marker.position.set(this.markerTarget[0], 5.6 + Math.sin(this.clock * 4) * 0.4, this.markerTarget[1]);
+      this.marker.rotation.y += dt * 2;
+    }
+    this.bursts = this.bursts.filter((b) => {
+      b.life -= dt;
+      const p = b.pts.geometry.attributes.position as THREE.BufferAttribute;
+      b.vel.forEach((v, i) => {
+        v.y -= 11 * dt;
+        p.setXYZ(i, p.getX(i) + v.x * dt, p.getY(i) + v.y * dt, p.getZ(i) + v.z * dt);
+      });
+      p.needsUpdate = true;
+      (b.pts.material as THREE.PointsMaterial).opacity = clamp(b.life, 0, 1);
+      if (b.life > 0) return true;
+      this.scene.remove(b.pts);
+      b.pts.geometry.dispose();
+      (b.pts.material as THREE.Material).dispose();
+      return false;
+    });
+    this.nextRain -= dt;
+    if (this.nextRain <= 0) { this.rainLeft = 35; this.nextRain = 200 + Math.random() * 200; }
+    this.rainLeft -= dt;
+    this.rain.visible = this.rainLeft > 0;
+    if (this.rain.visible) {
+      this.rain.position.set(this.pos.x, 0, this.pos.z);
+      const p = this.rain.geometry.attributes.position as THREE.BufferAttribute;
+      for (let i = 0; i < p.count; i++) p.setY(i, (p.getY(i) - 22 * dt + 30) % 30);
+      p.needsUpdate = true;
+    }
+  }
+
+  private updateSky(dt: number) {
+    const phase = (this.time / DAY_SECONDS) % 1; // 0 dawn, 0.25 noon, 0.5 dusk, 0.75 midnight
+    const h = Math.sin(phase * Math.PI * 2);
+    const day = clamp(h * 1.6 + 0.45, 0, 1);
+    const dusk = clamp(1 - Math.abs(h) * 3.2, 0, 1);
+    const sky = new THREE.Color(0x1c2448).lerp(new THREE.Color(0xbfe3f2), day).lerp(new THREE.Color(0xf6b58a), dusk * 0.65);
+    if (this.rainLeft > 0) sky.lerp(new THREE.Color(0x7d8ea3), 0.55);
+    (this.scene.background as THREE.Color).lerp(sky, Math.min(1, dt * 2));
+    this.scene.fog!.color.copy(this.scene.background as THREE.Color);
+    this.sun.intensity = 0.35 + 2.1 * day * (this.rainLeft > 0 ? 0.55 : 1);
+    this.sun.color.set(0xfff2d8).lerp(new THREE.Color(0xff9d5c), dusk).lerp(new THREE.Color(0x8fa6ff), 1 - day);
+    this.hemi.intensity = 0.65 + 0.7 * day;
+    const a = phase * Math.PI * 2;
+    this.sun.position.set(this.pos.x + Math.cos(a) * 30, 24 + Math.abs(h) * 30, this.pos.z + 22);
+    this.sun.target.position.copy(this.pos);
+  }
+
+  private updateCamera(dt: number) {
+    const flat = Math.cos(this.camPitch) * this.camDist;
+    const want = new THREE.Vector3(
+      this.pos.x + Math.sin(this.camYaw) * flat,
+      Math.sin(this.camPitch) * this.camDist + 1.5,
+      this.pos.z + Math.cos(this.camYaw) * flat,
+    );
+    this.camera.position.lerp(want, Math.min(1, dt * 9));
+    this.camera.lookAt(this.pos.x, 1.8, this.pos.z);
+  }
+
+  orbit(dx: number, dy: number) {
+    this.camYaw -= dx * 0.006;
+    this.camPitch = clamp(this.camPitch + dy * 0.004, 0.18, 1.25);
+  }
+
+  zoom(delta: number) { this.camDist = clamp(this.camDist + delta, 7, 30); }
+
+  resize() {
+    const w = window.innerWidth, h = window.innerHeight;
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    // portrait phones need a wider vertical view to see anything around the player
+    this.camera.fov = w < h ? 68 : 52;
+    this.camera.updateProjectionMatrix();
+  }
+
+  render() { this.renderer.render(this.scene, this.camera); }
+}
