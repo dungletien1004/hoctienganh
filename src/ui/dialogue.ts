@@ -1,4 +1,5 @@
 import type { Line, Npc } from '../content/types';
+import { shuffle } from '../core/util';
 import { sfx } from '../audio/audio';
 import { h, modal } from './dom';
 import { lineEl, speak, speakButton, viMode, type Ctx } from './context';
@@ -17,7 +18,7 @@ export function dialogue(c: Ctx, npc: Npc, lines: Line[], choice?: { choices: Li
       const reply = h('div', { class: 'answers' });
       const feedback = h('div', { class: 'hint', 'aria-live': 'polite' });
       if (last && choice) {
-        choice.choices.forEach((ch, idx) => {
+        shuffle(choice.choices.map((ch, idx) => ({ ch, idx }))).forEach(({ ch, idx }) => {
           const b = h('button', { class: 'option', onclick: () => {
             speak(c, ch.en);
             if (viMode(c) !== 'english') b.querySelector('small')!.hidden = false;

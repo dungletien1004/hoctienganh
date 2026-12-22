@@ -27,8 +27,11 @@ export interface Challenge {
   drill?: Drill;
 }
 
+const SYNONYMS = [['mum', 'mother'], ['dad', 'father'], ['tree', 'plant'], ['sorry', 'apologise'], ['argument', 'quarrel'], ['say', 'speak'], ['nervous', 'worry'], ['cup', 'coffee']];
+
 export function distractors(word: Word, pool: readonly Word[], n: number, rnd = Math.random): Word[] {
-  const others = pool.filter((w) => w.id !== word.id && w.vi !== word.vi && w.en !== word.en);
+  const alike = SYNONYMS.filter((g) => g.includes(word.en)).flat();
+  const others = pool.filter((w) => w.id !== word.id && w.vi !== word.vi && w.en !== word.en && !alike.includes(w.en));
   const same = shuffle(others.filter((w) => w.topic === word.topic), rnd);
   const rest = shuffle(others.filter((w) => w.topic !== word.topic && Math.abs(levelIndex(w.level) - levelIndex(word.level)) <= 1), rnd);
   return [...same, ...rest, ...shuffle(others, rnd)].filter((w, i, a) => a.indexOf(w) === i).slice(0, n);
@@ -94,8 +97,11 @@ export function drillChallenge(d: Drill, rnd = Math.random): Challenge {
   };
 }
 
+const SPELLING: [RegExp, string][] = [[/\bapologize/g, 'apologise'], [/\bfavorite/g, 'favourite'], [/\bneighbor/g, 'neighbour'], [/\bcolor/g, 'colour'], [/\bgray\b/g, 'grey'], [/\bmom\b/g, 'mum'], [/\bharbor/g, 'harbour'], [/\brealize/g, 'realise']];
+
 export function normalize(s: string): string {
-  return s.toLowerCase().replace(/[’']/g, "'").replace(/[.,!?;:"]/g, '').replace(/\s+/g, ' ').trim();
+  const base = s.toLowerCase().replace(/[’']/g, "'").replace(/[.,!?;:"]/g, '').replace(/\s+/g, ' ').trim();
+  return SPELLING.reduce((t, [from, to]) => t.replace(from, to), base);
 }
 
 export function isCorrect(c: Challenge, given: string): boolean {

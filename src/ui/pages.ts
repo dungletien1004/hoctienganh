@@ -1,6 +1,7 @@
 /** Lost pages: short graded reading found by exploring. */
 import type { Page } from '../content/types';
 import { PAGES } from '../content/pages';
+import { shuffle } from '../core/util';
 import { applyAttempt } from '../game/rules';
 import { sfx } from '../audio/audio';
 import { h, modal, toast } from './dom';
@@ -11,7 +12,7 @@ export function readPage(c: Ctx, page: Page) {
   let hinted = false, tries = 0;
   const m = modal(`📄 ${page.title.en}`, { wide: true, onClose: () => c.commit() });
   const feedback = h('div', { class: 'feedback', 'aria-live': 'polite' });
-  const options = h('div', { class: 'answers' }, ...page.options.map((o, i) => {
+  const options = h('div', { class: 'answers' }, ...shuffle(page.options.map((o, i) => ({ o, i }))).map(({ o, i }) => {
     const b = h('button', { class: 'option', onclick: () => {
       const ok = i === page.answer;
       if (tries++ === 0) applyAttempt(c.save, { id: `page:${page.id}`, level: page.level, skill: 'reading', ok, hinted, given: o.en, expected: page.options[page.answer].en });
@@ -32,7 +33,7 @@ export function readPage(c: Ctx, page: Page) {
     return b;
   }));
   m.body.append(
-    ...page.lines.map((l) => lineEl(c, l, () => (hinted = true))),
+    ...page.lines.map((l) => lineEl(c, l, () => (hinted = true), true)),
     h('h3', {}, page.question.en, ' ', speakButton(c, page.question.en)),
     viMode(c) === 'show' ? h('div', { class: 'vi' }, page.question.vi) : '',
     collected ? h('p', { class: 'hint' }, 'Bạn đã sưu tầm trang này.') : '',

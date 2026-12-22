@@ -1,6 +1,6 @@
 # Báo cáo qua đêm (bắt đầu 2026-12-22, khoảng 21:40)
 
-*Cập nhật lần cuối: khoảng 21:55 ngày 22/12.*
+*Cập nhật lần cuối: khoảng 22:10 ngày 22/12.*
 
 ## Chạy bản mới nhất
 ```powershell
@@ -20,13 +20,22 @@ Mở http://localhost:5173.
 - **24 trang sách thất lạc:** bài đọc ngắn kèm câu hỏi, rải ở các khu.
 - **Giáo trình đợt 2:** thêm từ và câu ngữ pháp (số liệu trong `docs/ENGLISH_CURRICULUM.md`).
 
+## Lỗi đã sửa (từ đánh giá độc lập, `docs/REVIEW.md`)
+- Đóng bảng "Đánh thức từ" làm kẹt cả game.
+- Câu ghép "Báo lại cho Rosa" không đoán được; người mới đụng tường 5 từ mà không được chỉ.
+- Số liệu học bị thổi phồng: đi bộ tới nơi, đúng ngay sau thẻ học, nghe gọi món mà chữ hiện sẵn, bằng chứng ghi sai cấp, bài viết vô nghĩa.
+- Thêm nút "Không biết" ở bài đầu vào; mẫu câu trước ngữ pháp mới; xáo đáp án.
+- "Chơi mới" không đặt lại màu đảo; chính tả Mỹ bị chấm sai; vài lỗi nội dung.
+
+Người đánh giá chấm bản trước khi sửa: vui 4,5 · dễ tiếp cận 4 · học được 4 · nhớ lâu 4,5 · quay lại 4 · đồ họa 5 · điện thoại 5 (trên 10). Chưa chấm lại.
+
 ## Kiểm thử thực tế
-- `npm test` đạt. `npm run e2e` (Edge ẩn, tắt âm): 23/23 nhiệm vụ, ca phục vụ, giao hàng, trận Sương Chúa; nhặt trang sách; không lỗi trang; 336 draw call ở làng.
+- `npm test` đạt. `npm run e2e` (Edge ẩn, tắt âm): 23/23 nhiệm vụ, ca phục vụ, giao hàng, trận Sương Chúa; nhặt trang sách; không lỗi trang; 249 draw call ở làng. Đóng bảng đánh thức giữa chừng không còn kẹt.
 - Bot biết đáp án: chỉ chứng minh luồng chạy, không chứng minh độ hay hoặc hiệu quả học.
 
 ## Đang làm
 - `curriculum` và `art3d` đã xong và đã tích hợp.
-- Sub-session `reviewer`: đánh giá độc lập, ghi `docs/REVIEW.md`.
+- `reviewer` đã xong. Việc còn lại nằm ở `docs/TASK_BACKLOG.md`.
 
 ## Hạn mức và tự tiếp tục
 - Lúc 21:51: hạn mức 5 giờ 41% (reset 23:10), tuần 12% (reset 16:00 ngày 23/12). Extra Usage đang tắt.

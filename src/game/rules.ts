@@ -22,6 +22,8 @@ export function touchStreak(s: SaveData, now = new Date()) {
 
 export interface Attempt {
   id: string; level: Level; skill: Skill; ok: boolean; hinted?: boolean;
+  /** schedule the memory but leave the ability estimate alone */
+  noEvidence?: boolean;
   point?: string; given?: string; expected?: string;
 }
 
@@ -31,7 +33,7 @@ export function applyAttempt(s: SaveData, a: Attempt, now = new Date()) {
   touchStreak(s, now);
   review(s.cards, a.id, a.ok, a.hinted, now);
   // a hinted success proves less than a clean one: keep it out of the ability estimate
-  if (!(a.ok && a.hinted)) record(s.evidence[a.skill], a.level, a.ok);
+  if (!a.noEvidence && !(a.ok && a.hinted)) record(s.evidence[a.skill], a.level, a.ok);
   s.daily.reviews++;
   if (a.ok) {
     s.xp += a.hinted ? 4 : 10;

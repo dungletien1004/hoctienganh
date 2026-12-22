@@ -46,6 +46,16 @@ export function learnCard(c: Ctx, id: string, body: HTMLElement): Promise<void> 
   });
 }
 
+function patternCard(c: Ctx, d: { prompt: string; answer: string; explainVi: string }, body: HTMLElement): Promise<void> {
+  const example = d.prompt.replace(/_+/, d.answer);
+  speak(c, example);
+  return new Promise((resolve) => body.replaceChildren(h('div', { class: 'learn' },
+    h('div', { class: 'instruction' }, '🧩 Mẫu câu mới'),
+    h('div', { class: 'prompt' }, example, ' ', speakButton(c, example)),
+    h('p', {}, d.explainVi),
+    h('button', { class: 'primary', onclick: () => resolve() }, 'Mình nhớ rồi →'))));
+}
+
 /** Show one challenge; resolves with what the player did (null = skipped, no penalty). */
 export function ask(c: Ctx, ch: Challenge, body: HTMLElement, opts: { grade?: boolean } = {}): Promise<{ ok: boolean; given: string; hinted: boolean } | null> {
   return new Promise((resolve) => {
@@ -148,8 +158,9 @@ export function ask(c: Ctx, ch: Challenge, body: HTMLElement, opts: { grade?: bo
   });
 }
 
-export function record(c: Ctx, ch: Challenge, r: { ok: boolean; given: string; hinted: boolean }) {
+export function record(c: Ctx, ch: Challenge, r: { ok: boolean; given: string; hinted: boolean }, rehearsal = false) {
   applyAttempt(c.save, {
+    noEvidence: rehearsal,
     id: ch.id, level: ch.level, skill: ch.skill, ok: r.ok, hinted: r.hinted,
     point: ch.drill?.point ?? ch.word?.topic, given: ch.options?.find((o) => o.value === r.given)?.label ?? r.given,
     expected: ch.word && (ch.kind === 'listen' || ch.kind === 'meaning') ? ch.word.vi : ch.answer,
@@ -168,7 +179,11 @@ export function practice(c: Ctx, title: string, ids: string[], opts: { intro?: N
       const queue = ids.map((id, i) => ({ id, retry: false, kind: opts.kinds?.[i] }));
       for (let i = 0; i < queue.length && !closed; i++) {
         const item = queue[i];
-        if (!c.save.cards[item.id] && c.words.some((w) => w.id === item.id)) await learnCard(c, item.id, m.body);
+        const fresh = !c.save.cards[item.id];
+        if (fresh && c.words.some((w) => w.id === item.id)) await learnCard(c, item.id, m.body);
+        // #14 a beginner is shown a grammar pattern before being asked about it
+        const drill = c.drills.find((d) => d.id === item.id);
+        if (fresh && drill && viMode(c) === 'show') await patternCard(c, drill, m.body);
         if (closed) return;
         const ch = challengeFor(c, item.id, item.kind);
         if (!ch) continue;
@@ -177,7 +192,7 @@ export function practice(c: Ctx, title: string, ids: string[], opts: { intro?: N
         if (!item.retry) {
           total++;
           if (r.ok) right++;
-          record(c, ch, r);
+          record(c, ch, r, fresh);
           c.commit();
         }
         if (!r.ok && queue.filter((q) => q.id === item.id).length < 3) queue.push({ id: item.id, retry: true, kind: undefined });

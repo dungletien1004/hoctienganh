@@ -1,11 +1,11 @@
 /** Quest steps that are their own mini-games. Each resolves true when completed, false if closed. */
-import type { Step, Skill } from '../content/types';
+import type { Step, Skill, Level } from '../content/types';
 import { shuffle } from '../core/util';
 import { applyAttempt } from '../game/rules';
 import { normalize } from '../learning/challenge';
 import { sfx } from '../audio/audio';
 import { h, modal, type Modal } from './dom';
-import { lineEl, speak, speakButton, viMode, level, type Ctx } from './context';
+import { lineEl, speak, speakButton, viMode, type Ctx } from './context';
 
 type Of<T extends Step['type']> = Extract<Step, { type: T }>;
 
@@ -22,11 +22,11 @@ function game(c: Ctx, title: string, run: (m: Modal, win: () => void) => void): 
 }
 
 /** Evidence for whole-task steps, keyed by quest so repeats review the same memory. */
-function mark(c: Ctx, id: string, skill: Skill, ok: boolean, given: string, expected: string, hinted = false) {
-  applyAttempt(c.save, { id, level: level(c), skill, ok, hinted, given, expected });
+function mark(c: Ctx, lv: Level, id: string, skill: Skill, ok: boolean, given: string, expected: string, hinted = false, noEvidence = false) {
+  applyAttempt(c.save, { id, level: lv, skill, ok, hinted, given, expected, noEvidence });
 }
 
-export function serve(c: Ctx, key: string, step: Of<'serve'>): Promise<boolean> {
+export function serve(c: Ctx, key: string, step: Of<'serve'>, lv: Level): Promise<boolean> {
   const items = step.menu.map((id) => c.words.find((w) => w.id === id)!);
   return game(c, '🍽️ Phục vụ khách', (m, win) => {
     let n = 0;
@@ -36,7 +36,7 @@ export function serve(c: Ctx, key: string, step: Of<'serve'>): Promise<boolean> 
       let hinted = false, first = true;
       const feedback = h('div', { class: 'feedback', 'aria-live': 'polite' });
       const trayEl = h('div', { class: 'tray' });
-      const text = h('div', { class: 'line', hidden: viMode(c) !== 'show' }, h('div', { class: 'en' }, order.say.en));
+      const text = h('div', { class: 'line', hidden: true }, h('div', { class: 'en' }, order.say.en));
       const draw = () => trayEl.replaceChildren(...(tray.size ? [...tray].map(([id, q]) => {
         const w = items.find((x) => x.id === id)!;
         return h('button', { class: 'tile', title: 'Bỏ ra', onclick: () => { if (q > 1) tray.set(id, q - 1); else tray.delete(id); draw(); } }, `${w.icon} ×${q}`);
@@ -44,7 +44,7 @@ export function serve(c: Ctx, key: string, step: Of<'serve'>): Promise<boolean> 
       const serveIt = () => {
         const ok = order.items.length === tray.size && order.items.every((i) => tray.get(i.word) === i.qty);
         const want = order.items.map((i) => `${i.qty} ${items.find((w) => w.id === i.word)!.en}`).join(', ');
-        if (first) mark(c, `${key}:${n}`, 'listening', ok, [...tray].map(([id, q]) => `${q} ${id}`).join(', '), want, hinted);
+        if (first) mark(c, lv, `${key}:${n}`, 'listening', ok, [...tray].map(([id, q]) => `${q} ${items.find((w) => w.id === id)!.en}`).join(', '), `${want} (“${order.say.en}”)`, hinted);
         first = false;
         if (!ok) {
           sfx.bad();
@@ -75,7 +75,7 @@ export function serve(c: Ctx, key: string, step: Of<'serve'>): Promise<boolean> 
   });
 }
 
-export function sequence(c: Ctx, key: string, step: Of<'sequence'>): Promise<boolean> {
+export function sequence(c: Ctx, key: string, step: Of<'sequence'>, lv: Level): Promise<boolean> {
   return game(c, '📜 Sắp xếp thứ tự', (m, win) => {
     let at = 0, misses = 0;
     const done = h('ol', { class: 'ordered' });
@@ -97,7 +97,7 @@ export function sequence(c: Ctx, key: string, step: Of<'sequence'>): Promise<boo
         done.append(h('li', {}, line.en, viMode(c) === 'show' ? h('small', {}, ` — ${line.vi}`) : ''));
         b.remove();
         if (++at === step.steps.length) {
-          mark(c, key, 'reading', misses <= 1, `${misses} lần sai`, step.steps.map((s) => s.en).join(' → '));
+          mark(c, lv, key, 'reading', misses <= 1, `${misses} lần sai`, step.steps.map((s) => s.en).join(' → '));
           win();
         }
       } }, line.en);
@@ -107,7 +107,7 @@ export function sequence(c: Ctx, key: string, step: Of<'sequence'>): Promise<boo
   });
 }
 
-export function build(c: Ctx, key: string, step: Of<'build'>): Promise<boolean> {
+export function build(c: Ctx, key: string, step: Of<'build'>, lv: Level): Promise<boolean> {
   return game(c, '🧩 Ghép câu', (m, win) => {
     const words = step.answer.split(' ');
     const picked: HTMLButtonElement[] = [];
@@ -122,7 +122,7 @@ export function build(c: Ctx, key: string, step: Of<'build'>): Promise<boolean> 
     const check = h('button', { class: 'primary', onclick: () => {
       const given = picked.map((t) => t.textContent).join(' ');
       const ok = normalize(given) === normalize(step.answer);
-      if (tries++ === 0) mark(c, key, 'writing', ok, given, step.answer);
+      if (tries++ === 0) mark(c, lv, key, 'writing', ok, given, step.answer);
       feedback.className = `feedback ${ok ? 'good' : 'bad'}`;
       if (!ok) {
         sfx.bad();
@@ -138,14 +138,14 @@ export function build(c: Ctx, key: string, step: Of<'build'>): Promise<boolean> 
   });
 }
 
-export function mystery(c: Ctx, key: string, step: Of<'mystery'>): Promise<boolean> {
+export function mystery(c: Ctx, key: string, step: Of<'mystery'>, lv: Level): Promise<boolean> {
   return game(c, '🔍 Phá án', (m, win) => {
     let tries = 0, hinted = false;
     const feedback = h('div', { class: 'feedback', 'aria-live': 'polite' });
-    const options = h('div', { class: 'answers' }, ...step.options.map((o, i) => {
+    const options = h('div', { class: 'answers' }, ...shuffle(step.options.map((o, i) => ({ o, i }))).map(({ o, i }) => {
       const b = h('button', { class: 'option', onclick: () => {
         const ok = i === step.answer;
-        if (tries++ === 0) mark(c, key, 'reading', ok, o.en, step.options[step.answer].en, hinted);
+        if (tries++ === 0) mark(c, lv, key, 'reading', ok, o.en, step.options[step.answer].en, hinted);
         b.classList.add(ok ? 'right' : 'wrong');
         feedback.className = `feedback ${ok ? 'good' : 'bad'}`;
         if (!ok) { sfx.bad(); b.disabled = true; feedback.textContent = 'Manh mối không khớp. Đọc lại nhé.'; return; }
@@ -157,7 +157,7 @@ export function mystery(c: Ctx, key: string, step: Of<'mystery'>): Promise<boole
     }));
     m.body.replaceChildren(
       lineEl(c, step.title, () => (hinted = true)),
-      h('div', { class: 'clues' }, ...step.clues.map((cl, i) => h('div', { class: 'clue' }, h('b', {}, `Manh mối ${i + 1}`), lineEl(c, cl, () => (hinted = true))))),
+      h('div', { class: 'clues' }, ...step.clues.map((cl, i) => h('div', { class: 'clue' }, h('b', {}, `Manh mối ${i + 1}`), lineEl(c, cl, () => (hinted = true), true)))),
       h('h3', {}, step.question.en, speakButton(c, step.question.en)),
       viMode(c) === 'show' ? h('div', { class: 'vi' }, step.question.vi) : '',
       options, feedback,
@@ -165,22 +165,24 @@ export function mystery(c: Ctx, key: string, step: Of<'mystery'>): Promise<boole
   });
 }
 
-export function write(c: Ctx, key: string, step: Of<'write'>): Promise<boolean> {
+export function write(c: Ctx, key: string, step: Of<'write'>, lv: Level): Promise<boolean> {
   return game(c, '✍️ Viết', (m, win) => {
     let tries = 0;
     const area = h('textarea', { rows: 4, spellcheck: true, 'aria-label': 'Bài viết', placeholder: 'Write in English…' });
     const list = h('ul', { class: 'checks' });
     const feedback = h('div', { class: 'feedback', 'aria-live': 'polite' });
+    const peek = h('button', { class: 'ghost small', onclick: () => { peek.textContent = `Mẫu: ${step.sample}`; } }, '👀 Xem mẫu');
     const check = h('button', { class: 'primary', onclick: () => {
       const text = ` ${normalize(area.value)} `;
       const count = text.trim().split(' ').filter(Boolean).length;
       const rows = [
         ...step.mustInclude.map((p) => ({ label: `Có dùng “${p}”`, ok: text.includes(` ${normalize(p)} `) })),
         { label: `Ít nhất ${step.minWords} từ (đang có ${count})`, ok: count >= step.minWords },
+        { label: 'Viết thành câu, không lặp một từ cho đủ số', ok: new Set(text.trim().split(' ')).size >= count * 0.55 },
       ];
       list.replaceChildren(...rows.map((r) => h('li', { class: r.ok ? 'ok' : 'no' }, `${r.ok ? '✅' : '⬜'} ${r.label}`)));
       const ok = rows.every((r) => r.ok);
-      if (tries++ === 0) mark(c, key, 'writing', ok, area.value.slice(0, 80), step.mustInclude.join(', '));
+      if (tries++ === 0) mark(c, lv, key, 'writing', ok, area.value.slice(0, 80), step.mustInclude.join(', '), false, true);
       if (!ok) { sfx.bad(); return; }
       check.remove();
       area.disabled = true;
@@ -189,6 +191,6 @@ export function write(c: Ctx, key: string, step: Of<'write'>): Promise<boolean> 
       feedback.replaceChildren(h('strong', {}, 'Đủ yêu cầu! So sánh với bài mẫu:'), h('div', {}, step.sample));
       win();
     } }, 'Kiểm tra');
-    m.body.replaceChildren(lineEl(c, step.prompt), area, list, check, feedback);
+    m.body.replaceChildren(lineEl(c, step.prompt), area, list, peek, check, feedback);
   });
 }

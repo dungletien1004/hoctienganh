@@ -33,8 +33,8 @@ export function speakButton(c: Ctx, text: string, label = '🔊') {
 }
 
 /** An English line with audio and, depending on level, its Vietnamese meaning. */
-export function lineEl(c: Ctx, line: Line, onHint?: () => void) {
-  const mode = viMode(c);
+export function lineEl(c: Ctx, line: Line, onHint?: () => void, hideVi = false) {
+  const mode = hideVi && viMode(c) === 'show' ? 'tap' : viMode(c);
   const vi = h('div', { class: 'vi' }, line.vi);
   if (mode !== 'show') vi.hidden = true;
   return h('div', { class: 'line' },

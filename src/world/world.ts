@@ -521,6 +521,10 @@ export class World {
     }
   }
 
+  graceWisps(seconds: number) {
+    for (const w of this.wisps) w.cooldown = Math.max(w.cooldown, seconds);
+  }
+
   /** Send the wisps of a zone away for a while after an encounter. */
   calmWisps(zone: ZoneId, seconds = 60) {
     for (const w of this.wisps) if (w.zone === zone) w.cooldown = seconds;
@@ -547,8 +551,9 @@ export class World {
     }
   }
 
-  setMarker(target: { spot: SpotId } | { npc: string } | null) {
+  setMarker(target: { spot: SpotId } | { npc: string } | { x: number; z: number } | null) {
     if (!target) this.markerTarget = null;
+    else if ('x' in target) this.markerTarget = [target.x, target.z];
     else if ('spot' in target) this.markerTarget = SPOT_POS[target.spot];
     else {
       const n = this.npcs.find((o) => o.npc.id === target.npc);

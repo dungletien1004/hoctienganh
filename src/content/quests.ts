@@ -151,7 +151,7 @@ const MAIN: Quest[] = [
       { type: 'practice', words: ['w_cow', 'w_sheep', 'w_horse', 'w_chicken', 'w_rabbit'], drills: ['g_a1_08', 'g_a1_09'], intro: l('Call each animal by its name.', 'Gọi đúng tên từng con.') },
       { type: 'find', instruction: l('The horse is in the barn. Take this carrot to it.', 'Ngựa ở trong kho. Mang củ cà rốt này cho nó.'), spot: 'barn' },
       { type: 'find', instruction: l('Now pick an apple for the sheep. Go to the apple tree.', 'Giờ hái táo cho cừu. Ra cây táo.'), spot: 'apple_tree' },
-      { type: 'build', prompt: l('Report to Rosa.', 'Báo lại cho Rosa.'), answer: 'The animals are not hungry now' },
+      { type: 'build', prompt: l('Tell Rosa the good news about the animals.', 'Nói với Rosa: bây giờ đàn vật không đói nữa.'), answer: 'The animals are not hungry now' },
     ],
     reward: { coins: 60, xp: 80, item: 'w_egg' },
     outro: [l('Listen! They are loud again.', 'Nghe kìa! Chúng lại ồn ào rồi.'), l('About Wren... help me with the harvest and I will tell you.', 'Còn chuyện Wren... giúp tôi thu hoạch rồi tôi kể.')],
@@ -411,7 +411,7 @@ const SIDE: Quest[] = [
     steps: [
       { type: 'practice', words: ['w_cat', 'w_dog', 'w_bird'], drills: ['g_prea1_15', 'g_prea1_18'], intro: l('My cat! Where is my cat?', 'Mèo của mình! Mèo đâu rồi?') },
       { type: 'find', instruction: l('Look! The cat is at the fish.', 'Kìa! Mèo ở chỗ bán cá.'), spot: 'fish_stall' },
-      { type: 'build', prompt: l('Tell Pip about the cat.', 'Tả con mèo cho Pip.'), answer: 'The cat is black' },
+      { type: 'build', prompt: l('Tell Pip: the cat is black.', 'Nói với Pip: con mèo màu đen.'), answer: 'The cat is black' },
     ],
     reward: { coins: 25, xp: 30 },
     outro: [l('My cat! Thank you!', 'Mèo của mình! Cảm ơn!')],

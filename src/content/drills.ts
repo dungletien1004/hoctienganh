@@ -67,7 +67,7 @@ const A1: Row[] = [
   ['can', '___ I have a sandwich, please?', 'Can', ['Am', 'Do'], 'Xin phép hoặc gọi món: "Can I have...?"', '"Can I have...?" is a polite request.'],
   ['present-continuous', 'Look! The baby ___.', 'is sleeping', ['sleeps', 'sleep'], 'Việc đang diễn ra: be + V-ing.', 'Use be + -ing for actions happening now.'],
   ['present-continuous', 'What ___ you doing?', 'are', ['do', 'is'], '"You" đi với "are" trong thì tiếp diễn.', 'Use "are" with "you".'],
-  ['object-pronoun', 'This is Pip. Do you know ___?', 'him', ['he', 'his'], 'Sau động từ dùng tân ngữ "him". (Pip trong game là cậu bé.)', 'Use an object pronoun after a verb.'],
+  ['object-pronoun', 'This is Pip. Do you know ___?', 'him', ['he', 'his'], 'Sau động từ dùng tân ngữ "him".', 'Use an object pronoun after a verb.'],
   ['possessive-s', 'This is ___ boat. (thuyền của Marlo)', 'Marlo\'s', ['Marlo', 'Marlos'], 'Sở hữu thêm \'s sau tên.', 'Add \'s to show possession.'],
   ['preposition-time', 'The shop opens ___ nine o\'clock.', 'at', ['in', 'on'], 'Giờ cụ thể dùng "at".', 'Use "at" with clock times.'],
   ['preposition-time', 'We go to the market ___ Sunday.', 'on', ['in', 'at'], 'Ngày trong tuần dùng "on".', 'Use "on" with days.'],

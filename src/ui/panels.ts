@@ -99,8 +99,8 @@ export const SHOP: ShopItem[] = [
   { id: 'top_green', name: 'a green shirt', icon: '👕', price: 60, slot: 'top', value: '#3f9d6b' },
   { id: 'top_purple', name: 'a purple shirt', icon: '👚', price: 60, slot: 'top', value: '#7a5cc0' },
   { id: 'top_yellow', name: 'a yellow jacket', icon: '🧥', price: 120, slot: 'top', value: '#f2b134' },
-  { id: 'pet_pink', name: 'pink feathers for Pip', icon: '🌸', price: 100, slot: 'pet', value: '#f27aa8' },
-  { id: 'pet_gold', name: 'golden feathers for Pip', icon: '✨', price: 300, slot: 'pet', value: '#e8b830' },
+  { id: 'pet_pink', name: 'pink feathers for Momo', icon: '🌸', price: 100, slot: 'pet', value: '#f27aa8' },
+  { id: 'pet_gold', name: 'golden feathers for Momo', icon: '✨', price: 300, slot: 'pet', value: '#e8b830' },
 ];
 
 /** Buying is done in English: the clerk asks, and you must pick the item that was named. */

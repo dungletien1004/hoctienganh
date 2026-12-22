@@ -17,7 +17,7 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Attrs = 
 
 export const ui = () => document.getElementById('ui')!;
 
-export interface Modal { el: HTMLElement; body: HTMLElement; close(): void; }
+export interface Modal { el: HTMLElement; body: HTMLElement; close(): void; /** resolves when the panel goes away */ closed: Promise<null>; }
 
 let open = 0;
 let onChange: (open: boolean) => void = () => {};
@@ -27,12 +27,15 @@ export const onModalChange = (f: (open: boolean) => void) => { onChange = f; };
 export function modal(title: string, opts: { onClose?: () => void; closable?: boolean; wide?: boolean } = {}): Modal {
   const body = h('div', { class: 'modal-body' });
   let closed = false;
+  let gone!: (v: null) => void;
+  const whenClosed = new Promise<null>((r) => (gone = r));
   const close = () => {
     if (closed) return;
     closed = true;
     el.remove();
     onChange(--open > 0);
     opts.onClose?.();
+    gone(null);
   };
   const el = h('div', { class: 'overlay', role: 'dialog', 'aria-label': title },
     h('div', { class: `modal${opts.wide ? ' wide' : ''}` },
@@ -40,7 +43,7 @@ export function modal(title: string, opts: { onClose?: () => void; closable?: bo
       body));
   ui().append(el);
   onChange(++open > 0);
-  return { el, body, close };
+  return { el, body, close, closed: whenClosed };
 }
 
 export function toast(text: string, ms = 2600) {

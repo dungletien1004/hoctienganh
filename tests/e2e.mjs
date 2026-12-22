@@ -29,6 +29,18 @@ await shot('02-harbor');
 // random wisp encounters would interrupt scripted clicks
 await page.evaluate(() => { window.__game.world.onWisp = () => {}; });
 
+for (const stage of ['card', 'question']) {
+  await page.evaluate(() => {
+    const g = window.__game;
+    const w = g.world.wordPositions().find((p) => !p.awake);
+    g.world.teleport(w.x, w.z);
+  });
+  await page.getByRole('button', { name: /Đánh thức/ }).click();
+  if (stage === 'question') await page.getByRole('button', { name: /Mình nhớ rồi/ }).click();
+  await page.locator('.overlay .x').click();
+  await page.waitForTimeout(200);
+  if (await page.evaluate(() => window.__game.busy())) errors.push(`closing the ${stage} left the game busy`);
+}
 await page.addScriptTag({ content: readFileSync('tests/e2e-autoplay.js', 'utf8') });
 const result = await page.evaluate(() => window.__autoplay());
 await page.waitForTimeout(800);

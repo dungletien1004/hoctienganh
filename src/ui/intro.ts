@@ -2,10 +2,11 @@
 import { LEVELS } from '../content/types';
 import { answer, isDone, result, startPlacement, QUESTIONS } from '../learning/placement';
 import { drillChallenge, wordChallenge, type Challenge } from '../learning/challenge';
+import { wipe } from '../core/save';
 import { initAudio, sfx } from '../audio/audio';
 import { h, modal, ui } from './dom';
 import type { Ctx } from './context';
-import { ask, record } from './challenge';
+import { ask } from './challenge';
 import { LEVEL_NAMES } from './panels';
 
 export function titleScreen(c: Ctx, hasSave: boolean, onNew: () => void, onContinue: () => void) {
@@ -15,7 +16,10 @@ export function titleScreen(c: Ctx, hasSave: boolean, onNew: () => void, onConti
     h('p', { class: 'tag' }, 'Sương Im Lặng đã lấy mất lời nói của cả đảo. Hãy trả lại bằng tiếng Anh.'),
     hasSave ? h('button', { class: 'primary big', onclick: start(onContinue) }, `▶ Chơi tiếp, ${c.save.name}`) : null,
     h('button', { class: hasSave ? 'ghost' : 'primary big', onclick: start(() => {
-      if (hasSave && !confirm('Tạo nhân vật mới sẽ xóa tiến trình hiện tại. Tiếp tục?')) return location.reload();
+      if (hasSave) {
+        if (confirm('Tạo nhân vật mới sẽ xóa tiến trình hiện tại. Tiếp tục?')) wipe();
+        return location.reload();
+      }
       onNew();
     }) }, hasSave ? 'Chơi mới' : '▶ Bắt đầu'),
     h('p', { class: 'hint' }, 'Bật loa để nghe. Tiến trình lưu ngay trên thiết bị này.'));
@@ -72,15 +76,17 @@ export function placementTest(c: Ctx): Promise<void> {
       h('button', { class: 'ghost', onclick: async () => {
         let p = startPlacement();
         const used = new Set<string>();
+        let unsure: (v: null) => void = () => {};
         while (!isDone(p)) {
           const ch = question(c, p.index, used);
           if (!ch) break;
           const wrap = h('div', {});
           m.body.replaceChildren(h('div', { class: 'hint' }, `Câu ${p.asked + 1}/${QUESTIONS} · Không biết cũng không sao`), wrap,
-            h('button', { class: 'ghost small', onclick: () => { c.save.placed = result(p); finish(); } }, 'Dừng ở đây'));
-          const r = await ask(c, ch, wrap);
+            h('div', { class: 'row' },
+              h('button', { class: 'ghost', onclick: () => unsure(null) }, '🤷 Không biết'),
+              h('button', { class: 'ghost small', onclick: () => { c.save.placed = result(p); finish(); } }, 'Dừng ở đây')));
+          const r = await Promise.race([ask(c, ch, wrap), new Promise<null>((done) => (unsure = done))]);
           if (c.save.placed) return;
-          if (r) record(c, ch, r);
           p = answer(p, !!r?.ok);
         }
         c.save.placed = result(p);

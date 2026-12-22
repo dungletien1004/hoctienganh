@@ -30,7 +30,7 @@ export function jobBoard(c: Ctx, onErrands: (list: Errand[]) => void) {
     h('p', {}, left ? `Còn ${left} ca trả lương đầy đủ hôm nay.` : 'Hết ca lương đầy đủ hôm nay, làm thêm vẫn được một phần ba.'),
     h('button', { class: 'option quest', disabled: !open.has('village'), onclick: async () => {
       m.close();
-      if (await serve(c, 'job:cafe', cafeShift(lv()))) payShift(c, 30);
+      if (await serve(c, 'job:cafe', cafeShift(lv()), level(c))) payShift(c, 30);
     } }, h('span', {}, '☕ Phục vụ ở quán Nana Bo'), h('small', {}, open.has('village') ? 'Nghe khách gọi món, mang đúng món đúng số lượng' : '🔒 Cần mở khu Làng')),
     h('button', { class: 'option quest', onclick: () => {
       m.close();

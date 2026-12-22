@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { cafeShift, delivery } from '../src/game/jobs';
 import { award, BADGES } from '../src/game/achievements';
-import { questState } from '../src/game/rules';
+import { applyAttempt, questState } from '../src/game/rules';
+import { normalize } from '../src/learning/challenge';
 import { newSave } from '../src/core/save';
 import { mulberry32 } from '../src/core/util';
 import { WORDS } from '../src/content/words';
@@ -47,5 +48,17 @@ describe('entry at a higher level', () => {
   it('beginners start with the first quest only, B1 players can start B1 work', () => {
     expect(new Set(open('PreA1'))).toEqual(new Set(['PreA1']));
     expect(open('B1')).toContain('B1');
+  });
+});
+
+describe('review regressions', () => {
+  it('rehearsal after a card schedules memory without raising the estimate', () => {
+    const s = newSave();
+    applyAttempt(s, { id: 'w_apple', level: 'PreA1', skill: 'reading', ok: true, noEvidence: true });
+    expect(s.cards.w_apple).toBeDefined();
+    expect(s.evidence.reading).toEqual([]);
+  });
+  it('accepts American spelling', () => {
+    expect(normalize('My favorite color is gray, Mom.')).toBe(normalize('My favourite colour is grey, mum'));
   });
 });

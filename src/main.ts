@@ -12,7 +12,7 @@ import { dueIds, stage } from './learning/srs';
 import { levelIndex } from './learning/proficiency';
 import { sfx } from './audio/audio';
 import { h, modal, onModalChange, toast, ui } from './ui/dom';
-import { level, speak, speakButton, type Ctx } from './ui/context';
+import { level, speak, speakButton, viMode, type Ctx } from './ui/context';
 import { ask, challengeFor, learnCard, practice, record } from './ui/challenge';
 import { dialogue } from './ui/dialogue';
 import { build, mystery, sequence, serve, write } from './ui/steps';
@@ -88,7 +88,7 @@ function activeQuest() {
 
 function nextMain(): Quest | null {
   // someone who tested higher is pointed at their own level first, not at the beginning
-  const at = levelIndex(save.placed ?? 'PreA1') - 1;
+  const at = Math.min(levelIndex(save.placed ?? 'PreA1') - 1, levelIndex('A2'));
   return QUESTS.find((q) => q.main && levelIndex(q.level) >= at && stateOf(q) === 'available') ??
     QUESTS.find((q) => q.main && stateOf(q) === 'available') ?? QUESTS.find((q) => stateOf(q) === 'available') ?? null;
 }
@@ -183,7 +183,8 @@ function drawTracker() {
     if (step?.type === 'find') {
       world.setMarker(null);
       tracker.replaceChildren(h('b', {}, `📜 ${q.title.en}`), h('div', {}, speakButton(ctx, step.instruction.en), ' ', step.instruction.en),
-        h('button', { class: 'ghost small', onclick: () => { findHinted = true; world.setMarker({ spot: step.spot }); toast(step.instruction.vi, 5000); } }, '💡 Gợi ý'));
+        viMode(ctx) === 'show' ? h('div', { class: 'vi' }, step.instruction.vi) : '',
+        h('button', { class: 'ghost small', onclick: () => { world.setMarker({ spot: step.spot }); toast(step.instruction.vi, 5000); } }, '💡 Gợi ý'));
     } else {
       world.setMarker({ npc: q.npc });
       tracker.replaceChildren(h('b', {}, `📜 ${q.title.en}`), h('div', {}, `Gặp ${npcById(q.npc).name} hoặc bấm tiếp tục`),
@@ -191,7 +192,20 @@ function drawTracker() {
     }
     return;
   }
+  const waiting = QUESTS.find((q) => q.main && !save.questsDone.includes(q.id) && q.requires.every((r) => save.questsDone.includes(r)) && stateOf(q) === 'locked');
   const next = nextMain();
+  if (waiting && !next?.main) {
+    const open = openZones(save);
+    const zone = npcZone(npcById(waiting.npc));
+    if (zone && !open.has(zone)) {
+      const grey = world.wordPositions().filter((w) => !w.awake && open.has(w.zone))
+        .sort((a, b) => Math.hypot(a.x - world.pos.x, a.z - world.pos.z) - Math.hypot(b.x - world.pos.x, b.z - world.pos.z))[0];
+      world.setMarker(grey ? { x: grey.x, z: grey.z } : null);
+      tracker.replaceChildren(h('b', {}, `🎨 Đánh thức thêm ${ZONE_INFO[zone].need - save.awakened.length} từ`),
+        h('div', {}, `để mở ${ZONE_INFO[zone].vi} (${save.awakened.length}/${ZONE_INFO[zone].need}). Đi tới bong bóng xám dưới mũi tên vàng.`));
+      return;
+    }
+  }
   if (next) {
     world.setMarker({ npc: next.npc });
     tracker.replaceChildren(h('b', {}, `❗ ${npcById(next.npc).name} cần bạn`), h('div', {}, next.hookVi));
@@ -205,7 +219,6 @@ function drawTracker() {
 
 // ---------- quests ----------
 
-let findHinted = false;
 
 async function runStep(q: Quest, step: Step, key: string): Promise<boolean> {
   const npc = npcById(q.npc);
@@ -221,11 +234,11 @@ async function runStep(q: Quest, step: Step, key: string): Promise<boolean> {
       const intro = h('div', {}, h('p', {}, h('b', {}, `${npc.name}: `), step.intro.en, speakButton(ctx, step.intro.en)), h('p', { class: 'vi' }, step.intro.vi));
       return (await practice(ctx, `🎯 ${q.title.en}`, ids, { intro })).finished;
     }
-    case 'serve': return serve(ctx, key, step);
-    case 'sequence': return sequence(ctx, key, step);
-    case 'build': return build(ctx, key, step);
-    case 'mystery': return mystery(ctx, key, step);
-    case 'write': return write(ctx, key, step);
+    case 'serve': return serve(ctx, key, step, q.level);
+    case 'sequence': return sequence(ctx, key, step, q.level);
+    case 'build': return build(ctx, key, step, q.level);
+    case 'mystery': return mystery(ctx, key, step, q.level);
+    case 'write': return write(ctx, key, step, q.level);
     case 'find': return false; // completed by walking there, see checkFind()
   }
 }
@@ -240,7 +253,6 @@ async function runQuest(q: Quest) {
       const i = save.quest.step;
       const step = q.steps[i];
       if (step.type === 'find') {
-        findHinted = false;
         drawTracker();
         speak(ctx, step.instruction.en);
         toast(`🧭 ${step.instruction.en}`, 5000);
@@ -274,7 +286,6 @@ function checkErrand() {
   if (!e || busy) return;
   const [x, z] = SPOT_POS[e.spot];
   if (Math.hypot(world.pos.x - x, world.pos.z - z) > 6.5) return;
-  applyAttempt(save, { id: `errand:${e.spot}`, level: level(ctx), skill: 'listening', ok: true, hinted: errandHinted, expected: e.say.en });
   errands.shift();
   toast('📦 Giao đúng nơi!');
   sfx.good();
@@ -290,7 +301,6 @@ function checkFind() {
   if (step?.type !== 'find') return;
   const [x, z] = SPOT_POS[step.spot];
   if (Math.hypot(world.pos.x - x, world.pos.z - z) > 6.5) return;
-  applyAttempt(save, { id: `q:${q.id}:${save.quest!.step}`, level: q.level, skill: 'listening', ok: true, hinted: findHinted, expected: step.instruction.en });
   save.quest!.step++;
   sfx.quest();
   toast('✨ Đúng chỗ rồi!');
@@ -344,16 +354,19 @@ async function wordOrb(id: string) {
     }
     let abandoned = false;
     const m = modal('🎨 Đánh thức từ', { onClose: () => (abandoned = true) });
-    await learnCard(ctx, id, m.body);
+    await Promise.race([learnCard(ctx, id, m.body), m.closed]);
+    let missed = false;
     for (const kind of ['listen', 'recall'] as const) {
       let ok = false;
       while (!ok && !abandoned) {
         const ch = challengeFor(ctx, id, kind)!;
         const first = !save.cards[id];
-        const r = await ask(ctx, ch, m.body);
+        const r = await Promise.race([ask(ctx, ch, m.body), m.closed]);
         if (abandoned) return;
         ok = !!r?.ok;
-        if (r && (first || r.ok)) record(ctx, ch, r);
+        // right after the card this is rehearsal, and after a miss it is not a clean recall
+        if (r && (first || r.ok)) record(ctx, ch, { ...r, hinted: r.hinted || missed }, true);
+        missed ||= !ok;
       }
     }
     if (abandoned) return;
@@ -374,7 +387,7 @@ async function wordOrb(id: string) {
 }
 
 async function encounter(zone: ZoneId) {
-  if (busy) return;
+  if (busy || (zone === 'harbor' && save.questsDone.length < 3)) return;
   const ids = reviewQueue(save, knownIds, 4);
   if (ids.length < 2) return;
   busy++;
@@ -451,6 +464,7 @@ onModalChange((open) => {
   world.frozen = open;
   hud.classList.toggle('behind', open);
   if (open) { keys.clear(); endStick(); }
+  else world.graceWisps(8);
 });
 
 // ---------- passers-by ----------
@@ -534,7 +548,7 @@ titleScreen(ctx, !!stored?.placed, async () => {
   await placementTest(ctx);
   world.teleport(save.pos[0], save.pos[1]);
   begin();
-  toast('Đi bằng WASD / phím mũi tên / cần điều khiển. Đến chỗ dấu ❗ nhé!', 6000);
+  toast(matchMedia('(pointer: coarse)').matches ? 'Kéo cần tròn để đi. Đến chỗ dấu ❗ nhé!' : 'Đi bằng WASD hoặc phím mũi tên. Đến chỗ dấu ❗ nhé!', 6000);
 }, begin);
 
 addEventListener('pagehide', () => { if (started) { save.pos = [world.pos.x, world.pos.z]; persist(save); } });
