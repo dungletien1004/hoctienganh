@@ -301,7 +301,7 @@ export function daily(c: Ctx) {
 export function settings(c: Ctx, onApply: () => void) {
   const m = modal('⚙️ Cài đặt');
   const s = c.save.settings;
-  const apply = () => { setVolumes(s.music, s.sfx); c.commit(); onApply(); };
+  const apply = () => { setVolumes(s.music, s.sfx); document.body.classList.toggle('big-text', s.bigText); c.commit(); onApply(); };
   const slider = (label: string, key: 'music' | 'sfx' | 'voiceRate', min: number, max: number) =>
     h('label', {}, label, h('input', { type: 'range', min, max, step: 0.05, value: String(s[key]), oninput: (e: Event) => { s[key] = +(e.target as HTMLInputElement).value; apply(); } }));
   const select = (label: string, value: string, options: [string, string][], set: (v: string) => void) =>
@@ -322,6 +322,7 @@ export function settings(c: Ctx, onApply: () => void) {
     slider('Tốc độ giọng đọc', 'voiceRate', 0.5, 1.2),
     select('Hỗ trợ tiếng Việt', s.viHints, [['auto', 'Tự giảm theo trình độ'], ['always', 'Luôn hiện'], ['never', 'Chỉ khi bấm']], (v) => (s.viHints = v as typeof s.viHints)),
     select('Đồ họa (áp dụng khi tải lại)', s.quality, [['high', 'Đẹp'], ['low', 'Nhẹ máy']], (v) => (s.quality = v as typeof s.quality)),
+    h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: s.bigText, onchange: (e: Event) => { s.bigText = (e.target as HTMLInputElement).checked; apply(); } }), 'Chữ to'),
     canRecognise()
       ? h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: s.mic, onchange: (e: Event) => { s.mic = (e.target as HTMLInputElement).checked; apply(); } }),
           'Bật luyện nói bằng micro. Lưu ý: trình duyệt có thể gửi giọng nói của bạn đến máy chủ của hãng trình duyệt để nhận dạng.')

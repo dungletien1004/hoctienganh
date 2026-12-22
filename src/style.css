@@ -150,3 +150,6 @@ label.check { grid-template-columns: auto 1fr; gap: 10px; align-items: start; fo
 .retell { display: grid; gap: 8px; }
 .retell-card { display: flex; gap: 10px; align-items: center; background: #fff; border: 2px solid #e3dccb; border-radius: 14px; padding: 6px 12px; }
 .retell-card .big-icon { font-size: 30px; margin: 0; }
+
+/* "Chữ to": scale the reading surfaces, not the island */
+.big-text .modal-body, .big-text .tracker, .big-text .toast, .big-text .dialogue { zoom: 1.18; }

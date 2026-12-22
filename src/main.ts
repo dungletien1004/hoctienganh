@@ -797,6 +797,7 @@ function storySoFar() {
 }
 
 function begin() {
+  document.body.classList.toggle('big-text', save.settings.bigText);
   started = true;
   hud.hidden = false;
   welcomeBack();

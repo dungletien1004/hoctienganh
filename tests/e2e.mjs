@@ -191,6 +191,13 @@ if (!(await page.evaluate(() => !!document.activeElement?.closest('.overlay'))))
 await page.keyboard.press('Escape');
 if (await page.locator('.overlay').count()) jobErrors.push('Escape did not close the panel');
 
+// large text: the switch takes effect at once
+await close();
+await page.getByRole('button', { name: 'Cài đặt' }).click();
+await page.getByLabel('Chữ to').check();
+if (!(await page.evaluate(() => document.body.classList.contains('big-text')))) jobErrors.push('big text not applied');
+await page.getByLabel('Chữ to').uncheck();
+
 // tapping beyond the fountain walks round it instead of stopping against it
 await close();
 const round = await page.evaluate(async () => {
