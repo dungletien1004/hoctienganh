@@ -482,13 +482,20 @@ function checkErrand() {
   commit();
 }
 
+/** When the current find step was first checked, so that its instruction can be read. */
+let findSeen = { key: '', at: 0, thereAlready: false };
+
 function checkFind() {
   const q = activeQuest();
   if (!q || busy) return;
   const step = q.steps[save.quest!.step];
   if (step?.type !== 'find') return;
   const [x, z] = SPOT_POS[step.spot];
-  if (Math.hypot(world.pos.x - x, world.pos.z - z) > 6.5) return;
+  const there = Math.hypot(world.pos.x - x, world.pos.z - z) <= 6.5;
+  const key = `${q.id}:${save.quest!.step}`;
+  if (findSeen.key !== key) findSeen = { key, at: performance.now(), thereAlready: there };
+  // standing on the spot when the task appears must not finish it before it can be read
+  if (!there || (findSeen.thereAlready && performance.now() - findSeen.at < 3000)) return;
   save.quest!.step++;
   sfx.quest();
   world.setCarry(null);
