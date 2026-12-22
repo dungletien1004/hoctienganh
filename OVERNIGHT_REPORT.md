@@ -22,6 +22,10 @@ Mở http://localhost:5173.
 - **Trang trí sân:** mua vật đã đánh thức bằng xu, bày ở bến cảng kèm tên tiếng Anh.
 - **Chạm hoặc bấm xuống đất để đi**, chào mừng khi quay lại, âm thanh theo khu.
 - **Học:** tự gõ trước khi xem lựa chọn, nút "Chưa nhớ", sổ Trí nhớ (đúng sau 1 ngày, 1 tuần), Tai thính nhiều giọng ưu tiên âm hay sai, lá thư có một chỗ nghe rồi điền.
+- **Việc làm mới:** tính tiền (-teen/-ty), sửa biển hiệu (lỗi người Việt), đặt đồ theo giới từ, chỉ đường cho khách, kể lại cho Momo.
+- **Sau kết truyện:** tiệc đèn trời và pháo hoa, mục tiêu "Đảo rực rỡ", Sương quay lại mỗi ngày, thư Wren mỗi ngày một câu.
+- **Đánh giá độc lập lần 3 và 4** đã xử lý; điểm lần 4: vui 6,5, dễ tiếp cận 7, học 6, nhớ lâu 6, quay lại 6, đồ hoạ 7, điện thoại 7 (xem `docs/REVIEW.md`).
+- **Stop hook bị từ chối:** chế độ tự động không cho tạo hook chặn dừng, nên việc tự tiếp tục chỉ dựa vào lịch 20 phút một lần.
 - **Lịch tắt máy 03:00** đã đặt (`EchoIsle-TatMay-0300`, xem `docs/OVERNIGHT.md`); lịch tự tiếp tục mỗi 20 phút.
 - **Sương Chúa**: đánh thức hết từ một khu thì xuất hiện thử thách 10 câu, đúng từ 7 trở lên để giải phóng khu.
 - **Thành tựu**: tab mới trong Sổ tay.
