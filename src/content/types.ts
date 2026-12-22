@@ -85,3 +85,19 @@ export interface Quest {
   reward: { coins: number; xp: number; item?: string };
   outro: Line[];
 }
+
+/** Ambient one-liners an NPC says as you walk past, by time of day. */
+export interface Chatter { npc: string; day: Line[]; night: Line[]; rain: Line[]; }
+
+/** A "lost page": a short graded reading hidden somewhere on the island. */
+export interface Page {
+  id: string;            // 'p_01'
+  level: Level;
+  zone: ZoneId;
+  title: Line;
+  lines: Line[];         // 3-8 sentences
+  question: Line;
+  options: Line[];       // exactly 3
+  answer: number;
+  explainVi: string;
+}
