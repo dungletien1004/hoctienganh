@@ -13,6 +13,7 @@ import { storyOver } from '../game/after';
 import { dayKey } from '../core/util';
 import type { Line } from '../content/types';
 import { SIGNS } from '../content/signs';
+import { PATTERNS } from '../content/patterns';
 import { PAGES } from '../content/pages';
 import { readPage } from './pages';
 import { BADGES } from '../game/achievements';
@@ -75,6 +76,15 @@ export function notebook(c: Ctx) {
         h('div', {}, `Bạn trả lời: ${e.given || '—'} · Đúng: ${e.expected} · Sai ${e.count} lần`),
         d ? h('div', { class: 'why' }, d.explainVi) : '');
     })) : h('p', {}, 'Chưa có lỗi nào được ghi lại.')),
+  };
+  // a pattern card is shown once in play; here it can be read again
+  tabs['Mẫu câu'] = () => {
+    const met = new Set(c.drills.filter((d) => c.save.cards[d.id]).map((d) => d.point));
+    const cards = Object.entries(PATTERNS).filter(([point]) => met.has(point));
+    return h('div', {}, cards.length ? h('div', {}, ...cards.map(([, p]) => h('div', { class: 'error-note' },
+      h('b', {}, p.rule),
+      ...p.examples.map((e) => h('div', {}, e, ' ', speakButton(c, e))))))
+      : h('p', {}, 'Mẫu câu sẽ hiện ở đây sau khi bạn gặp chúng trong nhiệm vụ.'));
   };
   tabs['Thành tựu'] = () => h('div', { class: 'shop' }, ...BADGES.map((b) => {
     const has = c.save.badges.includes(b.id);
