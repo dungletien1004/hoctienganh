@@ -13,6 +13,8 @@ Mở http://localhost:5173.
 - **Việc làm thêm** (nút 💼): phục vụ quán (câu gọi món khó dần theo trình độ) và giao hàng (nghe địa chỉ, tự tìm đường). 3 ca đầu mỗi ngày trả lương đủ.
 - **Săn tiếng vọng** (trong 💼): nghe tên rồi tìm đúng vật trên đảo, chữ bị ẩn; lần chọn đầu của mỗi lượt được ghi vào kỹ năng Nghe.
 - **Điện thoại:** menu gập gọn, màn ngang chật hơn, phản hồi tự cuộn vào tầm nhìn.
+- **Lá thư của Wren** (📅 Hôm nay): mỗi ngày ghé đảo đọc được thêm một câu, 14 câu.
+- **Ghép chữ** có nút "Kiểm tra", bấm nhầm ô cuối còn sửa được.
 - **Sương Chúa**: đánh thức hết từ một khu thì xuất hiện thử thách 10 câu, đúng từ 7 trở lên để giải phóng khu.
 - **Thành tựu**: tab mới trong Sổ tay.
 - Người kiểm tra đầu vào ở trình độ cao nhận được ngay nhiệm vụ đúng cấp.

@@ -4,13 +4,14 @@ import { newSave, persist, migrate, wipe } from '../core/save';
 import { skillLevel, accuracyAt, MIN_SAMPLES } from '../learning/proficiency';
 import { dueIds, stage } from '../learning/srs';
 import { DAILY, newWords, reviewQueue, openZones, rollDay } from '../game/rules';
+import { LETTER } from '../content/letter';
 import { PAGES } from '../content/pages';
 import { readPage } from './pages';
 import { BADGES } from '../game/achievements';
 import { canRecognise, setVolumes, sfx } from '../audio/audio';
 import { ISLAND_RADIUS, ZONE_INFO } from '../world/layout';
 import { h, modal, toast } from './dom';
-import { level, speakButton, type Ctx } from './context';
+import { level, speakButton, type Ctx, lineEl } from './context';
 import { practice } from './challenge';
 
 export const LEVEL_NAMES: Record<Level, string> = { PreA1: 'Pre-A1', A1: 'A1', A2: 'A2', B1: 'B1', B2: 'B2', C1: 'C1', C2: 'C2' };
@@ -151,6 +152,15 @@ export function garden(c: Ctx) {
   );
 }
 
+/** A reason to come back: each visiting day uncovers one more sentence. */
+function letter(c: Ctx) {
+  const shown = Math.min(Math.max(1, c.save.streak.days), LETTER.length);
+  return h('div', { class: 'clue' },
+    h('b', {}, `✉️ Lá thư của Wren (${shown}/${LETTER.length} câu)`),
+    ...LETTER.slice(0, shown).map((line) => lineEl(c, line, undefined, true)),
+    shown < LETTER.length ? h('p', { class: 'hint' }, 'Mai quay lại, nét chữ sẽ hiện thêm một câu.') : '');
+}
+
 export function daily(c: Ctx) {
   rollDay(c.save);
   const m = modal('📅 Mục tiêu hôm nay');
@@ -163,6 +173,7 @@ export function daily(c: Ctx) {
   const done = rows.every(([, a, b]) => a >= b);
   m.body.append(
     h('p', {}, `📆 Số ngày bạn đã ghé đảo: ${c.save.streak.days}`),
+    letter(c),
     h('div', { class: 'skills' }, ...rows.map(([name, a, b]) => h('div', { class: 'skill' }, h('span', {}, name), h('div', { class: 'bar' }, h('i', { style: `width:${Math.min(100, (a / b) * 100)}%` })), h('b', {}, `${Math.min(a, b)}/${b}`)))),
     h('button', { class: 'primary', disabled: !done || d.claimed, onclick: () => {
       d.claimed = true;

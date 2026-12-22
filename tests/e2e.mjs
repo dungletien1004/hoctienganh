@@ -99,6 +99,8 @@ for (let i = 0; i < 300 && (await page.locator('.overlay').count()); i++) {
     if (go) return go.click();
     const input = m.querySelector('input[type=text]:not(:disabled)');
     if (input) { input.value = 'x'; return [...m.querySelectorAll('button')].find((b) => b.textContent === 'Kiểm tra').click(); }
+    const full = m.querySelector('.rack') && [...m.querySelectorAll('button')].find((b) => b.textContent === 'Kiểm tra' && !b.disabled);
+    if (full) return full.click();
     (m.querySelector('.rack .tile:not(:disabled)') ?? m.querySelector('.option:not(:disabled)'))?.click();
   });
 }
@@ -165,6 +167,11 @@ await page.locator('.overlay .x').click();
 await page.getByRole('button', { name: 'Thêm' }).click();
 if (!(await page.getByRole('button', { name: 'Cài đặt' }).isVisible())) errors.push('phone menu did not unfold');
 await shot('10-phone-menu');
+await page.getByRole('button', { name: 'Hôm nay' }).click();
+if (!(await page.getByText(/Lá thư của Wren/).isVisible())) errors.push('no letter');
+await shot('12-letter');
+await page.locator('.overlay .x').click();
+await page.getByRole('button', { name: 'Thêm' }).click();
 await page.setViewportSize({ width: 844, height: 390 });
 await page.waitForTimeout(500);
 await shot('11-landscape');

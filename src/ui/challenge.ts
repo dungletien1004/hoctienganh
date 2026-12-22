@@ -107,13 +107,15 @@ export function ask(c: Ctx, ch: Challenge, body: HTMLElement, opts: { grade?: bo
       const slots = h('div', { class: 'slots' });
       const draw = () => {
         slots.replaceChildren(...picked.map((t) => h('button', { class: 'tile', onclick: () => { picked.splice(picked.indexOf(t), 1); t.disabled = false; draw(); } }, t.textContent!)));
-        if (picked.length === ch.answer.length) submit(picked.map((t) => t.textContent).join(''));
+        check.disabled = picked.length !== ch.answer.length;
       };
+      // submitting by itself would punish a mistap on the last tile
+      const check = h('button', { class: 'primary', disabled: true, onclick: () => submit(picked.map((t) => t.textContent).join('')) }, 'Kiểm tra');
       const rack = h('div', { class: 'rack' }, ...ch.tiles!.map((l) => {
         const t = h('button', { class: 'tile', onclick: () => { t.disabled = true; picked.push(t); draw(); } }, l);
         return t;
       }));
-      area.append(slots, rack);
+      area.append(slots, rack, check);
     };
 
     const speakIt = () => {
