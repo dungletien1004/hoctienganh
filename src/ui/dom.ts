@@ -34,8 +34,9 @@ export function modal(title: string, opts: { onClose?: () => void; closable?: bo
     if (closed) return;
     closed = true;
     el.remove();
-    before?.focus?.();
     onChange(--open > 0);
+    // after onChange: the menu button is hidden with the HUD until then
+    before?.focus?.();
     opts.onClose?.();
     gone(null);
   };

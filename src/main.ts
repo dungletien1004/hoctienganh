@@ -1,3 +1,4 @@
+import { LETTER_AFTER } from './content/letter';
 import { blank } from './learning/challenge';
 import './style.css';
 import { WORDS } from './content/words';
@@ -310,6 +311,8 @@ function commit() {
 }
 
 function drawTracker() {
+  // while putting things down the panel shrinks so the rings behind it stay visible
+  tracker.classList.toggle('placing', !!placing);
   const quest = activeQuest();
   const walking = quest?.steps[save.quest!.step];
   world.setCarry(placing ? placing.queue[0].thing : walking?.type === 'find' ? walking.carry ?? null : null);
@@ -326,7 +329,7 @@ function drawTracker() {
   if (hunt) {
     world.setMarker(null);
     tracker.replaceChildren(h('b', {}, `🔊 Săn tiếng vọng (${hunt.total - hunt.queue.length + 1}/${hunt.total})`),
-      h('div', {}, canSpeak() ? (huntClue() ? `Nghe cả câu, đoán từ bị “hmm” (bắt đầu bằng “${huntWord().en[0]}”) rồi tới đúng vật.` : 'Nghe rồi tới đúng vật đó.') : huntClue() ? `${huntClue()} (máy không có giọng đọc)` : `Tới đúng vật: “${huntWord().en}” (máy không có giọng đọc)`),
+      h('div', {}, canSpeak() ? (huntClue() ? `Nghe cả câu, đoán từ bị “hmm” (bắt đầu bằng “${huntWord().en[0]}”) rồi tới đúng vật.` : 'Nghe rồi tới đúng vật đó.') : huntClue() ? `${huntClue()} (từ bắt đầu bằng “${huntWord().en[0]}”, máy không có giọng đọc)` : `Tới đúng vật: “${huntWord().en}” (máy không có giọng đọc)`),
       h('div', { class: 'row' },
         h('button', { class: 'speak', onclick: sayHunt }, '🔊 Nghe lại'),
         h('button', { class: 'ghost small', onclick: endHunt }, 'Thôi')));
@@ -813,11 +816,15 @@ function welcomeBack() {
   if (!last || last === dayKey()) return;
   const due = reviewQueue(save, knownIds, 5);
   const fog = foggyZone(save, dayKey());
-  if (fog) toast(`🌫️ Sương vừa quay lại ${ZONE_INFO[fog].vi}. Đến đó đuổi nó đi nhé.`, 6000);
   const m = modal('👋 Chào mừng bạn trở lại!');
   m.body.append(
     lineEl(ctx, { en: 'Welcome back! The island missed you.', vi: 'Mừng bạn quay lại! Cả đảo nhớ bạn đấy.' }),
     h('p', {}, due.length ? 'Vài từ đang chờ được tưới. Ôn một chút rồi đi chơi tiếp nhé?' : 'Đi một vòng xem hôm nay có gì mới nhé.'),
+    // every reason to stay today, in one place
+    h('ul', { class: 'recap' },
+      fog ? h('li', {}, `🌫️ Sương quay lại ${ZONE_INFO[fog].vi}`) : '',
+      storyOver(save) ? (save.afterDay !== dayKey() && save.afterLetter < LETTER_AFTER.length ? h('li', {}, '🕊️ Wren có câu thư mới (📅 Hôm nay)') : '')
+        : h('li', {}, '✉️ Lá thư có thêm nét chữ (📅 Hôm nay)')),
     h('div', { class: 'row' },
       due.length ? h('button', { class: 'primary', onclick: () => { m.close(); void practice(ctx, '🌱 Tưới lại từ cũ', due); } }, `Ôn ${due.length} mục`) : '',
       h('button', { class: 'ghost', onclick: () => m.close() }, 'Để sau')),

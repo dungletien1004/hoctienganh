@@ -153,3 +153,8 @@ label.check { grid-template-columns: auto 1fr; gap: 10px; align-items: start; fo
 
 /* "Chữ to": scale the reading surfaces, not the island */
 .big-text .modal-body, .big-text .tracker, .big-text .toast, .big-text .dialogue { zoom: 1.18; }
+
+@media (max-width: 560px) {
+  .tracker.placing { padding: 4px 10px; gap: 2px; font-size: 13px; background: rgba(255,250,240,.72); }
+  .tracker.placing > b, .tracker.placing > small { display: none; }
+}
