@@ -1,15 +1,17 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as kit from './kit';
+import { setModelGrey, wordModel } from './models';
+import { createLife } from './life';
 import { makeCharacter, makePet, makeWisp, type Character } from './characters';
 import { ISLAND_RADIUS, SPOT_POS, ZONE_INFO, zoneAt } from './layout';
 import { clamp, lerp, mulberry32 } from '../core/util';
 import { ZONES, type Npc, type SpotId, type Word, type ZoneId } from '../content/types';
 
-export interface Near { kind: 'npc' | 'word' | 'garden' | 'boss'; id: string; }
+export interface Near { kind: 'npc' | 'word' | 'garden' | 'boss' | 'page'; id: string; }
 export interface MoveInput { x: number; y: number; }
 
-interface WordObj { word: Word; node: THREE.Group; icon: THREE.Sprite; label: THREE.Sprite | null; awake: boolean; x: number; z: number; }
+interface WordObj { word: Word; node: THREE.Group; model: THREE.Group | null; icon: THREE.Sprite; label: THREE.Sprite | null; awake: boolean; x: number; z: number; }
 interface NpcObj { npc: Npc; ch: Character; mark: THREE.Sprite; markText: string; x: number; z: number; }
 interface Wisp { node: THREE.Group; zone: ZoneId; x: number; z: number; phase: number; cooldown: number; }
 interface Collider { x: number; z: number; r: number; }
@@ -40,6 +42,10 @@ export class World {
   private water!: THREE.Mesh;
   private gardenGroup = new THREE.Group();
   private bosses = new Map<ZoneId, THREE.Group>();
+  private life: ReturnType<typeof createLife>;
+  private pages = new Map<string, THREE.Group>();
+  /** 0 = day, 1 = deep night */
+  night = 0;
   private animated: { flames: THREE.Object3D[]; beams: THREE.Object3D[] } = { flames: [], beams: [] };
   private marker: THREE.Group;
   private markerTarget: [number, number] | null = null;
@@ -51,7 +57,7 @@ export class World {
   pos = new THREE.Vector3(0, 0, 58);
   private heading = Math.PI;
   camYaw = 0;
-  camPitch = 0.55;
+  camPitch = 0.66;
   camDist = 15;
   time = DAY_SECONDS * 0.18;
   frozen = false;
@@ -79,6 +85,8 @@ export class World {
     this.buildLandmarks();
     this.mergeStatic();
     this.buildNature();
+    this.life = createLife(high ? 'high' : 'low');
+    this.scene.add(this.life.group);
     this.marker = this.buildMarker();
     this.rain = this.buildRain();
     this.setPlayerLook({ skin: '#f2c49b', hair: '#3b2a20', top: '#e8684a', bottom: '#3d5a80' });
@@ -353,11 +361,16 @@ export class World {
         const node = kit.group();
         node.position.set(x, 0, z);
         const awake = awakened.has(word.id);
-        const icon = kit.sprite(word.icon, { bubble: true, grey: !awake, size: 1.6 });
-        icon.position.y = 1.6;
+        const model = wordModel(word.id);
+        const icon = kit.sprite(word.icon, { bubble: true, grey: !awake, size: model ? 0.8 : 1.6 });
+        icon.position.y = model ? 2.3 : 1.6;
+        if (model) {
+          setModelGrey(model, !awake);
+          node.add(model);
+        }
         const ring = kit.mesh(kit.cyl(0.75, 0.9, 0.18, 12), 0xbdb8c9, 0, 0.09, 0, false);
         node.add(ring, icon);
-        const obj: WordObj = { word, node, icon, label: null, awake, x, z };
+        const obj: WordObj = { word, node, model, icon, label: null, awake, x, z };
         if (awake) this.labelWord(obj);
         this.scene.add(node);
         this.words.push(obj);
@@ -367,7 +380,7 @@ export class World {
 
   private labelWord(o: WordObj) {
     o.label = kit.sprite(o.word.en, { size: 3.4 });
-    o.label.position.y = 2.85;
+    o.label.position.y = o.model ? 2.95 : 2.85;
     o.node.add(o.label);
   }
 
@@ -377,8 +390,9 @@ export class World {
     o.awake = true;
     o.node.remove(o.icon);
     kit.disposeSprite(o.icon);
-    o.icon = kit.sprite(o.word.icon, { bubble: true, size: 1.6 });
-    o.icon.position.y = 1.6;
+    o.icon = kit.sprite(o.word.icon, { bubble: true, size: o.model ? 0.8 : 1.6 });
+    o.icon.position.y = o.model ? 2.3 : 1.6;
+    if (o.model) setModelGrey(o.model, false);
     o.node.add(o.icon);
     this.labelWord(o);
     this.burst(o.x, 1.6, o.z);
@@ -455,6 +469,36 @@ export class World {
     }
   }
 
+  /** Lost pages lie near the edge of their zone, away from the paths. */
+  setPages(list: readonly { id: string; zone: ZoneId }[], collected: ReadonlySet<string>) {
+    const index: Partial<Record<ZoneId, number>> = {};
+    for (const page of list) {
+      const i = (index[page.zone] = (index[page.zone] ?? 0) + 1);
+      let node = this.pages.get(page.id);
+      if (!node) {
+        const zone = ZONE_INFO[page.zone];
+        let x = zone.x, z = zone.z;
+        for (let tries = 0; tries < 40; tries++) {
+          const a = i * 1.9 + zone.x * 0.13 + tries * 0.55;
+          const r = zone.r * (0.82 - (tries % 4) * 0.09);
+          x = zone.x + Math.cos(a) * r;
+          z = zone.z + Math.sin(a) * r;
+          if (Math.hypot(x, z) < ISLAND_RADIUS - 4 && this.colliders.every((c) => Math.hypot(x - c.x, z - c.z) > c.r + 1) &&
+            this.words.every((o) => Math.hypot(x - o.x, z - o.z) > 3)) break;
+        }
+        node = kit.group(kit.mesh(kit.box(0.6, 0.8, 0.06), 0xfff1cf, 0, 0, 0), kit.mesh(kit.box(0.7, 0.12, 0.14), 0xc9863f, 0, 0.42, 0), kit.mesh(kit.box(0.7, 0.12, 0.14), 0xc9863f, 0, -0.42, 0));
+        node.position.set(x, 1.1, z);
+        this.scene.add(node);
+        this.pages.set(page.id, node);
+      }
+      node.visible = !collected.has(page.id);
+    }
+  }
+
+  pagePositions() { return [...this.pages].map(([id, n]) => ({ id, x: n.position.x, z: n.position.z })); }
+
+  get raining() { return this.rainLeft > 0; }
+
   /** The great wisps still waiting in fully restored zones. */
   setBosses(zones: ReadonlySet<ZoneId>) {
     for (const [id, node] of this.bosses) {
@@ -467,8 +511,8 @@ export class World {
       if (this.bosses.has(id)) continue;
       const z = ZONE_INFO[id];
       const node = makeWisp();
-      node.scale.setScalar(3.2);
-      node.position.set(z.x + z.r * 0.3, 3.4, z.z + z.r * 0.3);
+      node.scale.setScalar(2);
+      node.position.set(z.x + z.r * 0.3, 4.6, z.z + z.r * 0.3);
       const name = kit.sprite('Sương Chúa', { size: 2.4 });
       name.position.y = 1.4;
       node.add(name);
@@ -536,6 +580,7 @@ export class World {
     const word = this.words.filter((w) => d(w.x, w.z) < 2.6).sort((a, b) => d(a.x, a.z) - d(b.x, b.z))[0];
     if (word) return { kind: 'word', id: word.word.id };
     for (const [id, b] of this.bosses) if (d(b.position.x, b.position.z) < 5.5) return { kind: 'boss', id };
+    for (const [id, p] of this.pages) if (p.visible && d(p.position.x, p.position.z) < 2.6) return { kind: 'page', id };
     if (d(...SPOT_POS.garden) < 8) return { kind: 'garden', id: 'garden' };
     return null;
   }
@@ -595,15 +640,20 @@ export class World {
     for (const w of this.words) {
       // fog hides distant bubbles anyway: skip drawing them
       w.node.visible = Math.hypot(w.x - this.pos.x, w.z - this.pos.z) < 48;
-      w.icon.position.y = 1.6 + Math.sin(this.clock * 1.8 + w.x) * 0.16;
+      w.icon.position.y = (w.model ? 2.3 : 1.6) + Math.sin(this.clock * 1.8 + w.x) * 0.16;
     }
     this.updateWisps(dt);
     for (const b of this.bosses.values()) {
-      b.position.y = 3.4 + Math.sin(this.clock * 1.4) * 0.5;
+      b.position.y = 4.6 + Math.sin(this.clock * 1.4) * 0.4;
       b.rotation.y = Math.atan2(this.pos.x - b.position.x, this.pos.z - b.position.z);
     }
     this.updateEffects(dt);
     this.updateSky(dt);
+    this.life.update(dt, this.clock, this.pos, this.night);
+    for (const p of this.pages.values()) {
+      p.rotation.y += dt * 1.5;
+      p.position.y = 1.1 + Math.sin(this.clock * 2 + p.position.x) * 0.15;
+    }
     this.updateCamera(dt);
   }
 
@@ -670,6 +720,7 @@ export class World {
     const phase = (this.time / DAY_SECONDS) % 1; // 0 dawn, 0.25 noon, 0.5 dusk, 0.75 midnight
     const h = Math.sin(phase * Math.PI * 2);
     const day = clamp(h * 1.6 + 0.45, 0, 1);
+    this.night = 1 - day;
     const dusk = clamp(1 - Math.abs(h) * 3.2, 0, 1);
     const sky = new THREE.Color(0x1c2448).lerp(new THREE.Color(0xbfe3f2), day).lerp(new THREE.Color(0xf6b58a), dusk * 0.65);
     if (this.rainLeft > 0) sky.lerp(new THREE.Color(0x7d8ea3), 0.55);

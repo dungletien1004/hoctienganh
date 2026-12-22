@@ -4,6 +4,8 @@ import { newSave, persist, migrate, wipe } from '../core/save';
 import { skillLevel, accuracyAt, MIN_SAMPLES } from '../learning/proficiency';
 import { dueIds, stage } from '../learning/srs';
 import { DAILY, newWords, reviewQueue, openZones, rollDay } from '../game/rules';
+import { PAGES } from '../content/pages';
+import { readPage } from './pages';
 import { BADGES } from '../game/achievements';
 import { canRecognise, setVolumes, sfx } from '../audio/audio';
 import { ISLAND_RADIUS, ZONE_INFO } from '../world/layout';
@@ -49,6 +51,12 @@ export function notebook(c: Ctx) {
     const has = c.save.badges.includes(b.id);
     return h('div', { class: `item${has ? '' : ' dim'}` }, h('div', { class: 'big-icon' }, has ? b.icon : '❔'), h('b', {}, b.name), h('small', {}, b.how));
   }));
+  tabs['Trang sách'] = () => {
+    const found = PAGES.filter((p) => c.save.pages.includes(p.id));
+    return h('div', { class: 'answers' },
+      h('p', {}, `Đã tìm ${found.length}/${PAGES.length} trang. Trang giấy bay lơ lửng ở rìa mỗi khu.`),
+      ...found.map((p) => h('button', { class: 'option', onclick: () => readPage(c, p) }, `📄 ${p.title.en} · ${p.title.vi}`)));
+  };
   const content = h('div', {});
   const bar = h('nav', { class: 'tabs' }, ...Object.keys(tabs).map((name, i) => h('button', { class: i ? '' : 'on', onclick: (e: Event) => {
     bar.querySelectorAll('button').forEach((b) => b.classList.remove('on'));

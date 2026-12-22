@@ -17,6 +17,8 @@ export const BADGES: Badge[] = [
   count('quest10', '🏅', 'Bạn của làng', 'Xong 10 nhiệm vụ', (s) => s.questsDone.length, 10),
   count('job5', '🍽️', 'Nhân viên chăm chỉ', 'Làm 5 ca việc', (s) => s.shifts, 5),
   count('job25', '👔', 'Quản lý ca', 'Làm 25 ca việc', (s) => s.shifts, 25),
+  count('page1', '📄', 'Người đọc', 'Tìm và đọc 1 trang sách thất lạc', (s) => s.pages.length, 1),
+  count('page12', '📚', 'Người chép sử', 'Sưu tầm 12 trang', (s) => s.pages.length, 12),
   count('day3', '📆', 'Đều đặn', 'Ghé đảo 3 ngày', (s) => s.streak.days, 3),
   count('day30', '🗓️', 'Cư dân', 'Ghé đảo 30 ngày', (s) => s.streak.days, 30),
   count('memory20', '🧠', 'Nhớ lâu', '20 mục nhớ vững (ôn cách ngày)', strong, 20),

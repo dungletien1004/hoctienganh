@@ -110,6 +110,7 @@ label.check { grid-template-columns: auto 1fr; gap: 10px; align-items: start; fo
 .swatches span { width: 44px; font-weight: 600; }
 .swatch { width: 40px; height: 40px; min-height: 40px; border-radius: 50%; padding: 0; }
 .swatch.on { border-color: var(--ink); box-shadow: 0 0 0 3px #ffd23f; }
+.bark { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(150px + env(safe-area-inset-bottom)); width: max-content; max-width: min(92vw, 520px); background: var(--paper); border-radius: 16px; padding: 8px 14px; box-shadow: 0 6px 20px rgba(0,0,0,.2); }
 #toasts { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); display: grid; gap: 6px; justify-items: center; pointer-events: none !important; width: min(92vw, 520px); }
 .toast { background: var(--ink); color: #fff; padding: 8px 16px; border-radius: 99px; text-align: center; animation: pop .2s; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { CHATTER } from '../src/content/chatter';
 import { DRILLS } from '../src/content/drills';
+import { PAGES } from '../src/content/pages';
 import { NPCS } from '../src/content/npcs';
 import { QUESTS } from '../src/content/quests';
-import { LEVELS, SPOTS, ZONES, type Level, type Step } from '../src/content/types';
+import { LEVELS, SPOTS, ZONES, type Level, type Step, type ZoneId } from '../src/content/types';
 import { WORDS } from '../src/content/words';
 
 const words = new Map(WORDS.map((w) => [w.id, w]));
@@ -153,5 +155,44 @@ describe('quests', () => {
   it('keep the main story reachable from q_arrival', () => {
     const reaches = (id: string): boolean => id === 'q_arrival' || quests.get(id)!.requires.some(reaches);
     expect(QUESTS.filter((q) => !reaches(q.id)).map((q) => q.id)).toEqual([]);
+  });
+});
+
+describe('chatter', () => {
+  it('gives every npc exactly one set of 6 day, 3 night and 3 rain lines', () => {
+    expect(CHATTER.map((c) => c.npc).sort()).toEqual(NPCS.map((n) => n.id).sort());
+    for (const c of CHATTER) {
+      expect([c.day.length, c.night.length, c.rain.length], c.npc).toEqual([6, 3, 3]);
+      const all = [...c.day, ...c.night, ...c.rain];
+      for (const line of all) expect(line.en.trim() && line.vi.trim(), c.npc).toBeTruthy();
+      expect(duplicates(all.map((l) => l.en)), c.npc).toEqual([]);
+    }
+  });
+});
+
+describe('pages', () => {
+  const count: Record<Level, number> = { PreA1: 4, A1: 5, A2: 5, B1: 4, B2: 3, C1: 2, C2: 1 };
+  const zonesFor: Record<Level, ZoneId[]> = {
+    PreA1: ['harbor'], A1: ['village', 'farm'], A2: ['farm', 'forest'], B1: ['forest', 'town'],
+    B2: ['town'], C1: ['lighthouse'], C2: ['lighthouse'],
+  };
+
+  it('have unique ids and the planned number per level', () => {
+    expect(PAGES.length).toBe(24);
+    expect(duplicates(PAGES.map((p) => p.id))).toEqual([]);
+    for (const level of LEVELS) expect(PAGES.filter((p) => p.level === level).length, level).toBe(count[level]);
+  });
+
+  it('are well formed and placed in a zone that fits the level', () => {
+    for (const p of PAGES) {
+      expect(zonesFor[p.level], p.id).toContain(p.zone);
+      expect(p.lines.length, p.id).toBeGreaterThanOrEqual(3);
+      expect(p.lines.length, p.id).toBeLessThanOrEqual(8);
+      expect(p.options.length, p.id).toBe(3);
+      expect(p.options[p.answer], p.id).toBeDefined();
+      expect(duplicates(p.options.map((o) => o.en)), p.id).toEqual([]);
+      for (const line of [p.title, p.question, ...p.lines, ...p.options]) expect(line.en && line.vi, p.id).toBeTruthy();
+      expect(p.explainVi, p.id).toBeTruthy();
+    }
   });
 });

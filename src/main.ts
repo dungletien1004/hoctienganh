@@ -19,6 +19,9 @@ import { build, mystery, sequence, serve, write } from './ui/steps';
 import { earGame } from './ui/ears';
 import { jobBoard, payShift } from './ui/jobs';
 import { award } from './game/achievements';
+import { PAGES } from './content/pages';
+import { CHATTER } from './content/chatter';
+import { readPage } from './ui/pages';
 import type { Errand } from './game/jobs';
 import { shuffle } from './core/util';
 import { daily, garden, LEVEL_NAMES, map, notebook, settings, shop, SHOP } from './ui/panels';
@@ -140,6 +143,7 @@ function commit() {
   persist(save);
   if (!started) return;
   world.setBosses(bossZones());
+  world.setPages(PAGES, new Set(save.pages));
   const open = openZones(save);
   world.setZones(open, zoneSaturation(WORDS, new Set(save.awakened)));
   const due = dueIds(save.cards).filter((id) => knownIds.has(id)).length;
@@ -301,6 +305,7 @@ async function interact() {
   if (!near || busy) return;
   const target = near;
   if (target.kind === 'garden') return garden(ctx);
+  if (target.kind === 'page') return readPage(ctx, PAGES.find((p) => p.id === target.id)!);
   if (target.kind === 'boss') return void (await bossFight(target.id as ZoneId));
   if (target.kind === 'word') return void (await wordOrb(target.id));
 
@@ -448,6 +453,31 @@ onModalChange((open) => {
   if (open) { keys.clear(); endStick(); }
 });
 
+// ---------- passers-by ----------
+
+/** NPCs say something as you walk past: listening practice that costs no click. */
+const bark = h('div', { class: 'bark', hidden: true });
+hud.append(bark);
+const lastBark = new Map<string, number>();
+let barkTimer = 0;
+
+function chatter(now: number) {
+  if (world.frozen || !bark.hidden) return;
+  const close = world.npcPositions().find((n) => Math.hypot(n.x - world.pos.x, n.z - world.pos.z) < 7 && now - (lastBark.get(n.id) ?? -1e9) > 45000);
+  const set = close && CHATTER.find((c) => c.npc === close.id);
+  if (!close || !set) return;
+  lastBark.set(close.id, now);
+  const lines = world.raining ? set.rain : world.night > 0.6 ? set.night : set.day;
+  const line = lines[Math.floor(Math.random() * lines.length)];
+  const vi = h('div', { class: 'vi', hidden: true }, line.vi);
+  bark.replaceChildren(h('b', {}, npcById(close.id).name), ' ', speakButton(ctx, line.en), ' ', line.en,
+    h('button', { class: 'ghost small', onclick: () => (vi.hidden = false) }, 'VI'), vi);
+  bark.hidden = false;
+  speak(ctx, line.en);
+  clearTimeout(barkTimer);
+  barkTimer = window.setTimeout(() => (bark.hidden = true), 7000);
+}
+
 // ---------- loop ----------
 
 let last = performance.now();
@@ -463,12 +493,14 @@ function frame(now: number) {
       const label = near.kind === 'npc' ? `💬 Nói chuyện với ${npcById(near.id).name}`
         : near.kind === 'garden' ? '🌱 Vào Vườn từ'
         : near.kind === 'boss' ? '⚔️ Đấu Sương Chúa'
+        : near.kind === 'page' ? '📄 Nhặt trang sách'
         : save.awakened.includes(near.id) ? `🔁 Ôn “${WORDS.find((w) => w.id === near!.id)!.en}”`
         : '🎨 Đánh thức';
       if (prompt.textContent !== label) prompt.textContent = label;
     }
     checkFind();
     checkErrand();
+    chatter(now);
     if (!document.hidden) save.playSeconds += dt;
     if ((sinceSave += dt) > 5) {
       sinceSave = 0;

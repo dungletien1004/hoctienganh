@@ -92,6 +92,27 @@ for (let i = 0; i < 300 && (await page.locator('.overlay').count()); i++) {
 }
 if (await page.locator('.overlay').count()) jobErrors.push('boss fight never ended');
 
+// pick up the first lost page on foot and answer it
+await close();
+const pageId = await page.evaluate(() => {
+  const g = window.__game;
+  const p = g.world.pagePositions()[0];
+  g.world.teleport(p.x, p.z);
+  return p.id;
+});
+await page.waitForTimeout(500);
+await page.getByRole('button', { name: /Nhặt trang sách/ }).click();
+await shot('08-lost-page');
+for (let i = 0; i < 3; i++) {
+  const opt = page.locator('.overlay .option:not(:disabled)').first();
+  if (await opt.count()) await opt.click();
+}
+if (!(await page.evaluate((id) => window.__game.save.pages.includes(id), pageId))) jobErrors.push('page not collected');
+await close();
+await page.evaluate(() => { window.__game.world.teleport(-30, 24); });
+await page.waitForTimeout(1500);
+await shot('09-farm-models');
+
 for (const name of ['Việc làm', 'Sổ tay', 'Bản đồ', 'Vườn', 'Tai thính', 'Hôm nay', 'Cửa hàng', 'Cài đặt']) {
   await page.getByRole('button', { name }).click();
   await page.waitForTimeout(300);
