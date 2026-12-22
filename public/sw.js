@@ -17,6 +17,6 @@ self.addEventListener('fetch', (e) => {
         if (res.ok) { const copy = res.clone(); e.waitUntil(caches.open(CACHE).then((c) => c.put(e.request, copy))); }
         return res;
       })
-      .catch(() => caches.match(e.request).then((hit) => hit ?? Response.error())),
+      .catch(() => caches.match(e.request, { ignoreVary: true }).then((hit) => hit ?? Response.error())),
   );
 });

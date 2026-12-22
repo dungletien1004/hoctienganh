@@ -3,7 +3,7 @@
 - Chưa đo FPS. Mức high khoảng 200 nghìn tam giác, xem số đo theo khu trong `docs/PERFORMANCE.md`; mức low khoảng 85 nghìn.
 - Giọng đọc tuỳ máy; "Tai thính" với TTS có thể không tách được hai âm gần nhau. Nên thu audio sẵn.
 - Nhận giọng nói chưa thử bằng micro thật.
-- Nội dung C1–C2 rất ít; một số câu lặp lại nhanh.
+- Từ vựng C1–C2 còn ít (27 và 16 từ); ngữ pháp và bài đọc đã nhiều hơn.
 - Nội dung do máy soạn, chưa có giáo viên duyệt.
 - Câu đúng nhờ chọn 1/4 vẫn được tính là nhớ (từ thẻ quen đã có nút "Tự gõ" và "Chưa nhớ" để giảm bớt).
 - "Đặt vào đâu?": trước, sau, trái, phải tính theo màn hình; chưa thử với người thật xem có hiểu đúng không.
@@ -12,4 +12,4 @@
 - Người vào trình độ cao chỉ được đưa tới đoạn A2 của cốt truyện, kèm tóm tắt; các đoạn trước bị bỏ qua.
 - Đóng bảng giữa chừng một nhiệm vụ: bước đó làm lại từ đầu.
 - Nhân vật có thể đi ra mặt nước ở vài mép đảo; chưa có va chạm với mọi vật trang trí.
-- Chơi ngoại tuyến chỉ có sau lần tải thứ hai (service worker lưu cache khi đã kiểm soát trang). Đã kiểm trên bản build bằng Edge ẩn.
+- Chơi ngoại tuyến: đã kiểm trên bản build bằng Edge ẩn là chạy ngay sau lần vào đầu; chưa thử trên điện thoại thật hoặc khi cài như ứng dụng.
