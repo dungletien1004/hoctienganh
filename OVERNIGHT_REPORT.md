@@ -1,6 +1,6 @@
 # Báo cáo qua đêm (bắt đầu 2026-12-22, khoảng 21:40)
 
-*Cập nhật lần cuối: khoảng 01:56 ngày 23/12.*
+*Cập nhật lần cuối: 02:35 ngày 23/12, chốt ca.*
 
 ## Chạy bản mới nhất
 ```powershell

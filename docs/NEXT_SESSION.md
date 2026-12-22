@@ -1,4 +1,4 @@
-# Checkpoint (2026-12-23, 00:42) — chế độ liên tục tới 03:00
+# Checkpoint (2026-12-23, 02:35) — đã chốt ca
 
 Đọc `docs/OVERNIGHT.md` (mốc: 02:40 ngừng tính năng lớn, 02:45 ngừng giao việc, 02:50 commit + báo cáo, 02:55 dừng phiên/server + CronDelete ac0f771c; 03:00 tắt máy). `main` đã push.
 
