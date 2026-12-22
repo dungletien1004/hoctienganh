@@ -43,8 +43,9 @@ const MAIN: Quest[] = [
     hookVi: 'Pip bảo trong đống hộp có một thứ không chịu lên màu.',
     requires: ['q_arrival'],
     steps: [
-      { type: 'practice', words: ['w_blue', 'w_yellow', 'w_green', 'w_box'], drills: ['g_prea1_03'], intro: l('Say the colours with me!', 'Đọc tên màu cùng mình!') },
+      { type: 'practice', words: ['w_blue', 'w_yellow', 'w_green', 'w_box'], drills: [], intro: l('Say the colours with me!', 'Đọc tên màu cùng mình!') },
       { type: 'find', instruction: l('Look at the boxes.', 'Nhìn mấy cái hộp.'), spot: 'harbor_crates' },
+      { type: 'practice', words: [], drills: ['g_prea1_03'], intro: l('Now say what you see.', 'Giờ hãy nói thứ bạn thấy.') },
       { type: 'build', prompt: l('Say: it is a small box.', 'Nói: đó là một cái hộp nhỏ.'), answer: 'It is a small box' },
       {
         type: 'mystery', title: l('The grey letter', 'Lá thư xám'),

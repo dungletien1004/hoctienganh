@@ -3,10 +3,10 @@
 Đọc `docs/OVERNIGHT.md` (mốc: 02:40 ngừng tính năng lớn, 02:45 ngừng giao việc, 02:50 commit + báo cáo, 02:55 dừng phiên/server + CronDelete ac0f771c; 03:00 tắt máy). `main` đã push.
 
 ## Trạng thái
-58 unit test, E2E 31/31 (nhiệm vụ) đạt lúc 00:40; ngoại tuyến sau một lần vào đạt trên bản build. Đánh giá lần 3–6 đã xử lý.
+58 unit test, E2E 31/31 đạt lúc 00:56; ngoại tuyến sau một lần vào đạt trên bản build. Đánh giá lần 3–7 đã xử lý (lần 7: phần "15 phút đầu" mới làm một phần).
 
 ## Phiên con đang làm (xong trước 02:00)
-curriculum (từ vựng C1–C2, `src/content`), reviewer (lần 7, `docs/REVIEW.md`).
+Đã xong hết; không phiên nào đang chạy. Việc đáng làm tiếp: 5 mục cuối `docs/REVIEW.md`.
 
 ## Test
 Server mới sau mỗi lần sửa: `NO_HMR=1 node node_modules/vite/bin/vite.js --port 52xx --strictPort --bypass-lock` (tác vụ nền; đã dùng tới 5281), `E2E_URL=http://localhost:52xx/ node tests/e2e.mjs`, rồi TaskStop.
