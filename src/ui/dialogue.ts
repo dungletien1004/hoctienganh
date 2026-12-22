@@ -4,6 +4,11 @@ import { sfx } from '../audio/audio';
 import { h, modal } from './dom';
 import { lineEl, speak, speakButton, viMode, type Ctx } from './context';
 
+/** The listener answers back in plain English, so a wrong reply has a visible effect. */
+const HAPPY = ['Yes! Thank you.', 'Oh, that is good.', 'Great, I see.', 'Perfect!'];
+const PUZZLED = ['Sorry? What do you mean?', 'Hmm, I do not understand.', 'Can you say that again?'];
+const any = (list: string[]) => list[Math.floor(Math.random() * list.length)];
+
 /** Lines spoken one at a time, optionally ending in a reply the player must choose. */
 export function dialogue(c: Ctx, npc: Npc, lines: Line[], choice?: { choices: Line[]; answer: number; explainVi?: string }): Promise<{ finished: boolean; firstTry: boolean }> {
   return new Promise((resolve) => {
@@ -26,13 +31,14 @@ export function dialogue(c: Ctx, npc: Npc, lines: Line[], choice?: { choices: Li
               sfx.good();
               b.classList.add('right');
               reply.querySelectorAll('button').forEach((x) => (x.disabled = true));
-              setTimeout(done, 700);
+              feedback.textContent = `😊 ${npc.name}: “${any(HAPPY)}”`;
+              setTimeout(done, 1200);
             } else {
               sfx.bad();
               firstTry = false;
               b.classList.add('wrong');
               b.disabled = true;
-              feedback.textContent = choice.explainVi ?? `“${ch.en}” nghĩa là: ${ch.vi}`;
+              feedback.textContent = `🤔 ${npc.name}: “${any(PUZZLED)}” · ${choice.explainVi ?? `“${ch.en}” nghĩa là: ${ch.vi}`}`;
             }
           } }, h('span', {}, ch.en), h('small', { hidden: true }, ch.vi));
           reply.append(h('div', { class: 'choice' }, b, speakButton(c, ch.en)));

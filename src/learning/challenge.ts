@@ -27,7 +27,8 @@ export interface Challenge {
   drill?: Drill;
 }
 
-const SYNONYMS = [['mum', 'mother'], ['dad', 'father'], ['tree', 'plant'], ['sorry', 'apologise'], ['argument', 'quarrel'], ['say', 'speak'], ['nervous', 'worry'], ['cup', 'coffee']];
+const SYNONYMS = [['mum', 'mother'], ['dad', 'father'], ['tree', 'plant'], ['sorry', 'apologise'], ['argument', 'quarrel'], ['say', 'speak'], ['nervous', 'worry'], ['cup', 'coffee'],
+  ['boat', 'ship', 'ferry'], ['house', 'home'], ['road', 'street', 'path'], ['rock', 'stone'], ['happy', 'glad'], ['big', 'large', 'huge'], ['small', 'little', 'tiny'], ['shop', 'store'], ['begin', 'start'], ['talk', 'say', 'speak', 'tell']];
 
 export function distractors(word: Word, pool: readonly Word[], n: number, rnd = Math.random): Word[] {
   const alike = SYNONYMS.filter((g) => g.includes(word.en)).flat();

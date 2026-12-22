@@ -4,14 +4,14 @@ Còn lại từ `docs/REVIEW.md`:
 - [x] Săn tiếng vọng: nghe rồi chạy tới đúng vật
 - [ ] Đánh thức theo cụm
 - [x] Pháo sắc màu khi mở khu mới
-- [ ] NPC phản ứng theo câu trả lời
+- [x] NPC phản ứng theo câu trả lời
 - [x] Lý do quay lại: thư của Wren hiện thêm câu mỗi ngày ghé đảo
 - [ ] Chỉ dẫn "find" có vật cầm theo và hành động tại đích
 - [x] Gộp menu trên điện thoại; bố cục màn ngang
 - [x] Ngân hàng từ để ghép bài viết cho dưới B1
-- [ ] Người trình độ cao: tóm tắt truyện hoặc chọn xem lại từ đầu
+- [x] Người trình độ cao: tóm tắt truyện
 - [x] Nút "Kiểm tra" cho ghép chữ
-- [ ] Loại nhiễu đồng nghĩa đầy đủ hơn
+- [x] Loại nhiễu đồng nghĩa đầy đủ hơn
 - [ ] Phương án trong hội thoại và phá án dài tương đương nhau
 
 Khác:
