@@ -29,10 +29,12 @@ export function modal(title: string, opts: { onClose?: () => void; closable?: bo
   let closed = false;
   let gone!: (v: null) => void;
   const whenClosed = new Promise<null>((r) => (gone = r));
+  const before = document.activeElement as HTMLElement | null;
   const close = () => {
     if (closed) return;
     closed = true;
     el.remove();
+    before?.focus?.();
     onChange(--open > 0);
     opts.onClose?.();
     gone(null);
@@ -41,7 +43,23 @@ export function modal(title: string, opts: { onClose?: () => void; closable?: bo
     h('div', { class: `modal${opts.wide ? ' wide' : ''}` },
       h('header', {}, h('h2', {}, title), opts.closable === false ? null : h('button', { class: 'x', 'aria-label': 'Đóng', onclick: close }, '✕')),
       body));
+  // keyboard: focus moves in, Tab stays inside, Esc closes
+  const box = el.firstElementChild as HTMLElement;
+  box.tabIndex = -1;
+  el.addEventListener('keydown', (e) => {
+    const k = e as KeyboardEvent;
+    if (k.key === 'Escape' && opts.closable !== false) return close();
+    if (k.key !== 'Tab') return;
+    const stops = [...box.querySelectorAll<HTMLElement>('button, input, select, textarea, audio')].filter((x) => !(x as HTMLButtonElement).disabled && x.offsetParent);
+    if (!stops.length) return;
+    const at = stops.indexOf(document.activeElement as HTMLElement);
+    if (k.shiftKey ? at <= 0 : at === stops.length - 1) {
+      k.preventDefault();
+      stops[k.shiftKey ? stops.length - 1 : 0].focus();
+    }
+  });
   ui().append(el);
+  box.focus({ preventScroll: true });
   onChange(++open > 0);
   new MutationObserver(() => body.querySelector('.feedback:not(:empty)')?.scrollIntoView({ block: 'nearest' })).observe(body, { childList: true, subtree: true });
   return { el, body, close, closed: whenClosed };

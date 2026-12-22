@@ -186,6 +186,9 @@ function nextPlacing() {
   placing!.tried = false;
   placing!.inside = -1;
   world.setRings(SPOT_POS[p.spot]);
+  // wherever the player already stands is not an answer: only moving to a ring is
+  placing!.inside = world.ringAt();
+  placing!.since = 0;
   speak(ctx, placeSentence(p));
   drawTracker();
 }
@@ -312,7 +315,8 @@ function drawTracker() {
     world.setMarker({ spot: p.spot });
     tracker.replaceChildren(h('b', {}, `🧺 Đặt vào đâu? (${placing.total - placing.queue.length + 1}/${placing.total})`),
       h('div', {}, speakButton(ctx, placeSentence(p)), ' ', placeSentence(p)),
-      h('small', {}, 'Đứng vào vòng đúng. Trước, sau, trái, phải tính theo màn hình bạn đang nhìn.'),
+      // said once: on a phone this line would hide the rings
+      placing.queue.length === placing.total ? h('small', {}, 'Đi vào vòng đúng. Trước, sau, trái, phải tính theo màn hình bạn đang nhìn.') : '',
       h('div', { class: 'row' }, h('button', { class: 'ghost small', onclick: stopPlacing }, 'Bỏ ca')));
     return;
   }
@@ -460,7 +464,7 @@ function ending() {
       h('li', {}, `🎨 ${words} từ đã trở lại`),
       h('li', {}, `📜 ${save.questsDone.length} nhiệm vụ đã hoàn thành`),
       h('li', {}, `📄 ${save.pages.length} trang sách đã đọc`),
-      h('li', {}, `📅 ${save.streak.days} ngày liên tiếp`)),
+      h('li', {}, `📅 ${save.streak.days} ngày đã ghé đảo`)),
     h('p', {}, 'Truyện đã khép, nhưng từ ngữ vẫn cần được chăm: ôn ở Vườn từ, nhận việc làm thêm, sửa nốt biển hiệu.'),
     h('button', { class: 'primary', onclick: () => m.close() }, 'Ở lại đảo →'));
 }

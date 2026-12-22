@@ -195,7 +195,7 @@ export function practice(c: Ctx, title: string, ids: string[], opts: { intro?: N
       if (opts.intro) {
         await new Promise<void>((next) => m.body.replaceChildren(opts.intro!, h('button', { class: 'primary', onclick: () => next() }, 'Bắt đầu →')));
       }
-      const queue = ids.map((id, i) => ({ id, retry: false, kind: opts.kinds?.[i] }));
+      const queue: { id: string; retry: boolean; kind?: Challenge['kind']; tries?: number }[] = ids.map((id, i) => ({ id, retry: false, kind: opts.kinds?.[i] }));
       for (let i = 0; i < queue.length && !closed; i++) {
         const item = queue[i];
         const fresh = !c.save.cards[item.id];
@@ -217,7 +217,12 @@ export function practice(c: Ctx, title: string, ids: string[], opts: { intro?: N
           record(c, ch, r, rehearsal);
           c.commit();
         }
-        if (!r.ok && queue.filter((q) => q.id === item.id).length < 3) queue.push({ id: item.id, retry: true, kind: undefined });
+        const tries = (item.tries ?? 0) + 1;
+        if (!r.ok && tries < 3) {
+          // missing the same sentence twice calls for another with the same grammar, not an echo
+          const other = tries > 1 && drill ? c.drills.find((d) => d.point === drill.point && d.level === drill.level && d.id !== drill.id) : undefined;
+          queue.push({ id: other?.id ?? item.id, retry: true, kind: undefined, tries });
+        }
       }
       finished = true;
       m.close();

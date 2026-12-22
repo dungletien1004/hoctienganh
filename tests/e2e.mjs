@@ -183,6 +183,14 @@ await page.getByRole('button', { name: /Kể lại cho Momo/ }).click();
 for (let i = 0; i < 3; i++) await page.getByRole('button', { name: /Kể xong lần này/ }).click();
 if (!(await page.locator('.overlay').innerText()).includes('Momo nghe đủ')) jobErrors.push('retelling did not finish');
 
+// keyboard: a panel takes focus and Esc closes it
+await close();
+await page.getByRole('button', { name: 'Sổ tay' }).focus();
+await page.keyboard.press('Enter');
+if (!(await page.evaluate(() => !!document.activeElement?.closest('.overlay')))) jobErrors.push('panel did not take focus');
+await page.keyboard.press('Escape');
+if (await page.locator('.overlay').count()) jobErrors.push('Escape did not close the panel');
+
 // tapping beyond the fountain walks round it instead of stopping against it
 await close();
 const round = await page.evaluate(async () => {

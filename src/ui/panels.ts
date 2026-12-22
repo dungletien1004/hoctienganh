@@ -37,6 +37,7 @@ function memory(c: Ctx) {
 function errorTitle(id: string) {
   const [kind, rest] = id.split(':');
   if (kind === 'sign') return `🪧 ${SIGNS.find((s) => s.id === rest)?.wrong ?? 'Biển hiệu'}`;
+  if (kind === 'guide') return `🧭 Chỉ đường: ${rest}`;
   if (kind === 'after') return `🕊️ ${LETTER_AFTER[Number(rest)]?.en ?? 'Thư Wren'}`;
   if (kind === 'letter') return `✉️ ${LETTER[Number(rest)]?.en ?? 'Lá thư'}`;
   if (kind === 'price') return '💰 Nghe giá tiền';
@@ -216,7 +217,10 @@ export function garden(c: Ctx) {
 
 /** A reason to come back: each visiting day uncovers one more sentence. */
 function letter(c: Ctx) {
-  if (storyOver(c.save)) return wrenLetter(c);
+  // once the story is over the first letter lies open, with the second one under it
+  if (storyOver(c.save)) return h('div', {},
+    h('div', { class: 'clue' }, h('b', {}, '✉️ Lá thư đầu tiên của “W.”'), ...LETTER.map((line) => lineEl(c, line, undefined, true))),
+    wrenLetter(c));
   const box = h('div', { class: 'clue' });
   const draw = () => {
     const shown = Math.min(Math.max(1, c.save.streak.days), LETTER.length);

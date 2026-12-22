@@ -91,6 +91,13 @@ export function priceQuestions(n: number, rnd: () => number = Math.random): Pric
   });
 }
 
+const RIDDLE_VI: Partial<Record<SpotId, string>> = {
+  library: 'nơi có thể mượn sách', well: 'nơi người ta lấy nước từ dưới đất', fountain: 'chỗ ở quảng trường có nước phun lên',
+  cafe: 'nơi bà Nana Bo pha trà làm bánh', barn: 'toà nhà lớn màu đỏ cất nông cụ', campfire: 'chỗ sưởi ấm trong rừng',
+  old_bridge: 'lối qua sông gần khu rừng', clock_tower: 'toà tháp cao báo giờ cho mọi người', lighthouse: 'tháp soi đường cho tàu ban đêm',
+  fish_stall: 'chỗ ở bến cảng Suri bán cá', dock: 'lối đi bằng gỗ nơi thuyền cập bến', apple_tree: 'cái cây quả đỏ ở nông trại',
+};
+
 export interface Visitor { say: Line; spot: SpotId; answer: string; choices: string[] }
 
 /** Visitors describe a place and the player names it: the one job where the player does the telling. */
@@ -98,7 +105,7 @@ export function visitors(reachable: (s: SpotId) => boolean, rnd: () => number = 
   const open = PLACES.filter(([s]) => reachable(s));
   return shuffle(open, rnd).slice(0, count).map(([spot, name, riddle]) => ({
     spot,
-    say: { en: `Excuse me, where is ${riddle}?`, vi: 'Khách đang hỏi một địa điểm. Đó là chỗ nào?' },
+    say: { en: `Excuse me, where is ${riddle}?`, vi: `Xin lỗi, ${RIDDLE_VI[spot]} ở đâu?` },
     answer: name,
     choices: shuffle([name, ...shuffle(open.filter((p) => p[1] !== name), rnd).slice(0, 3).map((p) => p[1])], rnd),
   }));

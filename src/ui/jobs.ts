@@ -80,13 +80,15 @@ function guide(c: Ctx, reachable: (s: SpotId) => boolean) {
       feedback.className = `feedback ${ok ? 'good' : 'bad'}`;
       feedback.replaceChildren(h('strong', {}, ok ? '✨ “Thank you!”' : '💡 Đáp án:'), h('div', {}, reply),
         h('button', { class: 'primary', onclick: () => { i++; next(); } }, 'Khách tiếp →'));
+      feedback.querySelector('button')!.focus();
     };
     if (writes) {
-      const input = h('input', { 'aria-label': 'Câu trả lời', placeholder: 'It is …', autocomplete: 'off', spellcheck: false, onkeydown: (e: Event) => { if ((e as KeyboardEvent).key === 'Enter') submit(input.value); } });
+      const input = h('input', { type: 'text', 'aria-label': 'Câu trả lời', placeholder: 'It is …', autocomplete: 'off', spellcheck: false, onkeydown: (e: Event) => { if ((e as KeyboardEvent).key === 'Enter') submit(input.value); } });
       area.append(input, h('button', { class: 'primary', onclick: () => submit(input.value) }, 'Trả lời'), h('button', { class: 'ghost small', onclick: () => submit('—') }, '🤷 Chưa nhớ'));
     } else area.append(...v.choices.map((name) => h('button', { class: 'option guide-choice', onclick: () => submit(name) }, name)));
     m.body.replaceChildren(h('div', { class: 'instruction' }, `Khách ${i + 1}/${list.length}`), lineEl(c, v.say), area, feedback);
     speak(c, v.say.en);
+    area.querySelector('input')?.focus();
   };
   next();
 }
