@@ -27,6 +27,8 @@ export interface SaveData {
   owned: string[];
   badges: string[];
   pages: string[];
+  /** day key of the last time the returning fog was beaten */
+  fogDay: string;
   /** how many sentences of the letter have been cleared of fog */
   letter: number;
   /** answers given at least a day after the previous one: the only honest sign of remembering */
@@ -62,6 +64,7 @@ export function newSave(): SaveData {
     owned: [],
     badges: [],
     pages: [],
+    fogDay: '',
     letter: 0,
     recall: [],
     yard: [],

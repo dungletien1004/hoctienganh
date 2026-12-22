@@ -6,12 +6,13 @@ import { normalize } from '../src/learning/challenge';
 import { huntTargets, pick } from '../src/game/hunt';
 import { priceQuestions } from '../src/game/jobs';
 import { SIGNS } from '../src/content/signs';
+import { dimmest, foggyZone } from '../src/game/after';
+import { WORDS } from '../src/content/words';
 import { placings, ringPositions } from '../src/game/place';
 import { pickSigns, SIGN_ROUNDS } from '../src/ui/signs';
 import { mulberry32 } from '../src/core/util';
 import { GAPS, LETTER } from '../src/content/letter';
 import { newSave } from '../src/core/save';
-import { WORDS } from '../src/content/words';
 import { QUESTS } from '../src/content/quests';
 
 describe('jobs', () => {
@@ -139,5 +140,23 @@ describe('sign choice', () => {
     expect(picked.every((s) => s.level === 'A1' || s.level === 'A2')).toBe(true);
     const missed = picked.map((s) => s.point === 'plural');
     expect(missed).toEqual([...missed].sort((a, b) => Number(b) - Number(a)));
+  });
+});
+
+describe('after the story', () => {
+  it('sends the fog back once a day, only to freed areas, only when the story is over', () => {
+    const s = newSave();
+    s.badges.push('boss_farm');
+    expect(foggyZone(s, '2026-01-02')).toBeNull();
+    s.questsDone.push('q_last_letter');
+    expect(foggyZone(s, '2026-01-02')).toBe('farm');
+    s.fogDay = '2026-01-02';
+    expect(foggyZone(s, '2026-01-02')).toBeNull();
+    expect(foggyZone(s, '2026-01-03')).toBe('farm');
+  });
+  it('points at an area with words still to strengthen and offers only due ones', () => {
+    const d = dimmest(newSave(), WORDS)!;
+    expect(d.strong).toBe(0);
+    expect(d.due).toEqual([]);
   });
 });

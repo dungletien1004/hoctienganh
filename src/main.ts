@@ -13,6 +13,7 @@ import { levelIndex } from './learning/proficiency';
 import { ambience, canSpeak, sfx } from './audio/audio';
 import { h, modal, onModalChange, toast, ui } from './ui/dom';
 import { level, lineEl, speak, speakButton, viMode, type Ctx } from './ui/context';
+import { dimmest, foggyZone, storyOver } from './game/after';
 import { PLACE_VI, PLACES, placeSentence, placings, type Placing } from './game/place';
 import { ask, challengeFor, learnCard, practice, record } from './ui/challenge';
 import { dialogue } from './ui/dialogue';
@@ -230,13 +231,20 @@ function nextErrand() {
 /** Zones whose words are all restored but whose great wisp has not been beaten. */
 function bossZones(): Set<ZoneId> {
   const sat = zoneSaturation(WORDS, new Set(save.awakened));
-  return new Set(ZONES.filter((z) => sat[z] >= 1 && openZones(save).has(z) && !save.badges.includes(`boss_${z}`)));
+  const bosses = new Set(ZONES.filter((z) => sat[z] >= 1 && openZones(save).has(z) && !save.badges.includes(`boss_${z}`)));
+  const back = foggyZone(save, dayKey());
+  if (back) bosses.add(back);
+  return bosses;
 }
 
 async function bossFight(zone: ZoneId) {
   if (busy) return;
   busy++;
-  const words = shuffle(WORDS.filter((w) => w.zone === zone && w.icon)).slice(0, 7);
+  // a returning fog goes after the words that are fading, not random ones
+  const again = save.badges.includes(`boss_${zone}`);
+  const pool = shuffle(WORDS.filter((w) => w.zone === zone && w.icon));
+  if (again) pool.sort((a, b) => (save.cards[a.id]?.stability ?? 0) - (save.cards[b.id]?.stability ?? 0));
+  const words = pool.slice(0, 7);
   const drills = shuffle(DRILLS.filter((d) => d.level === ZONE_INFO[zone].level)).slice(0, 3);
   sfx.wisp();
   const r = await practice(ctx, `⚔️ Sương Chúa ở ${ZONE_INFO[zone].vi}`, [...words, ...drills].map((x) => x.id), {
@@ -245,11 +253,13 @@ async function bossFight(zone: ZoneId) {
   });
   busy--;
   if (r.finished && r.total && r.right / r.total >= 0.7) {
-    save.badges.push(`boss_${zone}`);
-    save.coins += 100;
-    save.xp += 100;
+    if (again) save.fogDay = dayKey();
+    else save.badges.push(`boss_${zone}`);
+    const pay = again ? 60 : 100;
+    save.coins += pay;
+    save.xp += pay;
     sfx.awaken();
-    toast(`🛡️ Bạn đã giải phóng ${ZONE_INFO[zone].vi}! +100 🪙`, 5000);
+    toast(again ? `🌤️ Sương ở ${ZONE_INFO[zone].vi} tan rồi! +${pay} 🪙` : `🛡️ Bạn đã giải phóng ${ZONE_INFO[zone].vi}! +${pay} 🪙`, 5000);
   } else if (r.finished) toast(`Đúng ${r.right}/${r.total}. Ôn thêm rồi quay lại nhé.`, 4000);
   commit();
 }
@@ -349,6 +359,14 @@ function drawTracker() {
   if (next) {
     world.setMarker({ npc: next.npc });
     tracker.replaceChildren(h('b', {}, `❗ ${npcById(next.npc).name} cần bạn`), h('div', {}, next.hookVi));
+  } else if (storyOver(save) && dimmest(save, WORDS)) {
+    const d = dimmest(save, WORDS)!;
+    world.setMarker(null);
+    tracker.replaceChildren(h('b', {}, `🌟 Làm ${ZONE_INFO[d.zone].vi} rực rỡ`),
+      h('div', {}, `${d.strong}/${d.total} từ đã nhớ vững.`),
+      d.due.length
+        ? h('button', { class: 'primary small', onclick: () => void practice(ctx, `🌟 ${ZONE_INFO[d.zone].vi}`, d.due).then(() => commit()) }, `Ôn ${d.due.length} từ đến hạn`)
+        : h('small', {}, 'Chưa có từ nào đến hạn. Mai quay lại nhé.'));
   } else {
     world.setMarker(null);
     const locked = QUESTS.some((x) => stateOf(x) === 'locked');
