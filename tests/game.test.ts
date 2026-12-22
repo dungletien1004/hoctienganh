@@ -4,7 +4,7 @@ import { award, BADGES } from '../src/game/achievements';
 import { applyAttempt, questState } from '../src/game/rules';
 import { normalize } from '../src/learning/challenge';
 import { huntTargets, pick } from '../src/game/hunt';
-import { priceQuestions } from '../src/game/jobs';
+import { namesPlace, priceQuestions, visitors } from '../src/game/jobs';
 import { SIGNS } from '../src/content/signs';
 import { dimmest, foggyZone } from '../src/game/after';
 import { WORDS } from '../src/content/words';
@@ -130,6 +130,20 @@ describe('put it where', () => {
   });
   it('asks each of the four places once', () => {
     expect(new Set(placings(4, () => true, mulberry32(9)).map((p) => p.place)).size).toBe(4);
+  });
+});
+
+describe('visitors', () => {
+  it('accepts the ways a learner would name the place', () => {
+    for (const said of ['the library', 'Library.', 'It is the library.', "It's the library", 'at the library']) expect(namesPlace(said, 'the library')).toBe(true);
+    expect(namesPlace('cafe', 'the café')).toBe(true);
+    expect(namesPlace('the dock', 'the library')).toBe(false);
+  });
+  it('offers the right place among four different ones', () => {
+    for (const v of visitors(() => true, mulberry32(2))) {
+      expect(v.choices).toContain(v.answer);
+      expect(new Set(v.choices).size).toBe(4);
+    }
   });
 });
 

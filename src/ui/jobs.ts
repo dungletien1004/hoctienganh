@@ -1,12 +1,13 @@
+import type { SpotId } from '../content/types';
 /** Paid work, available every day. */
-import { cafeShift, delivery, priceQuestions, FULL_PAY_SHIFTS, type Errand } from '../game/jobs';
+import { cafeShift, delivery, priceQuestions, namesPlace, visitors, FULL_PAY_SHIFTS, type Errand } from '../game/jobs';
 import { applyAttempt, openZones, rollDay } from '../game/rules';
 import { levelIndex } from '../learning/proficiency';
 import { signGame } from './signs';
 import { SPOT_POS, zoneAt } from '../world/layout';
 import { canSpeak, sfx } from '../audio/audio';
 import { h, modal, toast } from './dom';
-import { level, speak, type Ctx } from './context';
+import { level, lineEl, speak, type Ctx } from './context';
 import { serve } from './steps';
 
 /** After the orders: Nana names the price and the player takes the right amount. */
@@ -44,6 +45,49 @@ function takeMoney(c: Ctx): Promise<void> {
     };
     next();
   });
+}
+
+/** Beginners pick the place; from A2 the player writes the answer. */
+function guide(c: Ctx, reachable: (s: SpotId) => boolean) {
+  const m = modal('🧭 Chỉ đường cho khách', { onClose: () => c.commit() });
+  const list = visitors(reachable);
+  const writes = levelIndex(level(c)) >= levelIndex('A2');
+  let i = 0, right = 0;
+  const next = () => {
+    if (i >= list.length) {
+      const before = c.save.coins;
+      payShift(c, right * 8);
+      m.body.replaceChildren(h('div', { class: 'big-icon' }, '🧳'), h('p', { class: 'prompt' }, `Chỉ đúng ${right}/${list.length} khách · +${c.save.coins - before} 🪙`),
+        h('button', { class: 'primary', onclick: m.close }, 'Xong'));
+      return;
+    }
+    const v = list[i];
+    const feedback = h('div', { class: 'feedback', 'aria-live': 'polite' });
+    const area = h('div', { class: 'answers' });
+    let done = false;
+    const submit = (given: string) => {
+      if (done || !given.trim()) return;
+      done = true;
+      const ok = namesPlace(given, v.answer);
+      area.querySelectorAll('button, input').forEach((b) => ((b as HTMLButtonElement).disabled = true));
+      // picking one of four can be guessed; writing it cannot
+      applyAttempt(c.save, { id: `guide:${v.spot}`, level: 'A2', skill: writes ? 'writing' : 'reading', ok, hinted: ok && !writes, point: 'places', given, expected: v.answer });
+      if (ok) right++;
+      (ok ? sfx.good : sfx.bad)();
+      const reply = `It is ${v.answer}.`;
+      speak(c, reply);
+      feedback.className = `feedback ${ok ? 'good' : 'bad'}`;
+      feedback.replaceChildren(h('strong', {}, ok ? '✨ “Thank you!”' : '💡 Đáp án:'), h('div', {}, reply),
+        h('button', { class: 'primary', onclick: () => { i++; next(); } }, 'Khách tiếp →'));
+    };
+    if (writes) {
+      const input = h('input', { 'aria-label': 'Câu trả lời', placeholder: 'It is …', autocomplete: 'off', spellcheck: false, onkeydown: (e: Event) => { if ((e as KeyboardEvent).key === 'Enter') submit(input.value); } });
+      area.append(input, h('button', { class: 'primary', onclick: () => submit(input.value) }, 'Trả lời'), h('button', { class: 'ghost small', onclick: () => submit('—') }, '🤷 Chưa nhớ'));
+    } else area.append(...v.choices.map((name) => h('button', { class: 'option guide-choice', onclick: () => submit(name) }, name)));
+    m.body.replaceChildren(h('div', { class: 'instruction' }, `Khách ${i + 1}/${list.length}`), lineEl(c, v.say), area, feedback);
+    speak(c, v.say.en);
+  };
+  next();
 }
 
 export function payShift(c: Ctx, full: number) {
@@ -85,6 +129,10 @@ export function jobBoard(c: Ctx, onErrands: (list: Errand[]) => void, onHunt: ()
       m.close();
       onPlace();
     } }, h('span', {}, '🧺 Đặt vào đâu?'), h('small', {}, 'Nghe rồi đặt đồ: trước, sau, trái, phải')),
+    h('button', { class: 'option quest', onclick: () => {
+      m.close();
+      guide(c, (s) => { const z = zoneAt(...SPOT_POS[s]); return !z || open.has(z); });
+    } }, h('span', {}, '🧭 Chỉ đường cho khách'), h('small', {}, 'Nghe khách tả một nơi, nói cho họ đó là đâu')),
     h('button', { class: 'option quest', onclick: () => {
       m.close();
       signGame(c);

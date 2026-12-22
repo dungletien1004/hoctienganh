@@ -165,6 +165,17 @@ for (let i = 0; i < 4; i++) {
 }
 if (await page.evaluate(() => document.querySelector('.tracker').textContent.includes('Đặt vào đâu'))) jobErrors.push('placing did not finish');
 
+// visitors asking the way: four answers reach the summary
+await close();
+await page.getByRole('button', { name: 'Việc làm' }).click();
+await page.getByRole('button', { name: /Chỉ đường cho khách/ }).click();
+for (let i = 0; i < 4; i++) {
+  if (await page.locator('.overlay .guide-choice').count()) await page.locator('.overlay .guide-choice').first().click();
+  else { await page.locator('.overlay input').fill('It is the well.'); await page.getByRole('button', { name: 'Trả lời' }).click(); }
+  await page.getByRole('button', { name: 'Khách tiếp →' }).click();
+}
+if (!(await page.locator('.overlay').innerText()).includes('Chỉ đúng')) jobErrors.push('guiding did not finish');
+
 // a tap on the ground walks there
 await close();
 await page.evaluate(() => window.__game.world.teleport(0, 66));

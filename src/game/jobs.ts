@@ -90,3 +90,22 @@ export function priceQuestions(n: number, rnd: () => number = Math.random): Pric
     return { say: `That is ${useTeen ? teenWord : tyWord} coins, please.`, choices: shuffle([teen, ty, other], rnd), answer };
   });
 }
+
+export interface Visitor { say: Line; spot: SpotId; answer: string; choices: string[] }
+
+/** Visitors describe a place and the player names it: the one job where the player does the telling. */
+export function visitors(reachable: (s: SpotId) => boolean, rnd: () => number = Math.random, count = 4): Visitor[] {
+  const open = PLACES.filter(([s]) => reachable(s));
+  return shuffle(open, rnd).slice(0, count).map(([spot, name, riddle]) => ({
+    spot,
+    say: { en: `Excuse me, where is ${riddle}?`, vi: 'Khách đang hỏi một địa điểm. Đó là chỗ nào?' },
+    answer: name,
+    choices: shuffle([name, ...shuffle(open.filter((p) => p[1] !== name), rnd).slice(0, 3).map((p) => p[1])], rnd),
+  }));
+}
+
+/** "It is the library.", "the library" and "library" all answer the question. */
+export function namesPlace(given: string, place: string): boolean {
+  const bare = (s: string) => s.toLowerCase().replace(/é/g, 'e').replace(/[.!?,]/g, '').replace(/^\s*(it is|it's|it’s)\s+/, '').replace(/^\s*(at\s+)?(the\s+)?/, '').replace(/\s+/g, ' ').trim();
+  return bare(given) === bare(place);
+}
