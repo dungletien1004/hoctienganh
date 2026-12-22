@@ -50,7 +50,7 @@ button.danger { color: var(--no); }
 .modal header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px 6px 20px; }
 .modal h2 { margin: 0; font-size: 18px; }
 .x { background: transparent; }
-.modal-body { overflow-y: auto; padding: 4px 20px 20px; display: grid; gap: 12px; }
+.modal-body { overflow-y: auto; padding: 4px 20px 20px; display: grid; grid-auto-rows: max-content; gap: 12px; }
 @keyframes pop { from { transform: translateY(14px) scale(.97); opacity: 0; } }
 
 .title-screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 20px; text-align: center; background: linear-gradient(rgba(31,59,87,.55), rgba(31,59,87,.25)); color: #fff; }
@@ -82,7 +82,7 @@ label.check { grid-template-columns: auto 1fr; gap: 10px; align-items: start; fo
 .answers { display: grid; gap: 8px; }
 .option { display: flex; gap: 10px; align-items: center; text-align: left; border-color: #e3dccb; width: 100%; }
 .option small { color: var(--muted); margin-left: auto; }
-.option.quest { flex-direction: column; align-items: flex-start; gap: 0; }
+.option.quest { flex-direction: column; align-items: flex-start; gap: 0; height: auto; white-space: normal; }
 .option.quest small { margin-left: 0; }
 .option.right { border-color: var(--ok); background: #e3f6ec; opacity: 1; }
 .option.wrong { border-color: var(--no); background: #fdeaec; animation: shake .25s 2; }

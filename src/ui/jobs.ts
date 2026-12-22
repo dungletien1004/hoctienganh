@@ -125,14 +125,14 @@ export function jobBoard(c: Ctx, onErrands: (list: Errand[]) => void, onHunt: ()
       m.close();
       onHunt();
     } }, h('span', {}, '🔊 Săn tiếng vọng'), h('small', {}, 'Nghe tên rồi tìm đúng vật trên đảo, chữ bị giấu đi')),
-    h('button', { class: 'option quest', onclick: () => {
+    h('button', { class: 'option quest', disabled: !open.has('village'), onclick: () => {
       m.close();
       onPlace();
-    } }, h('span', {}, '🧺 Đặt vào đâu?'), h('small', {}, 'Nghe rồi đặt đồ: trước, sau, trái, phải')),
-    h('button', { class: 'option quest', onclick: () => {
+    } }, h('span', {}, '🧺 Đặt vào đâu?'), h('small', {}, open.has('village') ? 'Nghe rồi đặt đồ: trước, sau, trái, phải' : '🔒 Cần mở khu Làng')),
+    h('button', { class: 'option quest', disabled: !open.has('village'), onclick: () => {
       m.close();
       guide(c, (s) => { const z = zoneAt(...SPOT_POS[s]); return !z || open.has(z); });
-    } }, h('span', {}, '🧭 Chỉ đường cho khách'), h('small', {}, 'Nghe khách tả một nơi, nói cho họ đó là đâu')),
+    } }, h('span', {}, '🧭 Chỉ đường cho khách'), h('small', {}, open.has('village') ? 'Nghe khách tả một nơi, nói cho họ đó là đâu' : '🔒 Cần mở khu Làng')),
     h('button', { class: 'option quest', onclick: () => {
       m.close();
       signGame(c);
