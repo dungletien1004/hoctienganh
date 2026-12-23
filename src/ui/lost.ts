@@ -1,7 +1,7 @@
 /** Lost in the Fog: find someone from what they say they see, then take them where they ask. */
 import { LOST_PLACES } from '../content/lost';
 import type { Line, SpotId } from '../content/types';
-import { firstToday, seeded } from '../game/daily';
+import { firstToday, keepPlace, placeOf, seeded } from '../game/daily';
 import { isNear, judgeCall, LOST_TRIES, makeLost } from '../game/lost';
 import { applyAttempt, openZones } from '../game/rules';
 import { levelIndex } from '../learning/proficiency';
@@ -24,7 +24,9 @@ export function lostActivity(c: Ctx, day: string, host: Host): Activity {
   const lost = makeLost(day, lv, lostSpots(c))!;
   const nameOf = (s: SpotId) => LOST_PLACES[s]!.name, viOf = (s: SpotId) => LOST_PLACES[s]!.vi;
   const both = (s: SpotId) => `${nameOf(s)} (${viOf(s)})`;
-  let stage: 'search' | 'ask' | 'walk' = 'search';
+  // found is found: left or reloaded, the game goes on from there
+  let stage: 'search' | 'ask' | 'walk' = placeOf<'ask' | 'walk'>(c.save.games, 'lost') ?? 'search';
+  const reached = (s: 'ask' | 'walk') => { stage = s; keepPlace(c.save.games, 'lost', s); c.commit(); };
   let here = { x: 0, z: 0 };
   // read instead of heard, or shown the way: that answer was helped
   let read = !canSpeak(), guided = false;
@@ -85,7 +87,7 @@ export function lostActivity(c: Ctx, day: string, host: Host): Activity {
           return say([lost.want]);
         }
         m.close();
-        stage = 'walk';
+        reached('walk');
         sfx.good();
         speak(c, `Follow me. We are going to ${nameOf(s)}.`);
         host.redraw();
@@ -119,7 +121,7 @@ export function lostActivity(c: Ctx, day: string, host: Host): Activity {
       host.redraw();
       return;
     }
-    stage = 'ask';
+    reached('ask');
     guided = false;
     sfx.awaken();
     host.redraw();
@@ -136,7 +138,8 @@ export function lostActivity(c: Ctx, day: string, host: Host): Activity {
 
   // already out of tries (the game was left after the last miss): settle it once the panel is up
   if (!left()) setTimeout(() => host.end(`🌫️ Hôm nay ${lost.name} đã tự về rồi.`, false), 0);
-  else describe();
+  else if (stage === 'search') describe();
+  else if (stage === 'ask') setTimeout(ask, 0);
 
   return {
     // nobody to see until they are found, so looking around is no substitute for listening

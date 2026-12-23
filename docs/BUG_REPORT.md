@@ -73,7 +73,7 @@ Không gặp P0, P1. "Đo lại" là chạy lại đúng script của người �
 | R3-11 | Đua thuyền: đúng 4/11 cổng vẫn có sao thời gian | Sao không xét số cổng đúng | Sao thời gian cần đủ số cổng tính thưởng; sai cổng chậm lâu hơn | Test |
 | R3-12 | "Đặt vào đâu?" không nói ở khu nào, không có Tới đó | Thiếu | Tên khu, nút 🚶 Tới đó, nút Dịch; tới gần thì camera quay về đích và lùi ra cho thấy bốn vòng; thu gọn vẫn còn tên việc | Trình duyệt, phone; `e2e` |
 | R3-13 | Rừng ban đêm quá tối trên phone | Ánh trăng yếu | Tăng ánh sáng đêm | Ảnh trước và sau |
-| R3-14 | Người đưa lời, Đài, Bếp: bấm "Thôi" hoặc tải lại trang là mất ván | Tiến độ không được lưu | Lưu chỗ đang chơi, vào lại thì chơi tiếp | `e2e:games` ở Đài và Bếp; Người đưa lời chỉ đọc mã |
+| R3-14 | Sáu trò đi bộ: bấm "Thôi" hoặc tải lại trang là mất ván | Tiến độ không được lưu | Lưu chỗ đang chơi, vào lại thì chơi tiếp | `e2e:games` ở Đài, Bếp, Khách, Vụ mất đồ; Người đưa lời và Lạc trong Sương chỉ đọc mã |
 | R3-15 | Chợ phiên: "No, thank you" bỏ hẳn món mà không báo | Thiếu lời | Ghi ngay trên nút | Đọc mã |
 | R3-16 | Ghép câu sai từ đầu là xoá sạch mảnh | Chỉ giữ phần đầu đúng | Giữ mọi mảnh đã đúng chỗ | Test, `e2e:games` |
 | R3-17 | Captain Marlo hỏi tên khi đang nói với người khác | Tên cố định | Người giao việc hỏi | Đọc mã |
@@ -88,4 +88,4 @@ Không gặp P0, P1. "Đo lại" là chạy lại đúng script của người �
 | R3-26 | Từ nhiệm vụ hai, người mới mất nút 🚶 Tới đó | Chỉ hiện ở nhiệm vụ đầu | Hiện trong ba nhiệm vụ đầu (tới A1) | Đọc mã |
 | R3-27 | Dân đảo tự nói câu không dịch, chen vào giọng nhiệm vụ | | Tới A1: im khi đang có nhiệm vụ, có sẵn nghĩa lúc khác | Đọc mã |
 
-**Chưa sửa:** Vụ mất đồ, Khách chuyến phà, Lạc trong Sương chơi lại từ đầu ván khi tải lại trang (Lạc trong Sương vẫn nhớ số lượt đã sai); Chợ phiên trả giá quá thấp vẫn được bớt; Kho của Rosa luôn chọn món vừa nhắc thì đúng cả "a" lẫn "the"; Đèn thời gian giải thích chưa đủ khi hỏi "bao lâu"; Vụ mất đồ trích một câu người chơi chưa nghe; Fern không nói gì khi giao việc cho người vào ở C2; khung bảng canh giữa nên nút xê dịch khi hiện lời giải.
+**Chưa sửa:** Chợ phiên trả giá quá thấp vẫn được bớt; Kho của Rosa luôn chọn món vừa nhắc thì đúng cả "a" lẫn "the"; Đèn thời gian giải thích chưa đủ khi hỏi "bao lâu"; Vụ mất đồ trích một câu người chơi chưa nghe; Fern không nói gì khi giao việc cho người vào ở C2; khung bảng canh giữa nên nút xê dịch khi hiện lời giải.

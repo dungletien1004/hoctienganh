@@ -2,7 +2,7 @@
 import { AXES, KIND_ICON, KIND_VI, KINDS, type Kind, type Option } from '../content/guest';
 import type { Line, SpotId } from '../content/types';
 import { complaint, fits, makeVisit, PATIENCE, suggestion, talk, wrongAxis } from '../game/guest';
-import { firstToday, plain, seeded } from '../game/daily';
+import { firstToday, keepPlace, placeOf, plain, seeded } from '../game/daily';
 import { applyAttempt, openZones } from '../game/rules';
 import { levelIndex } from '../learning/proficiency';
 import { SPOT_POS, zoneAt } from '../world/layout';
@@ -22,18 +22,22 @@ export function guestActivity(c: Ctx, day: string, host: Host): Activity {
     { en: `Hello! I’m ${visit.name}, from ${visit.from}.`, vi: `Chào bạn! Mình là ${visit.name}, đến từ ${visit.from}.` },
     hintAxis.hint[Number(visit.wants[visit.hint.kind][visit.hint.axis])],
   ];
-  const heard: { a: Line; kind: Kind; axis: number }[] = [];
+  /** left or reloaded, the visit goes on: what was heard, what was settled, how often the guest shook their head */
+  const kept = placeOf<{ heard: { a: Line; kind: Kind; axis: number }[]; chosen: Partial<Record<Kind, string>>; tried: Kind[]; refused: string[]; slips: number; missed: Missed[]; met: boolean }>(c.save.games, 'guest');
+  const heard = kept?.heard ?? [];
   const chosen: Partial<Record<Kind, Option>> = {};
-  const tried = new Set<Kind>();
+  for (const k of KINDS) { const o = visit.choices[k].find((x) => x.name === kept?.chosen[k]); if (o) chosen[k] = o; }
+  const tried = new Set<Kind>(kept?.tried);
   let view: 'ask' | 'suggest' = 'ask';
   // up to A1: what was learned stays in sight, a wrong card goes away, and the first need is shown how
   const gentle = lv <= 1;
-  const refused = new Set<string>();
-  let met = false, hinted = false, reply: Line | null = null;
+  const refused = new Set<string>(kept?.refused);
+  let met = kept?.met ?? false, hinted = false, reply: Line | null = null;
   /** what was offered last, when it would not do */
   let clash: Option | null = null;
-  let slips = 0;
-  const missed: Missed[] = [];
+  let slips = kept?.slips ?? 0;
+  const missed: Missed[] = kept?.missed ?? [];
+  const keep = () => { keepPlace(c.save.games, 'guest', { heard, chosen: Object.fromEntries(Object.entries(chosen).map(([k, o]) => [k, o.name])), tried: [...tried], refused: [...refused], slips, missed, met }); c.commit(); };
   let m: Modal | null = null;
 
   const target = () => (KINDS.every((k) => chosen[k]) ? chosen.place! : null);
@@ -45,6 +49,7 @@ export function guestActivity(c: Ctx, day: string, host: Host): Activity {
   const answer = (kind: Kind, axis: 0 | 1) => {
     const a = talk(kind, axis, lv).answer[Number(visit.wants[kind][axis])];
     heard.push({ a, kind, axis });
+    keep();
     return a;
   };
   /** what the guest has let on about a need, by greeting or when asked */
@@ -52,6 +57,7 @@ export function guestActivity(c: Ctx, day: string, host: Host): Activity {
 
   const right = (o: Option) => {
     chosen[o.kind] = o;
+    keep();
     view = 'ask'; // each need starts with its own questions
     sfx.good();
     reply = { en: 'Oh, lovely! Thank you.', vi: 'Ôi, hay quá! Cảm ơn bạn.' };
@@ -104,6 +110,7 @@ export function guestActivity(c: Ctx, day: string, host: Host): Activity {
     const axis = wrongAxis(o, wants), said = talk(o.kind, axis, lv).answer[Number(wants[axis])];
     missed.push({ ...said, why: `Bạn mời “${o.name}” (${o.vi}): ${bare(card(o)[axis].vi)}.` });
     clash = o;
+    keep();
     speak(c, complaint(o, wants).en);
     draw();
   };
@@ -188,7 +195,7 @@ export function guestActivity(c: Ctx, day: string, host: Host): Activity {
     top: one(['#f2b134', '#ff6f91', '#2fae9a', '#7a5cc0']), bottom: one(['#3d5a80', '#4b3a2a', '#3a3a3a']), hat: one(['straw', 'cap', 'bun'] as const),
   };
 
-  toast('🛳️ Phà vừa cập bến! Đến gặp Captain Marlo để đón khách.', 4000);
+  toast(target() ? `🛳️ Dẫn ${visit.name} tới ${withZone(target()!.vi, target()!.spot!)} nhé!` : met ? `🛳️ ${visit.name} vẫn đang đợi bạn ở chỗ Captain Marlo.` : '🛳️ Phà vừa cập bến! Đến gặp Captain Marlo để đón khách.', 4000);
   return {
     // once every choice is made the visitor walks along to the place
     actors: () => [{ spot: 'dock' as const, look, name: visit.name, follow: !!target(), ferry: true }],

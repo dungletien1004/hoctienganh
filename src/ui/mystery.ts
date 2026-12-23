@@ -1,6 +1,6 @@
 import { SPOT_POS, zoneAt } from '../world/layout';
 import { ATTRS, answer, clue, clueLine, deducible, fits, makeCase, questionFor, QUESTION_VI, VALUE_VI, type Attr } from '../game/mystery';
-import { firstToday, plain } from '../game/daily';
+import { firstToday, keepPlace, placeOf, plain } from '../game/daily';
 import { applyAttempt, openZones } from '../game/rules';
 import { LEVELS, type Line } from '../content/types';
 import { levelIndex } from '../learning/proficiency';
@@ -28,17 +28,20 @@ export function mysteryActivity(c: Ctx, day: string, host: Host): Activity {
   const name = (id: string) => npc(id).name;
   const where = (id: string) => withZone(name(id), npc(id).spot);
   /** "clue:place", "n_suri:place": what has been heard so far */
-  const known = new Set<string>();
+  const kept = placeOf<{ known: string[]; out: string[]; built: Attr[]; missed: Missed[]; met: boolean; wrong: number }>(c.save.games, 'mystery');
+  const known = new Set<string>(kept?.known);
   /** crossed out by the player */
-  const out = new Set<string>();
+  const out = new Set<string>(kept?.out);
   /** questions put together once are asked at a tap from then on */
-  const built = new Set<Attr>();
+  const built = new Set<Attr>(kept?.built);
   const attrs: readonly Attr[] = lv === 0 ? ['place', 'thing'] : ATTRS;
-  const missed: Missed[] = [];
-  let met = false, wrong = 0, here = { x: 0, z: 0 };
+  const missed: Missed[] = kept?.missed ?? [];
+  let met = kept?.met ?? false, wrong = kept?.wrong ?? 0, here = { x: 0, z: 0 };
 
   const say = (l: Line) => lineEl(c, l);
-  const learn = (key: string) => { if (!known.has(key)) { known.add(key); host.redraw(); } };
+  /** left or reloaded, the case goes on with the same notes */
+  const keep = () => { keepPlace(c.save.games, 'mystery', { known: [...known], out: [...out], built: [...built], missed, met, wrong }); c.commit(); };
+  const learn = (key: string) => { if (!known.has(key)) { known.add(key); keep(); host.redraw(); } };
 
   const questioned = (id: string) => attrs.some((a) => known.has(`${id}:${a}`));
   const asked = () => kase.suspects.filter((s) => questioned(s.id)).length;
@@ -62,7 +65,7 @@ export function mysteryActivity(c: Ctx, day: string, host: Host): Activity {
         return el;
       }),
       ...kase.suspects.flatMap((s) => [
-        h('button', { class: out.has(s.id) ? 'out' : '', 'aria-pressed': out.has(s.id), onclick: () => { if (!out.delete(s.id)) out.add(s.id); draw(); } }, name(s.id)),
+        h('button', { class: out.has(s.id) ? 'out' : '', 'aria-pressed': out.has(s.id), onclick: () => { if (!out.delete(s.id)) out.add(s.id); keep(); draw(); } }, name(s.id)),
         // from B2 the table repeats what was said and leaves the meaning to the player
         ...attrs.map((a) => (!known.has(`${s.id}:${a}`) ? h('div', {}, '…') : lv >= 4 ? h('div', {}, `“${answer(s, a, lv).en}”`) : cell(s[a], VALUE_VI[s[a]]))),
       ]));
@@ -132,6 +135,7 @@ export function mysteryActivity(c: Ctx, day: string, host: Host): Activity {
     const report: Line = { en: `Someone took ${kase.item}!`, vi: `Ai đó đã lấy ${kase.itemVi}!` };
     speak(c, met && ready() ? 'So, who was it?' : report.en);
     met = true;
+    keep();
     const note = h('div', { class: 'feedback bad', 'aria-live': 'polite' });
     const clues = hear('n_pip');
     host.redraw();
@@ -155,6 +159,7 @@ export function mysteryActivity(c: Ctx, day: string, host: Host): Activity {
         return host.end(`🔎 Thủ phạm là ${name(kase.culprit)}, người duy nhất khớp mọi manh mối: ${attrs.map((a) => `${right[a]} (${VALUE_VI[right[a]]})`).join(', ')}.`, false, missed);
       }
       known.add(`${s.id}:${miss.attr}`).add(`clue:${miss.attr}`);
+      keep();
       note.replaceChildren(h('strong', {}, `Không phải ${name(s.id)}`),
         h('div', {}, `${name(s.id)} nói: “${own.en}”${vi(own)}`), h('div', {}, `🧩 Manh mối: “${seen.en}”${vi(seen)}`), h('div', { class: 'why' }, 'Hai điều này không khớp nhau. Còn 1 lần đoán.'));
     };
@@ -173,7 +178,7 @@ export function mysteryActivity(c: Ctx, day: string, host: Host): Activity {
   };
   const goal = () => person(npc(next()).spot);
 
-  toast(`🔎 Đến gặp ${where('n_pip')} để nghe vụ việc.`, 4000);
+  toast(met ? `🔎 Vụ án vẫn dở. Đi tiếp tới ${where(next())}.` : `🔎 Đến gặp ${where('n_pip')} để nghe vụ việc.`, 4000);
   return {
     actors: () => kase.suspects.map((s) => ({ npcId: s.id, badge: '❓' })),
     panel: () => {

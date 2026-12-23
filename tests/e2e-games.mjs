@@ -380,6 +380,12 @@ async function run(level) {
       await wait();
       await fits('questioning');
     }
+    // left half-way, the notes are still there
+    { const book = () => page.locator('.tracker').getByRole('button', { name: /Sổ vụ án/ }).innerText(), had = (await closeAll(), await book());
+      await page.locator('.tracker').getByRole('button', { name: 'Thôi' }).click();
+      await start('Vụ mất đồ');
+      await closeAll();
+      check((await book()) === had, `leaving the case lost its notes: ${had} → ${await book()}`); }
     if (kase.witnesses.length) {
       await meet('n_pip');
       check(await overlay().locator('.chips').getByRole('button', { name: kase.culprit }).isDisabled(), 'could accuse before hearing every witness');
@@ -424,16 +430,17 @@ async function run(level) {
     await closeAll();
     await page.locator('.tracker').getByRole('button', { name: 'Thôi' }).click();
     await open();
+    check((await reviews()) === once, `quitting and restarting counted something (${once} → ${await reviews()})`);
+    check((await overlay().locator('.guest-steps').innerText()).includes('✅'), 'the need already settled was lost by leaving');
     // up to A1 what the guest said stays in sight, and a refused card goes away; above that neither
     const cards = overlay().locator('button.option.quest'), gentle = await at(() => window.__t.levelIndex(window.__game.level()) <= 1);
     check((await overlay().locator('.known').count()) === (gentle ? 1 : 0), 'the notes on the guest were shown to the wrong players');
-    const wrongCard = cards.filter({ hasNot: page.locator('span', { hasText: new RegExp(`^${visit[0].name}$`) }) }).first();
+    const wrongCard = cards.filter({ hasNot: page.locator('span', { hasText: new RegExp(`^${visit[1].name}$`) }) }).first();
     await wrongCard.click();
     await wait();
     check((await cards.count()) === (gentle ? 3 : 4), `${await cards.count()} cards left after a refusal`);
-    await suggest(visit[0]);
-    check((await reviews()) === once, `the same suggestion counted twice after quitting and restarting (${once} → ${await reviews()})`);
-    for (const o of visit.slice(1)) {
+    await suggest(visit[1]);
+    for (const o of visit.slice(2)) {
       // each need opens with its own two questions; an answered one leaves no dead button
       { const n = await overlay().locator("button.option.ask").count(); check(n === 2, `the next need started with ${n} questions: ${(await overlay().innerText()).slice(0, 600)}`); };
       while (await overlay().locator('button.option.ask').count()) await overlay().locator('button.option.ask').first().click();
