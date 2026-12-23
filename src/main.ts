@@ -140,6 +140,8 @@ function goThere() {
   const t = world.target;
   if (!t) return;
   sfx.click();
+  // there already
+  if (!placing && Math.hypot(t[0] - world.pos.x, t[1] - world.pos.z) < NEAR + 0.4) return;
   if (!world.walkTowards(t[0], t[1], placing ? RINGS_SEEN : NEAR)) toast('🔒 Chưa có đường tới đó. Mở thêm khu bằng cách đánh thức từ.', 4000);
 }
 
@@ -194,6 +196,14 @@ function activeQuest() {
 
 /** Someone who tested higher is pointed at their own level first, never back to the beginning while anything nearer is left. */
 const storyFrom = () => { const at = levelIndex(save.placed ?? 'PreA1'); return at >= levelIndex('C1') ? levelIndex('B1') : at - 1; };
+
+/** The zone the story goes on in, when it is still locked and nothing of the story is left outside it. */
+function behind(next: Quest | null): ZoneId | null {
+  const waiting = QUESTS.find((q) => q.main && levelIndex(q.level) >= storyFrom() && !save.questsDone.includes(q.id) && q.requires.every((r) => save.questsDone.includes(r)) && stateOf(q) === 'locked');
+  if (!waiting || (next?.main && levelIndex(next.level) >= storyFrom())) return null;
+  const zone = npcZone(npcById(waiting.npc));
+  return zone && !openZones(save).has(zone) ? zone : null;
+}
 
 function nextMain(): Quest | null {
   const ready = QUESTS.filter((q) => stateOf(q) === 'available');
@@ -324,7 +334,7 @@ function startErrands(list: Errand[]) {
 }
 
 /** Acting out prepositions: walk into the ring that matches the sentence and stay a moment. */
-let placing: { queue: Placing[]; total: number; inside: number; since: number; tried: boolean; /** the meaning was asked for */ shown: boolean; /** the rings are in sight: from here on only the sentence matters */ there: boolean } | null = null;
+let placing: { queue: Placing[]; total: number; inside: number; since: number; tried: boolean; /** the meaning was asked for */ shown: boolean; /** the rings are in sight: from here on only the sentence matters */ there: boolean; /** since when they have stood in a ring that does not count */ stood?: number } | null = null;
 
 function startPlacing() {
   dropActivity();
@@ -374,9 +384,15 @@ function checkPlacing() {
   if (at !== placing.inside) {
     placing.inside = at;
     placing.since = performance.now();
+    placing.stood = undefined;
     return;
   }
   // a moment of standing still, so walking across a ring is not an answer
+  // told how to answer, someone standing in a ring that does not count (it turned up under them, or was just judged)
+  if (at >= 0 && !placing.since && performance.now() - (placing.stood ??= performance.now()) > 5000) {
+    placing.stood = Infinity;
+    toast('🧺 Bước ra ngoài, rồi vào vòng bạn chọn và đứng yên nhé.', 4000);
+  }
   if (at < 0 || !placing.since || performance.now() - placing.since < 900) return;
   placing.since = 0;
   const p = placing.queue[0];
@@ -579,20 +595,16 @@ function drawPanel() {
     }
     return;
   }
-  const waiting = QUESTS.find((q) => q.main && levelIndex(q.level) >= storyFrom() && !save.questsDone.includes(q.id) && q.requires.every((r) => save.questsDone.includes(r)) && stateOf(q) === 'locked');
-  const next = nextMain();
+  const next = nextMain(), shut = behind(next);
   // the story goes on behind a locked zone: say what opens it rather than sending the player back
-  if (waiting && !(next?.main && levelIndex(next.level) >= storyFrom())) {
+  if (shut) {
     const open = openZones(save);
-    const zone = npcZone(npcById(waiting.npc));
-    if (zone && !open.has(zone)) {
-      const grey = world.wordPositions().filter((w) => !w.awake && open.has(w.zone))
-        .sort((a, b) => Math.hypot(a.x - world.pos.x, a.z - world.pos.z) - Math.hypot(b.x - world.pos.x, b.z - world.pos.z))[0];
-      world.setMarker(grey ? { x: grey.x, z: grey.z } : null);
-      tracker.replaceChildren(h('b', {}, `🎨 Đánh thức thêm ${wordsTo(zone, save.awakened.length, save.placed)} từ`),
-        h('div', {}, `để mở ${ZONE_INFO[zone].vi}. Tới vật xám ở chỗ mũi tên vàng.`));
-      return;
-    }
+    const grey = world.wordPositions().filter((w) => !w.awake && open.has(w.zone))
+      .sort((a, b) => Math.hypot(a.x - world.pos.x, a.z - world.pos.z) - Math.hypot(b.x - world.pos.x, b.z - world.pos.z))[0];
+    world.setMarker(grey ? { x: grey.x, z: grey.z } : null);
+    tracker.replaceChildren(h('b', {}, `🎨 Đánh thức thêm ${wordsTo(shut, save.awakened.length, save.placed)} từ`),
+      h('div', {}, `để mở ${ZONE_INFO[shut].vi}. Tới vật xám ở chỗ mũi tên vàng.`));
+    return;
   }
   // every quest left is far below the player: say so, and offer what is at their level instead
   if (next && levelIndex(next.level) < storyFrom() && stretch(next.level, level(ctx)) <= -2) {
@@ -807,8 +819,8 @@ async function finishQuest(q: Quest) {
   commit();
   const news = n === 1 ? ['📒 Mở thêm: Sổ tay (từ đã gặp) và Bản đồ.'] : n === 2 ? ['🎲 Mở thêm: Trò chơi, mỗi ngày một ván mới, và Cửa hàng để tiêu 🪙.'] : n === 3 ? ['🌱 Mở thêm: Vườn từ, Việc làm, Tai thính và Hôm nay.'] : [];
   const next = nextMain();
-  const name = next && npcById(next.npc).name;
-  await questDone(ctx, q, { coins, full: q.reward.coins, xp, clean, graded, bonus }, next ? { text: `Tới gặp ${name}: ${next.hookVi}`, go: () => { drawTracker(); goThere(); } } : null,
+  const name = next && npcById(next.npc).name, shut = behind(next);
+  await questDone(ctx, q, { coins, full: q.reward.coins, xp, clean, graded, bonus }, shut ? { text: `Đánh thức thêm ${wordsTo(shut, save.awakened.length, save.placed)} từ để mở ${ZONE_INFO[shut].vi}. Tới vật xám ở chỗ mũi tên.`, go: () => { drawTracker(); goThere(); } } : next ? { text: `Tới gặp ${name}: ${next.hookVi}`, go: () => { drawTracker(); goThere(); } } : null,
     levelIndex(save.placed ?? 'PreA1') >= 2 ? (n === 1 ? ['📒 Menu bên phải đã mở đủ: Sổ tay, Bản đồ, Trò chơi, Cửa hàng…'] : []) : news);
 }
 
@@ -1271,7 +1283,7 @@ function frame(now: number) {
     if (!still) idle = { x: world.pos.x, z: world.pos.z, since: now };
     if (!near && !world.frozen && still && now - idle.since > 4000 && !busy && !activity && !hunt && !placing && !errands.length && save.questsDone.length >= 2 && !(save.games.day === dayKey() && save.games.tried.includes('momo-retell'))) near = { kind: 'momo', id: 'momo' };
     // during a hunt an object wins over a passer-by standing next to it
-    if (near && (hunt || activity?.asks) && near.kind !== 'word') {
+    if (near && (hunt || activity?.wants) && near.kind !== 'word') {
       const d = (w: { x: number; z: number }) => Math.hypot(w.x - world.pos.x, w.z - world.pos.z);
       const word = world.wordPositions().filter((w) => d(w) < w.reach && (hunt || activity?.wants?.(w.id))).sort((x, y) => d(x) - d(y))[0];
       if (word) near = { kind: 'word', id: word.id };

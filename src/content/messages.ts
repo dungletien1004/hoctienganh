@@ -65,4 +65,35 @@ const ROWS: Row[] = [
   ['B2', 'n_marlo', 'n_nana', 'I’ll carry the boxes for you.', 'Để tôi bê mấy cái thùng cho bà.', 'He offered to carry the boxes for you.', 'Bác ấy ngỏ ý bê mấy cái thùng giúp bà.', 'I’ll … for you → offered to …', ['He offered to carry the boxes.', 'He offered to carry your boxes.', 'He said he would carry the boxes for you.', 'He offered to carry the boxes for you.']],
 ];
 
-export const MESSAGES: Message[] = ROWS.map(([level, from, to, said, saidVi, told, toldVi, why, also = []], i) => ({ id: `msg_${String(i + 1).padStart(2, '0')}`, level, from, to, said, saidVi, told, toldVi, why, also }));
+/**
+ * Passed on the same day, a message is often told in the present ("She says she will …") or with the plain past
+ * ("He said he saw …"). Both are right; the lesson still shows the shifted form. By the words first said.
+ */
+const ALSO_TOLD: Record<string, string[]> = {
+  'I can’t come because the ferry is late.': ['He says he can’t come because the ferry is late.'],
+  'I will teach you to count faster tomorrow.': ['She says she will teach you to count faster tomorrow.','She says she’ll teach you to count faster tomorrow.','She promised to teach you to count faster tomorrow.'],
+  'I have found your old compass.': ['He says he has found your old compass.','He says he found your old compass.','He said he found your old compass.'],
+  'I am making your favourite soup.': ['She says she is making your favourite soup.'],
+  'I may sail earlier if the wind changes.': ['He says he may sail earlier if the wind changes.','He says he might sail earlier if the wind changes.'],
+  'I didn’t sleep well last night.': ['She says she didn’t sleep well last night.','She said she didn’t sleep well last night.'],
+  'Why don’t we repair the roof together?': ['He wants to repair the roof together with you.','He wants to repair the roof with you.'],
+  'I’m sorry I shouted at you.': ['She says she is sorry she shouted at you.','She says she is sorry for shouting at you.','She is sorry she shouted at you.','She is sorry for shouting at you.','She says sorry for shouting at you.'],
+  'I didn’t take your kite!': ['She says she hasn’t taken your kite.','She says it wasn’t her who took your kite.','She said it wasn’t her who took your kite.','She said it wasn’t her who had taken your kite.'],
+  'Are you still angry with me?': ['He asked whether you are still angry with him.'],
+  'I am drawing a picture of your café.': ['He says he is drawing a picture of your café.'],
+  'I will keep some soup for you.': ['She says she will keep some soup for you.','She promised to keep some soup for you.'],
+  'I can’t sell fish without ice.': ['She says she can’t sell fish without ice.'],
+  'I saw your cat on the roof this morning.': ['He says he saw your cat on the roof this morning.','He said he saw your cat on the roof this morning.'],
+  'I have lost my red crayon.': ['He says he has lost his red crayon.','He says he lost his red crayon.','He said he lost his red crayon.'],
+  'I must close early today.': ['She says she must close early today.','She says she has to close early today.'],
+  'I don’t have any prawns left.': ['She says she doesn’t have any prawns left.'],
+  'I am going to paint the ferry next week.': ['He says he is going to paint the ferry next week.'],
+  'I’ll definitely pay you back on Friday.': ['She says she will definitely pay you back on Friday.','She promises to pay you back on Friday.','She promised she will pay you back on Friday.'],
+  'Don’t forget to tie the rope.': ['He wants you to remember to tie the rope.','He says you must not forget to tie the rope.'],
+  'You really must try my new recipe.': ['She wants you to try her new recipe.','She really wants you to try her new recipe.'],
+  'It was me who broke the lamp.': ['He says it was him who broke the lamp.','He said he broke the lamp.','He says he broke the lamp.','He said he had broken the lamp.'],
+  'If I were you, I would check the engine.': ['She says that if she were you, she would check the engine.','She says you should check the engine.','She said you should check the engine.'],
+  'I’ll carry the boxes for you.': ['He says he will carry the boxes for you.','He wants to carry the boxes for you.'],
+};
+
+export const MESSAGES: Message[] = ROWS.map(([level, from, to, said, saidVi, told, toldVi, why, also = []], i) => ({ id: `msg_${String(i + 1).padStart(2, '0')}`, level, from, to, said, saidVi, told, toldVi, why, also: [...also, ...(ALSO_TOLD[said] ?? []).filter((x) => !also.includes(x))] }));

@@ -119,12 +119,16 @@ export function visitors(reachable: (s: SpotId) => boolean, rnd: () => number = 
 }
 
 const OTHER_NAMES: Record<string, string[]> = {
-  'the café': ['coffee shop', 'coffee house', 'tea shop', 'Nana Bo’s café', 'Nana’s café'], 'the dock': ['pier', 'jetty', 'docks', 'wharf'], 'the campfire': ['fire', 'camp'], 'the fish stall': ['fish shop', 'fish market', 'Suri’s stall', 'Suri’s shop'],
+  'the café': ['cafeteria', 'coffee shop', 'coffee house', 'tea shop', 'Nana Bo’s café', 'Nana’s café'], 'the dock': ['pier', 'jetty', 'docks', 'wharf'], 'the campfire': ['fire', 'camp'], 'the fish stall': ['fish shop', 'fish market', 'Suri’s stall', 'Suri’s shop'],
   'the old bridge': ['bridge'], 'the clock tower': ['tower clock', 'clock'], 'the lighthouse': ['light tower'], 'the well': ['water well'], 'the fountain': ['water fountain'], 'the apple tree': ['tree', 'apple trees'], 'the barn': ['farm barn'],
 };
 /** "It is the library.", "the library" and "library" all answer the question. */
 export function namesPlace(given: string, place: string): boolean {
-  const bare = (s: string) => s.toLowerCase().replace(/é/g, 'e').replace(/[.!?,]/g, '').replace(/’/g, "'").replace(/^\s*(it is|it's)\s+/, '').replace(/^\s*(at\s+)?(the\s+)?/, '').replace(/\s+/g, ' ').trim();
+  const bare = (s: string) => s.toLowerCase().replace(/é/g, 'e').replace(/[.!?,]/g, '').replace(/’/g, "'").replace(/^\s*(it is|it's|that is|that's|this is)\s+/, '').replace(/^\s*(at\s+)?(the\s+)?/, '').replace(/\s+/g, ' ').trim();
+  // a whole answer may say more: "It's the barn, next to the windmill". The place named first is the one meant
+  const text = ` ${bare(given).replace(/-/g, ' ')} `;
+  const spoken = PLACES.flatMap(([, name]) => [name, ...(OTHER_NAMES[name] ?? [])].map((n) => ({ name, at: text.indexOf(` ${bare(n)} `), long: n.length }))).filter((x) => x.at >= 0).sort((a, b) => a.at - b.at || b.long - a.long);
+  if (spoken.length && !/ (?:not|isn't|or) /.test(text)) return spoken[0].name === place;
   // "light house" is a slip of the space bar, and a café is a coffee shop
   const one = (s: string) => bare(s).replace(/[ -]/g, '');
   return [place, ...(OTHER_NAMES[place] ?? [])].some((p) => one(p) === one(given));

@@ -49,3 +49,9 @@ Số đo nhiệm vụ đầu gồm cả bài kiểm tra 12 câu.
 | Nói sao cho phải | 9 | 9 | 8 | 6,8 | 7,9 | 7,7 |
 
 Điểm "muốn quay lại" không tăng qua ba vòng (7,5 → 7 → 7).
+
+## Vòng 4 (người chơi mới, B1–B2)
+[Báo cáo gốc](playtest/round4/PLAYER_02.md). Nhiệm vụ đầu 119 giây game, 92 lệnh · kẹt 2 · gợi ý 3 · bấm nhầm 3 · thân thiện 7/10 · muốn quay lại 7/10. Chơi 11 trò còn yếu và hai việc làm, cố ý thử nhiều cách nói đúng.
+
+- **Tốt:** Vụ mất đồ, Lạc trong Sương, Đèn thời gian. Đua thuyền lái bừa không còn được nhiều sao (2/11 cổng, 1 sao).
+- **Tệ nhất:** 19 câu đúng bị từ chối, 3 câu sai được cho qua. Nặng nhất ở Chỉ đường cho khách và Một câu cho hôm nay. **Đã sửa sau vòng này** cho các câu bị từ chối và hai câu sai (kiểm bằng test); câu thiếu "the" ("It is cafe") vẫn được nhận vì việc này chỉ hỏi tên chỗ. Chưa có người chơi nào thử lại.

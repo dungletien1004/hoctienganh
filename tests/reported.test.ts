@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkAnswer, clash, notPast } from '../src/game/journal';
+import { checkAnswer, clash, notPast, vocabulary } from '../src/game/journal';
 import { MESSAGES } from '../src/content/messages';
 import { QUESTIONS } from '../src/content/journal';
 import { WORDS } from '../src/content/words';
@@ -8,8 +8,9 @@ import { namesPlace } from '../src/game/jobs';
 import { goals, paidFrom } from '../src/game/race';
 import { isCorrect } from '../src/learning/challenge';
 import { accepts, markReport, sameReport } from '../src/game/messenger';
+import { newClimb, pass, type Door } from '../src/game/tower';
 import { isNear } from '../src/game/lost';
-import { ALSO, otherOrders, sameSentence } from '../src/learning/orders';
+import { ALSO, littleWordsSwapped, otherOrders, sameSentence } from '../src/learning/orders';
 import { JOURNAL_SAMPLES } from './samples';
 import { SPOT_POS } from '../src/world/layout';
 
@@ -108,5 +109,42 @@ describe('third round, the everyday player', () => {
   });
   it('keeps every piece that stands where it should', () => {
     expect([...rightPlaces(['the', 'cat', 'on', 'is', 'mat'], ['The cat is on mat'])]).toEqual([0, 1, 4]);
+  });
+});
+
+/** Right answers the fourth round of simulated players had refused, and wrong ones that got by. */
+describe('fourth round', () => {
+  const said = (start: string) => MESSAGES.find((m) => m.said.startsWith(start))!;
+  it('passes a message on in the present, or with other verbs of telling', () => {
+    for (const [m, x] of [['I didn’t take', 'Suri says she didn’t take your kite'], ['I didn’t take', "Suri says it wasn't her who took your kite"], ['Are you still', 'He wants to know if you are still angry with him'], ['Where did you hide', 'Pip asked me where you hid the biscuits'], ['Where did you hide', 'Pip was wondering where you hid the biscuits'],
+      ['You should have', 'Suri said you ought to have told her about the storm.'], ['You really must', 'Nana Bo wants you to try her new recipe'], ['I can’t come', 'Marlo says he can’t come because the ferry is late'], ['I saw your cat', 'He said he saw your cat on the roof this morning']]) expect(accepts(said(m), x), x).toBe(true);
+    for (const [m, x] of [['Where did you hide', 'Pip asked where did you hide the biscuits'], ['I didn’t take', 'Suri says I didn’t take your kite'], ['Are you still', 'He wants to know are you still angry with him'], ['I can’t come', 'He said he can’t come because the ferry is late']]) expect(accepts(said(m), x), x).toBe(false);
+  });
+  it('finds the place in a whole answer', () => {
+    for (const [x, p] of [['Go to the library in the old town.', 'the library'], ['You can get warm at the campfire.', 'the campfire'], ["It's the pier in the harbour.", 'the dock'], ["It's the barn, next to the windmill.", 'the barn'], ["That's the campfire", 'the campfire'], ["It's the lighthouse, on the hill.", 'the lighthouse'], ['It is the clock tower.', 'the clock tower']]) expect(namesPlace(x, p), x).toBe(true);
+    for (const [x, p] of [['Go to the barn near the library', 'the library'], ['It is not the barn', 'the barn'], ['I do not know', 'the well'], ['the lighthouse', 'the clock tower']]) expect(namesPlace(x, p), x).toBe(false);
+  });
+  it('lets a and the change places, and knows a from an', () => {
+    expect(littleWordsSwapped('the candle glows inside a paper lantern', 'A candle glows inside the paper lantern.')).toBe(true);
+    expect(littleWordsSwapped('a owl sees the cat', 'The owl sees a cat.')).toBe(false);
+    expect(littleWordsSwapped('the cat a sees owl', 'The owl sees a cat.')).toBe(false);
+  });
+  it('writes down good answers however they begin, and sees the commonest slips', () => {
+    const known = vocabulary([...WORDS.flatMap((w) => [w.en, w.ex]), ...QUESTIONS.flatMap((q) => [q.en, q.sample])]);
+    for (const q of QUESTIONS.filter((x) => x.level === 'B1')) for (const a of ['Last year I saved a dog that was drowning in the river.', 'Coffee. I used to hate it, but now I drink it every day.']) expect(['unsure', 'link'], `${q.id} ${a}`).toContain(checkAnswer(q, a, known));
+    for (const bad of ['I will finished my course', 'I very like it', 'he can not to swim', 'when I am save a dog', 'she would not to go']) expect(clash(bad), bad).not.toBeNull();
+    for (const good of ['I will need it', 'I like it very much', 'we can not go', 'you must feed the cat', 'he would not succeed', 'a very like-minded friend']) expect(clash(good), good).toBeNull();
+    expect(notPast('it will be the bad word I say with my mother yesterday')).toBe('i say');
+    for (const good of ['I think I saw him yesterday', 'I know he left last week', 'I still miss what I had last year']) expect(notPast(good), good).toBeNull();
+  });
+});
+
+describe('fourth round, the tower', () => {
+  it('lets "I do not know" go by three times in a climb, and no more', () => {
+    const climb = newClimb('B1'), door = { id: 'w_cat', room: 'ear', kind: 'listen', level: 'A2', climb: 1 } as unknown as Door, full = climb.hearts;
+    for (let i = 0; i < 3; i++) expect(pass(climb, door, false, 'B1', true)).toBe('passed');
+    expect(climb.hearts).toBe(full);
+    pass(climb, door, false, 'B1', true);
+    expect(climb.hearts).toBe(full - 1);
   });
 });

@@ -128,10 +128,10 @@ const ALSO_RIGHT: Record<string, string[]> = {
   coat: ['jacket'], bike: ['bicycle'], picture: ['photo', 'painting'], rubbish: ['trash', 'garbage'], cup: ['glass', 'mug'], happy: ['glad'], fast: ['quick'], child: ['kid'],
   phone: ['telephone'], clock: ['watch'], lamp: ['light'], afraid: ['scared'], argument: ['quarrel'], quarrel: ['argument'], journey: ['trip'], path: ['trail'], house: ['home'],
   beautiful: ['pretty'], repair: ['fix'], hide: ['conceal'], conceal: ['hide'], hello: ['hi'], goodbye: ['bye'], 'thank you': ['thanks'], however: ['nevertheless'],
-  nevertheless: ['however'], road: ['street'],
+  nevertheless: ['however'], logbook: ['log'], road: ['street'],
 };
 /** in a gap the rest of the sentence has to go on being right: only things with two names can be swapped there, not "say" and "speak" */
-const ANYWHERE = new Set(['stone', 'shop', 'rubbish', 'torch', 'bike', 'present', 'phone', 'mum', 'mother', 'dad', 'father', 'cookie', 'grandmother', 'grandfather']);
+const ANYWHERE = new Set(['stone', 'shop', 'rubbish', 'torch', 'bike', 'present', 'phone', 'mum', 'mother', 'dad', 'father', 'cookie', 'grandmother', 'grandfather', 'logbook']);
 /** Right, but not the word the question had in mind. */
 export const otherRight = (c: Challenge, given: string): boolean => (c.kind === 'type' || (c.kind === 'cloze' && ANYWHERE.has(c.answer))) && !!ALSO_RIGHT[c.answer]?.includes(normalize(given));
 

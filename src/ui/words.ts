@@ -4,7 +4,7 @@ import type { Word } from '../content/types';
 import { compareWords, firstToday, groupRound, keepPlace, lettersSeen, loosePieces, markGuess, placeOf, rightPlaces, rightStart, sayable, seeded, shuffled, together, tokens, type GameId } from '../game/daily';
 import { applyAttempt } from '../game/rules';
 import { blank, distractors } from '../learning/challenge';
-import { otherOrders, sameSentence } from '../learning/orders';
+import { littleWordsSwapped, otherOrders, sameSentence } from '../learning/orders';
 import { sfx } from '../audio/audio';
 import type { Missed } from './activity';
 import { level, speak, speakButton, viMode, type Ctx } from './context';
@@ -200,14 +200,14 @@ export function orderGame(c: Ctx, m: Modal, day: string, done: Done) {
     const draw = () => {
       while (chosen.at(-1) === -1) chosen.pop();
       line.replaceChildren(...chosen.map((k, at) => (k < 0 ? h('span', { class: 'gap-here' }, '____')
-        : h('button', { class: `ghost${right.has(at) || settled ? ' set' : ''}`, disabled: right.has(at) || settled, onclick: () => { chosen[at] = -1; draw(); } }, bank[k]))));
+        : h('button', { class: `ghost${right.has(at) ? ' set' : settled ? ' off' : ''}`, disabled: right.has(at) || settled, onclick: () => { chosen[at] = -1; draw(); } }, bank[k]))));
       chips.replaceChildren(...bank.map((word, k) => h('button', { class: 'ghost', disabled: settled || chosen.includes(k), onclick: () => { const gap = chosen.indexOf(-1); if (gap < 0) chosen.push(k); else chosen[gap] = k; draw(); } }, word)));
       check.hidden = settled;
       check.disabled = chosen.length < bank.length || chosen.includes(-1);
     };
     const judge = () => {
       const pieces = chosen.map((k) => bank[k]), given = pieces.join(' ');
-      const ok = answers.some((a) => sameSentence(given, a));
+      const ok = answers.some((a) => sameSentence(given, a) || littleWordsSwapped(given, a));
       const start = ok ? pieces.length : Math.min(rightStart(pieces, answers), pieces.length - 1);
       tries++;
       if (tries === 1) attempt(c, 'order', w, 'grammar', ok, given, w.ex, hinted);
@@ -222,6 +222,7 @@ export function orderGame(c: Ctx, m: Modal, day: string, done: Done) {
         return draw();
       }
       settled = true;
+      right = ok ? new Set(pieces.keys()) : rightPlaces(pieces, answers);
       const why = ok ? undefined : orderWhy(w.ex, start, c.words);
       go.judge(ok, why && `Bạn xếp: “${given}”. ${why}`);
       ok ? sfx.good() : sfx.bad();

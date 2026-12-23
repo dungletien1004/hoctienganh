@@ -89,3 +89,21 @@ Không gặp P0, P1. "Đo lại" là chạy lại đúng script của người �
 | R3-27 | Dân đảo tự nói câu không dịch, chen vào giọng nhiệm vụ | | Tới A1: im khi đang có nhiệm vụ, có sẵn nghĩa lúc khác | Đọc mã |
 
 **Chưa sửa:** Chợ phiên trả giá quá thấp vẫn được bớt; Kho của Rosa luôn chọn món vừa nhắc thì đúng cả "a" lẫn "the"; Đèn thời gian giải thích chưa đủ khi hỏi "bao lâu"; Vụ mất đồ trích một câu người chơi chưa nghe; Fern không nói gì khi giao việc cho người vào ở C2; khung bảng canh giữa nên nút xê dịch khi hiện lời giải.
+
+# Vòng 4 (chơi trên commit `b58aced`)
+Không gặp P0, P1. Chưa có người chơi nào thử lại các sửa đổi dưới đây.
+
+| Mã | Lỗi | Nguyên nhân | Cách sửa | Kiểm lại |
+|---|---|---|---|---|
+| R4-1 | Đánh thức từ để mở Làng: không biết ba vật ở đâu, bỏ cuộc hai lần (gần P1 với người mất gốc) | Bước "gặp" không có mũi tên; vật đứng cạnh cư dân thì nút nói chuyện chiếm chỗ | Mũi tên và 🚶 Tới đó tới vật gần nhất chưa gặp; nút của vật cần tìm được ưu tiên | Trình duyệt: gặp đủ ba vật, 3/3 lượt |
+| R4-2 | Màn xong nhiệm vụ bảo gặp Pip, bảng việc bảo đánh thức từ | Hai chỗ tính việc kế tiếp khác nhau | Dùng chung một cách tính (`behind` trong `main.ts`) | Đọc mã |
+| R4-3 | 19 câu đúng bị từ chối ở Chỉ đường cho khách, Nhật ký, Người đưa lời, Ghép câu, Tháp Sương | So với danh sách cách nói | Tìm tên chỗ ở bất cứ đâu trong câu; nhận động từ tường thuật ở hiện tại; cho đổi chỗ a/the; nhật ký không từ chối vì cách mở đầu | Test, gồm cả các câu người chơi đã gõ |
+| R4-4 | Nhật ký nhận "I will finished", "I very like it" | Thiếu luật | Thêm luật | Test |
+| R4-5 | Chỉ đường cho khách chỉ cho trả lời một lần | | Sai lần đầu được sửa một lần; chỉ lần đầu tính vào năng lực | `e2e` chỉ chơi đường trả lời đúng |
+| R4-6 | Người đưa lời: ba lời đều tới nơi mà kết quả 0/3 | Chỉ đếm lần đầu | Đếm lời tới nơi, nói riêng số lời đúng ngay | `e2e:games` |
+| R4-7 | Ghép câu: sai lần hai thì mọi ô tô xanh | Tô theo trạng thái xong | Ô sai chỗ màu đỏ, gạch ngang | Đọc mã |
+| R4-8 | Tháp Sương: "Chưa nhớ" mất tim; bấm ✕ không báo gì | | Ba lần đầu mỗi lượt leo không mất tim; báo tầng đã lên và xu nhận được | `e2e:games`; phần ✕ chỉ đọc mã |
+| R4-9 | "Đặt vào đâu?": đứng trong vòng mà không có phản ứng | Vòng hiện ra dưới chân thì không tính | Đứng 5 giây thì được nhắc bước ra rồi vào lại | Đọc mã |
+| R4-10 | Đua thuyền: màn đầu ghi 3:10, sao đòi 1:46; hỏi từ A1 ở mức B2 | Hai mốc khác nghĩa; không lọc theo mức | Ghi rõ cả hai mốc; từ B2 chỉ hỏi từ A2 trở lên | Đọc mã |
+
+**Chưa sửa:** Đua thuyền đọc cả câu có từ cần điền (chủ ý là nghe để chọn từ, nhưng dễ); Đèn thời gian trùng câu giữa hai buổi; bảng Người đưa lời xê dịch sau khi báo sai; Người đưa lời một lần tụt từ 2/3 về 1/3 sau khi tải lại trang, bốn lần thử sau không lặp lại.

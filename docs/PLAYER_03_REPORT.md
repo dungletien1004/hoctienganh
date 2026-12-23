@@ -43,3 +43,6 @@ Báo cáo gốc: [vòng 1](playtest/round1/PLAYER_03.md) · [vòng 2](playtest/r
 | Momo làm theo lời | 8 | 9 | 8 | 6,7 | 8,1 | 8,3 |
 | Người đưa lời | 7 | 8 | 7 | 6,2 | 6,9 | 6,9 |
 | Nói sao cho phải | 9 | 9 | 9 | 7,5 | 8,1 | 8,4 |
+
+## Vòng 4
+Vai này không chơi vòng 4.

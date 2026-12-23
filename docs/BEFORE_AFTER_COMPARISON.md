@@ -1,7 +1,7 @@
 # So sánh trước và sau
 > **AI đóng vai, không phải người thật.** Mỗi vòng là một phiên mới, chơi qua trình duyệt Edge ẩn, tắt âm, không đọc mã nguồn và không biết đã sửa gì. "Giây game" không tính lúc đọc và nghĩ. Số lần kẹt và gợi ý phụ thuộc phiên chơi dài ngắn, nên không so thẳng giữa các vòng.
 
-**Vòng 1** là bản trước khi sửa. **Vòng 2** chơi trên `51fb20f`, **vòng 3** trên `d828894`. Mỗi ô là trung bình ba người: mất gốc, phổ thông, nâng cao (vòng 3: người đánh giá cuối thay vai nâng cao). Ba người chấm khác nhau ở mỗi vòng, nên chênh dưới khoảng 0,5 điểm không nói lên điều gì. **Các sửa đổi sau vòng 3 chưa có trong bảng này.**
+**Vòng 1** là bản trước khi sửa. **Vòng 2** chơi trên `51fb20f`, **vòng 3** trên `d828894`. Mỗi ô là trung bình ba người: mất gốc, phổ thông, nâng cao (vòng 3: người đánh giá cuối thay vai nâng cao). Ba người chấm khác nhau ở mỗi vòng, nên chênh dưới khoảng 0,5 điểm không nói lên điều gì. **Vòng 4** chỉ chơi lại các trò còn yếu, nên có bảng riêng ở cuối. Các sửa đổi sau vòng 4 chưa ai chấm lại.
 
 ## Mười tiêu chí, trung bình 20 trò
 | Tiêu chí | Vòng 1 | Vòng 2 | Vòng 3 | Thay đổi |
@@ -43,7 +43,7 @@
 | Người đưa lời | 6,2 | 6,5 | 6,9 | +0,7 |
 | Nói sao cho phải | 6,8 | 7,8 | 7,8 | +1,0 |
 
-**Giảm so với vòng 1:** Đua thuyền (8,3 → 7,5), Tháp Sương (8,0 → 7,0). Tháp Sương bị chê dài dòng và giống bài tập; Đua thuyền bị chê lái bừa vẫn có sao. Hai điều này đã sửa sau vòng 3, chưa được chấm lại đầy đủ.
+**Giảm so với vòng 1:** Đua thuyền (8,3 → 7,5), Tháp Sương (8,0 → 7,0). Tháp Sương bị chê dài dòng và giống bài tập; Đua thuyền bị chê lái bừa vẫn có sao. Hai điều này đã sửa sau vòng 3; điểm chấm lại ở bảng vòng 4.
 
 ## Từng trò, "dễ hiểu" (mất gốc / phổ thông / nâng cao)
 | Trò | Vòng 1 | Vòng 2 | Vòng 3 | Trung bình vòng 3 | Đạt 8? |
@@ -89,3 +89,29 @@
 | Rừng ban đêm trên phone | ![](PLAYTEST_SCREENSHOTS/before/08-phone-forest-night.jpg) | ![](PLAYTEST_SCREENSHOTS/after/09-phone-forest-night.jpg) |
 
 Thêm: [ba đáp án trên phone](PLAYTEST_SCREENSHOTS/after/04-phone-three-answers.jpg), [việc "Đặt vào đâu?"](PLAYTEST_SCREENSHOTS/after/08-phone-placing-rings.jpg).
+
+## Vòng 4: chơi lại các trò còn yếu (commit `b58aced`)
+Hai người chơi mới: mất gốc (phone) và B1–B2 (desk rồi phone). Cột so sánh lấy trung bình của **đúng hai vai đó** ở vòng 1 và vòng 3, nên khác bảng phía trên.
+
+| Trò | Dễ hiểu (mất gốc / B1–B2) | 10 tiêu chí, vòng 1 | Vòng 3 | Vòng 4 |
+|---|---|---|---|---|
+| Vụ mất đồ | – / 8 | 6,2 | 7,4 | 7,7 |
+| Đài Tiếng Vọng | 8 / 8 | 6,5 | 6,5 | 6,8 |
+| Ghép câu | 9 / 9 | 5,1 | 7,0 | 6,2 |
+| Bếp Nana | 8 / 9 | 6,5 | 7,1 | 6,9 |
+| Một câu cho hôm nay | – / 8 | 5,9 | 6,8 | 5,4 |
+| Lạc trong Sương | 9 / 9 | 5,7 | 7,5 | 7,8 |
+| Đua thuyền | 8 / 8 | 8,4 | 7,5 | 7,0 |
+| Tháp Sương | 7 / 9 | 8,3 | 7,0 | 6,8 |
+| Kho của Rosa | 8 / 8 | 5,5 | 7,2 | 7,2 |
+| Đèn thời gian | 9 / 9 | 7,1 | 7,3 | 7,7 |
+| Momo làm theo lời | 8 / – | 6,4 | 8,2 | 7,5 |
+| Người đưa lời | 7 / 9 | 6,2 | 6,8 | 6,5 |
+
+| | Mất gốc V1 → V3 → V4 | B1–B2 V1 → V3 → V4 |
+|---|---|---|
+| Thân thiện người mới | 5 → 8,5 → 7 | 6,5 → 8 → 7 |
+| Muốn quay lại | 6 → 7 → 6 | 7,5 → 7 → 7 |
+| Nhiệm vụ đầu, giây game / lệnh | 228 / 99 → 119 / 49 → 90 / 44 | 155 / 109 → 139 / 111 → 119 / 92 |
+
+Điểm vòng 4 không cao hơn vòng 3. Người chơi chơi sâu hơn vào ít trò hơn, nên tìm ra lỗi mà các vòng trước bỏ sót: vật cần đánh thức bị cư dân che nút, và nhiều câu đúng tự gõ bị từ chối.

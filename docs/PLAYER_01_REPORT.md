@@ -54,3 +54,10 @@ Vòng 3 có thêm lượt trên phone: 87 giây game, 44 lệnh.
 - Kho của Rosa, Đèn thời gian, Người đưa lời quá sức với Pre-A1. Game có nhãn "Hơi khó với bạn" nhưng vẫn cho vào.
 - "It đi với is" xuất hiện sớm, ở khoảng phút thứ 10–12.
 - Vài trò qua được mà ít cần đọc tiếng Anh: Bốn giỏ (có nghĩa ở mọi thẻ), Khách chuyến phà (dấu ✓).
+
+## Vòng 4 (người chơi mới, toàn bộ trên phone)
+[Báo cáo gốc](playtest/round4/PLAYER_01.md). Nhiệm vụ đầu 90 giây game, 44 lệnh · kẹt 4 · gợi ý 25 · bấm nhầm 7 · thân thiện 7/10 · muốn quay lại 6/10. Chơi 10 trò còn yếu, hai việc làm và Tai thính.
+
+- **Tốt:** xong nhiệm vụ đầu nhanh nhất trong bốn vòng. Khen Lạc trong Sương, Momo, Kho của Rosa, Đua thuyền.
+- **Bỏ cuộc hai lần** ở "Đánh thức", bước bắt buộc để mở Làng: game không chỉ đường tới ba vật, và vật đứng cạnh cư dân thì không có nút để gặp. Vì vậy điểm thân thiện giảm từ 8,5 xuống 7. **Đã sửa sau vòng này**, script đi hết ba vật ở 3/3 lượt; chưa có người chơi nào thử lại.
+- **Còn vướng:** nhiều chỗ hiện sẵn tiếng Việt hoặc mũi tên nên không cần hiểu tiếng Anh; bảng việc che tên vòng đáp án trên phone.

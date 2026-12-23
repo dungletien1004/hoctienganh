@@ -1,0 +1,17 @@
+{"player":"PLAYER 01","firstQuest":{"playSeconds":90,"actions":44},"stuck":4,"help":25,"misclicks":7,"onboarding":7,"wouldReturn":6,"games":{
+"guest":null,"mystery":null,
+"radio":[8,5,8,5,5,6,7,6,7,6],
+"secret":null,"pairs":null,
+"order":[9,5,8,6,4,4,8,6,8,5],
+"dictation":null,"groups":null,"market":null,
+"kitchen":[8,6,8,6,6,6,7,7,7,6],
+"journal":null,
+"lost":[9,8,8,8,7,7,7,8,7,8],
+"race":[8,8,7,7,8,8,6,7,7,7],
+"tower":[7,5,6,6,5,4,8,5,8,5],
+"store":[8,7,7,9,6,5,8,7,8,8],
+"gate":null,
+"lamp":[9,8,7,8,5,6,8,7,8,7],
+"momo":[8,8,8,8,7,6,8,8,7,7],
+"messenger":[7,6,6,8,6,6,6,6,6,6],
+"tact":null}}

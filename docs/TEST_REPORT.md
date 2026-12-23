@@ -24,14 +24,14 @@
 - Nói sao cho phải chạy riêng: 16/16 ở Pre-A1 và B1. Phần nói bằng micro mới kiểm bằng unit test so câu, chưa thử với giọng thật.
 
 ## Giai đoạn chơi thử, 2026-12-24
-Chạy trên commit `b58aced`, Edge ẩn, GPU thật (`E2E_GPU=1`), tắt âm hoàn toàn.
+Chạy trên bản cuối của giai đoạn (sau vòng 4), Edge ẩn, GPU thật (`E2E_GPU=1`), tắt âm hoàn toàn.
 
-| Lệnh | Kết quả |
+| Lệnh | Kết quả trên bản cuối |
 |---|---|
-| `npm test` | 247/247 |
+| `npm test` | 252/252 |
 | `npm run build` | Đạt |
 | `npm run e2e` | 34/34 nhiệm vụ, không lỗi trang |
-| `npm run e2e:games` | Pre-A1 503/503, B1 514/514, B2 512/512 |
+| `npm run e2e:games` | Pre-A1 510/510, B1 525/525, B2 523/523 |
 | `npm run e2e:first` | Đạt trên desk và phone giả lập |
 | `npm run e2e:touch` | Đạt |
 

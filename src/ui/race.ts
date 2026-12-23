@@ -6,6 +6,7 @@ import { BANDS, bandOf, goals, keepBest, LAPS, paidFrom, Race, rightNeeded, TOTA
 import { applyAttempt } from '../game/rules';
 import { easeOf, firstToday } from '../game/daily';
 import { pickWords } from '../learning/pick';
+import { levelIndex } from '../learning/proficiency';
 import { canSpeak, sfx } from '../audio/audio';
 import { clamp } from '../core/util';
 import { finish, today } from './daily';
@@ -32,7 +33,7 @@ export function raceGame(own: Ctx, world: World) {
     today(c);
     // words a complete beginner has never met start with the very first ones
     const fit = usable(band), start = band === 'picture' ? (id: string, at: string) => !!c.save.cards[id] || at === 'PreA1' : () => true;
-    const words = pickWords(c.save, c.words, lv, rules.gates, { fit: (w) => fit(w) && start(w.id, w.level) });
+    const words = pickWords(c.save, c.words, lv, rules.gates, { fit: (w) => fit(w) && start(w.id, w.level) && (levelIndex(lv) < 4 || levelIndex(w.level) >= 2) });
     return new Race({ words, pool: c.words, band, voice: canSpeak(), best: trial ? null : c.save.race.best[band] ?? null, trial });
   };
 
@@ -338,7 +339,7 @@ export function raceGame(own: Ctx, world: World) {
   ease.addEventListener('click', () => { if (easeOf('race') !== (c.shift ?? 0)) { leave(); raceGame(own, world); } });
   m.body.replaceChildren(
     how(), ease,
-    h('div', { class: 'race-time' }, h('small', {}, best ? `🏅 Kỷ lục ${fineText(best.ms)} · ${'★'.repeat(best.stars)}${'☆'.repeat(3 - best.stars)}. Thuyền mờ là lượt ấy.` : `Hai vòng quanh đảo, dưới ${clockText(rules.limit * 1000)}.`)),
+    h('div', { class: 'race-time' }, h('small', {}, best ? `🏅 Kỷ lục ${fineText(best.ms)} · ${'★'.repeat(best.stars)}${'☆'.repeat(3 - best.stars)}. Thuyền mờ là lượt ấy.` : `Hai vòng quanh đảo. Về trước ${clockText(rules.limit * 1000)} là tới đích; dưới ${clockText(rules.par * 1000)} được thêm một sao.`)),
     h('div', { class: 'row wrap' },
       first ? h('button', { class: 'primary big', onclick: tryOut }, '🎓 Tập lái 3 cổng') : null,
       h('button', { class: first ? 'ghost' : 'primary big', onclick: start }, first ? 'Xuất phát luôn' : 'Xuất phát'),

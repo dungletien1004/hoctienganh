@@ -43,7 +43,7 @@ const STARTERS = new Set(['i', 'my', 'it', 'the', 'we', 'he', 'she', 'they', 'yo
 const DOING = /\b(?:i|you|he|she|it|we|they|that|which|who|is|are|was|were|am|be|have|has|had|do|does|did|can|could|will|would|should|may|might|must|make|makes|made|help|helps|want|like|love|need|think|feel)\b/;
 
 /** the plain form and the past of common verbs, where the two differ and neither is another word: "had say", "can went" */
-const BARE = new Set(['say', 'look', 'go', 'eat', 'see', 'take', 'give', 'write', 'speak', 'know', 'make', 'buy', 'think', 'tell', 'forget', 'begin', 'choose', 'bring', 'teach', 'lose', 'meet', 'feel', 'become']);
+const BARE = new Set(['say', 'look', 'go', 'eat', 'see', 'take', 'give', 'write', 'speak', 'know', 'make', 'buy', 'think', 'tell', 'forget', 'begin', 'choose', 'bring', 'teach', 'lose', 'meet', 'feel', 'become', 'save', 'finish']);
 const PAST = new Set(['said', 'went', 'ate', 'saw', 'took', 'gave', 'wrote', 'spoke', 'knew', 'made', 'bought', 'thought', 'told', 'forgot', 'began', 'chose', 'brought', 'taught', 'met', 'became']);
 /** things that come one by one: "I have dog" wants its little word */
 const ONE = new Set('dog cat bird horse cow pig rabbit duck house car bike boat book pen pencil bag box hat shirt dress phone computer table chair bed door window key cup ball toy brother sister friend teacher garden tree flower apple banana orange egg sandwich ticket letter camera'.split(' '));
@@ -65,7 +65,10 @@ export function clash(answer: string): string | null {
     if (['have', 'has', 'had', 'want', 'wants', 'need', 'needs', 'see', 'saw', 'buy', 'bought', 'like'].includes(w[i]) && ONE.has(next) && [undefined, 'and', 'in', 'at', 'on', 'because', 'but', 'every', 'with'].includes(w[i + 2])) return `${w[i]} ${next}`;
     if (w[i] === 'to' && ['have', 'has', 'had', 'want', 'wants', 'wanted', 'need', 'going', 'like', 'love', 'tried'].includes(w[i - 1]) && (PAST.has(next) || (/[^e]ed$/.test(next) && next.length > 4))) return `to ${next}`;
     if (['have', 'has', 'had'].includes(w[i]) && BARE.has(next)) return `${w[i]} ${next}`;
-    if (['can', 'will', 'would', 'should', 'could', 'must'].includes(w[i]) && PAST.has(next)) return `${w[i]} ${next}`;
+    const modal = ['can', 'will', 'would', 'should', 'could', 'must'].includes(w[i]), after = next === 'not' ? w[i + 2] ?? '' : next;
+    if (modal && (PAST.has(after) || (/[^e]ed$/.test(after) && after.length > 4 && !['shed', 'embed'].includes(after)) || after === 'to')) return next === 'not' ? `${w[i]} not ${after}` : `${w[i]} ${after}`;
+    // "I very like it": the Vietnamese order
+    if (next === 'very' && ['i', 'we', 'they', 'you', 'he', 'she'].includes(w[i]) && /^(?:like|love|want|enjoy|hate|need|miss)s?$/.test(w[i + 2] ?? '')) return `very ${w[i + 2]}`;
     if (['am', 'is', 'are', 'was', 'were'].includes(w[i]) && BARE.has(next)) return `${w[i]} ${next}`;
     // "is always look", "would rather to be", "when eat", "because yes"
     if (['am', 'is', 'are', 'was', 'were'].includes(w[i]) && ['always', 'often', 'usually', 'never', 'sometimes'].includes(next) && BARE.has(w[i + 2])) return `${w[i]} ${next} ${w[i + 2]}`;
@@ -85,9 +88,12 @@ const THEN = '(?:yesterday|last (?:night|weekend|week|month|year|summer|sunday|m
 export function notPast(answer: string, asked = ''): string | null {
   const t = expand(answer), over = new RegExp(`\\b${THEN}\\b`), about = over.test(expand(asked)) || /\bdid you\b/.test(expand(asked));
   // only the first thing said, right beside its time: later parts may well be about now
+  // "the bad word I say with my mother yesterday": the time closes the clause the verb stands in
+  const late = t.match(new RegExp(`\\b(i|we|they) (\\w+)((?: (?!i |he |she |we |they |it |you |that |because |but |and )\\w+){0,8}) ${THEN}$`));
+  if (late && NOW.has(late[2]) && !['am', 'is', 'are', 'like', 'want', 'need', 'have'].includes(late[2])) return `${late[1]} ${late[2]}`;
   const m = t.match(new RegExp(`^(?:${THEN} )?(i|we|they|my \\w+) (\\w+)\\b(.*)$`));
   if (!m || !NOW.has(m[2])) return null;
-  return over.test(t.slice(0, t.indexOf(m[1]))) || new RegExp(`${THEN}$`).test(m[3]) || (about && !/ (?:now|every|always|usually|often|because|but)\b/.test(m[3])) ? `${m[1]} ${m[2]}` : null;
+  return over.test(t.slice(0, t.indexOf(m[1]))) || (new RegExp(`${THEN}$`).test(m[3]) && !/ (?:i|he|she|we|they|it|you|that) /.test(m[3])) || (about && !/ (?:now|every|always|usually|often|because|but)\b/.test(m[3])) ? `${m[1]} ${m[2]}` : null;
 }
 
 /** Everything written on the island that a player may borrow, for telling a real word from a slip of the fingers. */
@@ -115,7 +121,9 @@ export function checkAnswer(q: Question, answer: string, known?: ReadonlySet<str
   const count = whole.split(' ').length, least = MIN_WORDS[LEVELS.indexOf(q.level)];
   if (opening === undefined) {
     // from A2 on people answer in ways nobody has thought of: a whole sentence of known words is let through, without a verdict on it
-    const free = LEVELS.indexOf(q.level) >= 2 && (STARTERS.has(whole.split(' ')[0]) || /ly$/.test(whole.split(' ')[0])) && DOING.test(whole) && (!known || !strange(answer, known).length);
+    // whichever way it begins, a sentence with somebody doing something in it is an answer; one or two words the island has not seen are no reason to refuse it
+    const odd = known ? strange(answer, known).length : 0;
+    const free = LEVELS.indexOf(q.level) >= 2 && (DOING.test(whole) || STARTERS.has(whole.split(' ')[0])) && odd <= count / 5;
     // a good beginning that stops too soon is told that, and not that it began the wrong way
     return !free ? 'start' : count >= Math.max(5, least - 3) ? 'unsure' : 'short';
   }

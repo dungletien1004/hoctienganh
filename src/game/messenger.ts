@@ -54,14 +54,23 @@ const flat = (s: string) => s.toLowerCase().replace(/[’‘]/g, "'").replace(/'
   .replace(/^(captain marlo|marlo|pip) /, 'he ').replace(/^(suri|nana bo|nana) /, 'she ')
   // the player heard it, so "she told me" and "she said to me" are as true as "she said"; "told me to" is another matter
   .replace(/^(s?he) (?:told|said to) me (?!not |to )/, '$1 said ')
-  .replace(/\b(said|felt|thought|thinks|admitted|promised|suggested|insisted|denied|told you) that\b/g, '$1')
+  .replace(/^(s?he) (?:tells|says to) me (?!not |to )/, '$1 says ')
+  // "she says" and "she said", "he wants to know" and "he was wondering": one errand, told in the present or the past
+  .replace(/^(s?he) asks\b/, '$1 asked').replace(/^(s?he) asked me (?!to |not )/, '$1 asked ')
+  .replace(/\bought to have\b/g, 'should have').replace(/\bought to\b/g, 'should')
+  .replace(/^(s?he) (?:wants to know|wanted to know|wonders|wondered|was wondering|is wondering|would like to know|was asking) /, '$1 asked ')
+  .replace(/\b(said|felt|thought|thinks|admitted|promised|suggested|insisted|denied|says|told you|tells you) that\b/g, '$1')
   .replace(/\b(s?he) told you (?=s?he\b)/g, '$1 said ')
   .replace(/\b(asked|wondered|know) (you )?if\b/g, '$1 whether').replace(/\basked you whether\b/g, 'asked whether')
   .replace(/\bthe (next|following) day\b/g, 'tomorrow').replace(/\bthe (night before|previous night)\b/g, 'last night').replace(/\bthat (morning|evening|afternoon)\b/g, 'this $1')
   .replace(/\bthat day\b/g, 'today').replace(/\bthe (following|next) week\b|\bthe week after\b/g, 'next week').replace(/\bthere\b/g, 'here');
 export const sameReport = (a: string, b: string) => flat(a) === flat(b);
 /** Any of the ways to pass this message on. */
-export const accepts = (m: Message, text: string) => [m.told, ...m.also].some((x) => sameReport(text, x));
+export const accepts = (m: Message, text: string) => {
+  // "she says" does for "she said"; "she said she will" does not come in by that door, since only the asked-for word is changed
+  const said = flat(text).replace(/^(s?he) says\b/, '$1 said');
+  return [m.told, ...m.also].some((x) => sameReport(text, x) || (!/^\S+ says /.test(x) && said === flat(x)));
+};
 
 /** The typed words, with the ones that do not belong marked: compared with whichever right answer comes closest. */
 export function markReport(m: Message, text: string): { text: string; ok: boolean }[] {
@@ -77,7 +86,7 @@ export function markReport(m: Message, text: string): { text: string; ok: boolea
     return ok;
   });
   // the ways of opening a report that `flat` takes are never the mistake
-  const opening = text.match(/^\s*(?:captain marlo|marlo|pip|suri|nana bo|nana|s?he)(?: (?:told|said to) me(?: that)?)?(?= )/i)?.[0].trim().split(/\s+/).length ?? 0;
+  const opening = text.match(/^\s*(?:captain marlo|marlo|pip|suri|nana bo|nana|s?he)(?: (?:(?:told|said to|says to|tells|asked) me(?: that)?|says|asks))?(?= )/i)?.[0].trim().split(/\s+/).length ?? 0;
   for (const m of marks) for (let i = 0; i < opening; i++) m[i] = true;
   const right = (ok: boolean[]) => ok.filter(Boolean).length;
   const top = marks.reduce((a, b) => (right(b) > right(a) ? b : a));

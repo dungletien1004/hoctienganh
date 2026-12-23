@@ -30,6 +30,7 @@ export const ALSO: Record<string, string[]> = {
   'i buy things at the shop on the corner': ['i buy things on the corner at the shop', 'at the shop on the corner i buy things'],
   'look out of the window at the garden': ['look at the garden out of the window'],
   'look at the clock to see the time': ['to see the time look at the clock'],
+  'he threw a flat stone and it jumped on the water': ['he threw a flat stone on the water and it jumped', 'on the water he threw a flat stone and it jumped'],
   'he put a stamp on the letter and posted it': ['he posted the letter and put a stamp on it'],
   'water shoots up from the fountain in the square': ['water from the fountain in the square shoots up', 'water from the fountain shoots up in the square', 'in the square water shoots up from the fountain', 'up from the fountain in the square shoots water'],
   'sit on the bench with me': ['sit with me on the bench'],
@@ -80,7 +81,7 @@ export const ALSO: Record<string, string[]> = {
   'he listened with compassion and did not judge her': ['with compassion he listened and did not judge her', 'he did not judge her and listened with compassion'],
   'her voice was full of remorse': ['full of remorse was her voice'],
   'there was an ineffable sadness in the room': ['in the room there was an ineffable sadness'],
-  'you cannot withhold evidence from the court': ['from the court you cannot withhold evidence'],
+  'you cannot withhold evidence from the court': ['from the court you cannot withhold evidence', 'you cannot withhold the evidence from court'],
   'the lighthouse keeper has not spoken for years': ['for years the lighthouse keeper has not spoken', 'the lighthouse keeper has for years not spoken'],
   'we climbed two hundred steps to the top of the tower': ['to the top of the tower we climbed two hundred steps'],
   'there is a reason for everything': ['for everything there is a reason'],
@@ -126,6 +127,12 @@ const SHORT: [RegExp, string][] = [[/\bcan't\b/g, 'cannot'], [/\bcan not\b/g, 'c
   // 's is only short for "is" after these: elsewhere it may say whose
   [/\b(it|he|she|that|what|where|who|there|here|how)'s\b/g, '$1 is'], [/\blet's\b/g, 'let us']];
 const heard = (s: string) => normalize(SHORT.reduce((t, [from, to]) => t.replace(from, to), plain(s.replace(/[éÉ]/g, 'e')).replace(/\b\d+\b/g, (d) => spell(+d))));
+
+/** The pieces of a sentence with "a" and "the" changed over: "the candle glows inside a paper lantern" is as good as the other way round. */
+export function littleWordsSwapped(given: string, ex: string): boolean {
+  const g = heard(given), bare = (s: string) => s.replace(/\b(?:a|an|the)\b/g, '#');
+  return g !== heard(ex) && bare(g) === bare(heard(ex)) && !/\ba [aeio]|\ban [^aeiou]/.test(g);
+}
 
 /** The same sentence, however it was written down: 10 or ten, harbor or harbour, I'm or I am, capitals and full stops aside. */
 export const sameSentence = (a: string, b: string): boolean => heard(a) === heard(b);

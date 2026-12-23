@@ -41,9 +41,13 @@ export interface Climb {
   again: Door | null;
   /** misses in a row: after two of them the next plain door is about something known well */
   slips: number;
+  /** how often "I don't know" may still be said for nothing */
+  passes: number;
 }
+/** enough to be honest now and then, too few to climb by skipping whatever is hard */
+const PASSES = 3;
 export const heartsFor = (base?: Level) => (base && gentle(base) ? GENTLE_HEARTS : HEARTS);
-export const newClimb = (base?: Level): Climb => ({ slips: 0, again: null, height: 0, hearts: heartsFor(base), shield: 0, lantern: 0, used: [], missed: [], landing: LANDING });
+export const newClimb = (base?: Level): Climb => ({ slips: 0, passes: PASSES, again: null, height: 0, hearts: heartsFor(base), shield: 0, lantern: 0, used: [], missed: [], landing: LANDING });
 
 /** The ordinary door's level: starts one below the player's own and rises one step every eight floors. */
 export function floorLevel(height: number, base: Level): Level {
@@ -102,10 +106,10 @@ export function doors(s: SaveData, climb: Climb, shelf: Shelf, base: Level, rand
   return out;
 }
 
-export type Outcome = 'up' | 'shielded' | 'spared' | 'hurt' | 'over';
+export type Outcome = 'up' | 'shielded' | 'spared' | 'passed' | 'hurt' | 'over';
 
 /** Going through a door. A miss costs a heart and leaves the climber where they stand. */
-export function pass(climb: Climb, door: Door, ok: boolean, base?: Level): Outcome {
+export function pass(climb: Climb, door: Door, ok: boolean, base?: Level, forgot = false): Outcome {
   // asked once more, not for ever: a second miss lets it go
   climb.again = !ok && base && gentle(base) && !climb.missed.includes(door.id) ? { ...door, climb: 1 } : null;
   climb.used.push(door.id);
@@ -117,6 +121,10 @@ export function pass(climb: Climb, door: Door, ok: boolean, base?: Level): Outco
   }
   if (!climb.missed.includes(door.id)) climb.missed.push(door.id);
   climb.slips++;
+  if (forgot && climb.passes > 0) {
+    climb.passes--;
+    return 'passed';
+  }
   if (base && gentle(base) && climb.height < SAFE_FLOORS) return 'spared';
   if (climb.shield > 0) {
     climb.shield--;

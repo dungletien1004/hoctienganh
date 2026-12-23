@@ -27,6 +27,9 @@ export function wakeActivity(c: Ctx, family: readonly Word[], host: WakeHost, fi
   // met in the order the player walks to them; the one the round was started on is met where they stand
   const met: Word[] = [];
   const meeting = () => met.length < total;
+  let here: { x: number; z: number } | null = null;
+  const nearest = () => family.filter((w) => !met.includes(w)).map((w) => host.where(w.id)).filter((p): p is { x: number; z: number } => !!p)
+    .sort((a, b) => (here ? Math.hypot(a.x - here.x, a.z - here.z) - Math.hypot(b.x - here.x, b.z - here.z) : 0))[0] ?? null;
   const meet = (w: Word) => {
     met.push(w);
     sfx.click();
@@ -44,7 +47,7 @@ export function wakeActivity(c: Ctx, family: readonly Word[], host: WakeHost, fi
     label: (id) => (said || ended || !family.some((w) => w.id === id) ? null : met.some((w) => w.id === id) ? '🔊 Nghe lại tên' : '👋 Gặp vật này'),
     panel: () => (meeting() || !said ? [
       h('b', {}, `🎨 Gặp ${total} vật đang nhún nhảy (${met.length}/${total})`),
-      last() ? h('div', { class: 'met' }, h('span', { class: 'met-icon' }, last().icon), h('b', {}, last().en), ` = ${last().vi} `, h('button', { class: 'speak', 'aria-label': 'Nghe', onclick: () => speak(c, last().en) }, '🔊')) : h('div', {}, 'Tới gần từng vật để nghe tên của nó.'),
+      last() ? h('div', { class: 'met' }, h('span', { class: 'met-icon' }, last().icon), h('b', {}, last().en), ` = ${last().vi} `, h('button', { class: 'speak', 'aria-label': 'Nghe', onclick: () => speak(c, last().en) }, '🔊')) : h('div', {}, 'Đi theo mũi tên tới từng vật để nghe tên của nó.'),
       last() ? h('small', {}, last().ex, viMode(c) === 'show' ? h('span', { class: 'vi' }, ` (${last().exVi})`) : '') : '',
       h('div', { class: 'row' }, meeting() ? '' : h('button', { class: 'primary small', onclick: () => { said = true; say(); host.redraw(); } }, 'Sẵn sàng →'), h('button', { class: 'ghost small', onclick: end }, 'Thôi')),
     ] : [
@@ -54,11 +57,13 @@ export function wakeActivity(c: Ctx, family: readonly Word[], host: WakeHost, fi
         shown ? '' : h('button', { class: 'ghost small', onclick: () => { shown = peeked = true; host.redraw(); } }, '📄 Chữ'),
         h('button', { class: 'ghost small', onclick: end }, 'Thôi')),
     ]),
-    // after two misses the arrow shows the way: nobody should be left wandering
-    arrow: () => (misses >= 2 ? host.where(queue[0].id) : null),
+    // meeting them is no riddle, so the arrow goes to the nearest one not met yet; the names are, so there it waits for two misses
+    arrow: () => (meeting() ? nearest() : misses >= 2 ? host.where(queue[0].id) : null),
+    help: () => (meeting() ? nearest() : misses ? host.where(queue[0].id) : null),
     wants: (id) => !ended && family.some((w) => w.id === id) && !host.isAwake(id),
     // walked right away from it: the round is dropped, so the island does not stay silent waiting for it
     tick(x, z) {
+      here = { x, z };
       if (ended) return;
       const at = host.where(queue[0].id);
       if (at && Math.hypot(at.x - x, at.z - z) > 55) {

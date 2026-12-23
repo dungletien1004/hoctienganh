@@ -7,6 +7,7 @@ import { level, speakButton, type Ctx } from './context';
 import { ask, challengeFor, practice, record } from './challenge';
 import { easeRow } from './howto';
 import { ABOUT, easeOf } from '../game/daily';
+import { FORGOT } from '../game/rules';
 import { finish, today } from './daily';
 import { LEVEL_NAMES } from './panels';
 
@@ -34,7 +35,12 @@ export function towerGame(own: Ctx, go = false) {
     c.commit();
     return pay;
   };
-  const m = modal(ABOUT.tower.name, { wide: true, onClose: settle });
+  const m = modal(ABOUT.tower.name, { wide: true, onClose: () => {
+    // closed in the middle: the height counts all the same, and that is worth saying
+    if (over || !climb.height) return void settle();
+    const pay = settle();
+    toast(`🏰 Lượt leo dừng ở tầng ${climb.height}, đã được tính.${pay ? ` +${pay} 🪙` : ''}`, 4000);
+  } });
   const wait = (build: (next: () => void) => (Node | string)[]) => new Promise<void>((next) => m.body.replaceChildren(...build(next)));
 
   const status = () => h('div', { class: 'tower-status' },
@@ -42,7 +48,7 @@ export function towerGame(own: Ctx, go = false) {
     h('span', { 'aria-label': `${climb.hearts} mạng` }, '❤️'.repeat(climb.hearts), '🖤'.repeat(Math.max(0, HEARTS - climb.hearts))),
     climb.shield ? h('span', { 'aria-label': `${climb.shield} khiên` }, '🛡️'.repeat(climb.shield)) : '',
     climb.lantern ? h('span', { 'aria-label': `đèn lồng còn ${climb.lantern} tầng` }, `🏮${climb.lantern}`) : '',
-    h('small', {}, best ? `Kỷ lục ${best}` : 'Lần leo đầu tiên'));
+    h('small', {}, best ? `Kỷ lục ${Math.max(best, climb.height)}` : 'Lần leo đầu tiên'));
 
   /** The tower itself, fog below and the climber's light moving up with each floor. */
   const picture = () => {
@@ -99,7 +105,9 @@ export function towerGame(own: Ctx, go = false) {
       if (!r || over) return;
       // the first answer of the day counts; help from the lantern makes it a helped answer
       if (firstToday(c.save.games, `tower:${door.id}`)) record(c, ch, { ...r, hinted: r.hinted || lit });
-      const outcome = pass(climb, door, r.ok, base);
+      // to say that one does not know is not a mistake: no floor, but no heart either, three times a climb
+      const outcome = pass(climb, door, r.ok, base, r.given === FORGOT);
+      if (outcome === 'passed') toast(`🤷 Chưa nhớ: không mất tim. ${climb.passes ? `Còn ${climb.passes} lần như vậy.` : 'Từ lần sau sẽ mất tim.'}`, 3500);
       if (outcome === 'shielded') toast('🛡️ Khiên đỡ cho bạn một lần!');
       if (outcome === 'spared') toast('🌱 Ba tầng đầu sai không mất tim.');
       if (climb.height > best && best && climb.height - door.climb <= best && r.ok) { sfx.quest(); toast(`🏆 Kỷ lục mới: tầng ${climb.height}!`); }

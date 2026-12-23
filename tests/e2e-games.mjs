@@ -506,10 +506,10 @@ async function run(level) {
     await page.screenshot({ path: `test-results/play-${level}-${game}.png` });
     const sample = await told();
     // a sentence that starts wrongly is sent back, but its words may already count
-    await write(`Zz ${sample}`);
+    await write(`The the ${sample}`);
     const once = await reviews();
     await start('Một câu cho hôm nay');
-    await write(`Zz ${sample}`);
+    await write(`The the ${sample}`);
     check((await reviews()) === once, 'the same word counted twice after reopening');
     await write(`${sample.replace(/[.]$/, '')} the of went`);
     check((await at(() => window.__game.save.journal.length)) === 0, 'nonsense went into the diary');

@@ -19,9 +19,9 @@ export function messengerActivity(c: Ctx, day: string, host: Host): Activity {
   const npc = (id: string) => c.npcs.find((n) => n.id === id)!;
   const where = (id: string) => withZone(npc(id).name, npc(id).spot);
   // delivered is delivered: left or reloaded, the game goes on with the next message
-  const kept = placeOf<{ at: number; right: number; missed: Missed[] }>(c.save.games, 'messenger');
+  const kept = placeOf<{ at: number; right: number; through: number; missed: Missed[] }>(c.save.games, 'messenger');
   const missed: Missed[] = kept?.missed ?? [];
-  let at = kept?.at ?? 0, heard = false, right = kept?.right ?? 0;
+  let at = kept?.at ?? 0, heard = false, right = kept?.right ?? 0, through = kept?.through ?? 0;
   const now = () => list[at];
   const original = (): Line => ({ en: now().said, vi: now().saidVi });
 
@@ -50,7 +50,7 @@ export function messengerActivity(c: Ctx, day: string, host: Host): Activity {
     const judge = (text: string, tries: number) => {
       const ok = accepts(x, text);
       if (tries === 1 && firstToday(c.save.games, `message:${x.id}`)) applyAttempt(c.save, { id: `message:${x.id}`, level: x.level, skill: typing ? 'writing' : 'grammar', ok, hinted, point: 'reported-speech', given: text, expected: x.told });
-      if (tries === 1) { if (ok) right++; else missed.push({ en: x.told, vi: x.toldVi, why: `Bạn kể: “${text}”. Cần đổi: ${x.why}.` }); }
+      if (tries === 1) { if (ok) right++; else missed.push({ en: x.told, vi: x.toldVi, why: typing ? `Bạn kể: “${text}”. Cần đổi: ${x.why}.` : `Bạn xếp: “${text}”. Đủ từ rồi, sai thứ tự.` }); }
       if (ok) finish(true, text);
       return ok;
     };
@@ -59,12 +59,13 @@ export function messengerActivity(c: Ctx, day: string, host: Host): Activity {
     const onward = () => {
       at++;
       heard = false;
-      if (at >= list.length) return host.end(`Bạn đưa đúng ngay ${right}/${list.length} lời nhắn.`, right >= 2, missed);
+      if (at >= list.length) return host.end(`Bạn đưa tới nơi ${through}/${list.length} lời nhắn${right === list.length ? ', câu nào cũng đúng ngay lần đầu' : right ? `, đúng ngay lần đầu ${right}` : ''}.`, through >= 2, missed);
       host.redraw();
     };
     const finish = (ok: boolean, text = '') => {
       over = true;
-      if (at + 1 < list.length) { keepPlace(c.save.games, 'messenger', { at: at + 1, right, missed }); c.commit(); }
+      if (ok) through++;
+      if (at + 1 < list.length) { keepPlace(c.save.games, 'messenger', { at: at + 1, right, through, missed }); c.commit(); }
       (ok ? sfx.good : sfx.bad)();
       speak(c, x.told);
       area.replaceChildren();
@@ -79,6 +80,7 @@ export function messengerActivity(c: Ctx, day: string, host: Host): Activity {
 
     if (typing) {
       let tries = 0;
+      area.append(h('small', { class: 'hint' }, 'Bạn được sửa hai lần.'));
       const input = h('input', { type: 'text', 'aria-label': 'Kể lại', placeholder: `${from} …`, autocomplete: 'off' });
       const send = () => {
         const text = input.value.trim();

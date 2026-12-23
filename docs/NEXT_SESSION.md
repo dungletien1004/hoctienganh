@@ -1,3 +1,22 @@
+# Checkpoint (2026-12-24): xong giai đoạn chơi thử bốn vòng với người chơi AI đóng vai
+
+Đọc theo thứ tự: `FINAL_PLAYTEST_REPORT.md` (kết quả, mục tiêu chưa đạt) → `BUG_REPORT.md` (lỗi còn lại) → `KNOWN_ISSUES.md`.
+
+**Việc kế tiếp**
+1. Cho người thật chơi trên điện thoại của họ (`PLAYTEST_GUIDE.md`). Cần chủ dự án mời người.
+2. Các sửa đổi sau vòng 4 chưa ai chơi lại: đánh thức ba vật, Chỉ đường cho khách, nhật ký.
+3. Câu tự gõ: khi máy không chắc thì hỏi lại, đừng chấm sai.
+4. Tháp Sương, Đua thuyền, Một câu cho hôm nay có điểm thấp hơn vòng 1.
+
+**Công cụ mới**
+- `tests/play-driver.mjs`: trình duyệt điều khiển bằng dòng lệnh cho người chơi thử, luật chơi ở `docs/playtest/BRIEF.md`. `tests/play-saves.mjs` tạo bản lưu theo trình độ.
+- `npm run e2e:first`: năm phút đầu bằng chuột và bằng ngón tay giả lập. `E2E_GPU=1` chạy nhanh hơn nhiều.
+- `tests/reported.test.ts`: mỗi lỗi chấm bài người chơi nêu thành một test. Câu mới bị chấm sai thì thêm vào đây.
+
+Phần dưới là checkpoint cũ, còn đúng về cách code được tổ chức.
+
+---
+
 # Checkpoint (2026-12-23, chiều) — PLAYTEST_REPORT mục 1–9 đã làm; còn mục 10 (người thật chơi thử) của chủ dự án
 
 Yêu cầu của chủ dự án: làm liên tục, tự quyết; không Extra Usage, không deploy, không lịch tắt máy. Chia việc bằng sub-session, **phiên con dùng model Opus 5.6**; xong thì lưu trữ.

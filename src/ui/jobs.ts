@@ -65,14 +65,23 @@ function guide(c: Ctx, reachable: (s: SpotId) => boolean) {
     const v = list[i];
     const feedback = h('div', { class: 'feedback', 'aria-live': 'polite' });
     const area = h('div', { class: 'answers' });
-    let done = false;
+    let done = false, tries = 0;
     const submit = (given: string) => {
       if (done || !given.trim()) return;
-      done = true;
       const ok = namesPlace(given, v.answer);
+      // written, a first miss may be put right; only the first try says anything about ability
+      if (!ok && writes && given !== FORGOT && !tries++) {
+        applyAttempt(c.save, { id: `guide:${v.spot}`, level: 'A2', skill: 'writing', ok: false, hinted: false, point: 'places', given, expected: v.answer });
+        sfx.bad();
+        const other = v.choices.find((name) => namesPlace(given, name));
+        feedback.className = 'feedback bad';
+        feedback.replaceChildren(h('strong', {}, other ? `“${given}” = ${SPOT_VI[placeSpot(other)]}. Khách tìm chỗ khác.` : 'Mình chưa thấy tên chỗ nào trên đảo trong câu này.'), h('div', { class: 'why' }, `Khách hỏi: “${v.say.vi}” Sửa một lần nữa nhé.`));
+        return;
+      }
+      done = true;
       area.querySelectorAll('button, input').forEach((b) => ((b as HTMLButtonElement).disabled = true));
       // picking one of four can be guessed; writing it cannot
-      applyAttempt(c.save, { id: `guide:${v.spot}`, level: 'A2', skill: writes ? 'writing' : 'reading', ok, hinted: ok && !writes, point: 'places', given, expected: v.answer });
+      if (!tries) applyAttempt(c.save, { id: `guide:${v.spot}`, level: 'A2', skill: writes ? 'writing' : 'reading', ok, hinted: ok && !writes, point: 'places', given, expected: v.answer });
       if (ok) right++;
       (ok ? sfx.good : sfx.bad)();
       const reply = `It is ${v.answer}.`;

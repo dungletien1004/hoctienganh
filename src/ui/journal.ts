@@ -11,7 +11,7 @@ import { speak, speakButton, viMode, type Ctx } from './context';
 import { lvOf, tell, type Done } from './round';
 
 const HELP: Record<Exclude<Verdict, 'ok' | 'unsure' | 'broken'>, string> = {
-  start: 'Hãy trả lời cả câu, mở đầu giống câu mẫu. Chỉ “Yes” hay “No” thì chưa đủ.',
+  start: 'Hãy trả lời bằng một câu đủ người và việc, như câu mẫu dưới đây.',
   short: 'Câu hơi ngắn, thêm vài từ nữa.',
   link: 'Câu này luyện nối hai ý. Thêm từ nối như trong câu mẫu nhé.',
 };
