@@ -276,7 +276,7 @@ export const TACT_VI: Readonly<Record<string, SceneVi>> = {
   },
   chimes: {
     turns: [
-      ['Nghe không? Bốn mươi năm rồi nó chưa lỡ giờ nào.', 'Chiếc đồng hồ thật đáng nể. Thật ra cháu muốn nói với cụ một phần về chuyện đó.', 'Ồ? Có chuyện gì sao?', 'Cháu có nghe. Mỗi giờ một lần, suốt cả ngày lẫn đêm.', 'Tuyệt vời, phải không?', 'Vâng, giá mà nó lỡ đi.', 'Cháu nói gì cơ!'],
+      ['Nghe không? Chiếc đồng hồ trong xưởng tôi bốn mươi năm chưa lỡ giờ nào.', 'Chiếc đồng hồ thật đáng nể. Thật ra cháu muốn nói với cụ một phần về chuyện đó.', 'Ồ? Có chuyện gì sao?', 'Cháu có nghe. Mỗi giờ một lần, suốt cả ngày lẫn đêm.', 'Tuyệt vời, phải không?', 'Vâng, giá mà nó lỡ đi.', 'Cháu nói gì cơ!'],
       ['Cháu cứ nói thẳng.', 'Cháu ngủ rất tỉnh, nên tiếng chuông ban đêm hơi khó với cháu.', 'Trời ơi. Tôi chưa từng nghĩ tới.', 'Tiếng chuông làm cháu không ngủ được.', 'Chuông là để nghe mà.', 'Đồng hồ của cụ làm cháu phát điên, chắc cả phố cũng vậy.', 'Nó ở đây trước cháu lâu lắm rồi.'],
       ['Đêm nào nó cũng điểm chuông.', 'Cháu không muốn thay đổi nó. Cháu chỉ tự hỏi có cách nào cho nó êm hơn sau nửa đêm không ạ.', 'Thật ra có một cái cần gạt ban đêm.', 'Cụ tắt nó đi không được à?', 'Tắt? Không ai tắt nó cả.', 'Vậy đã tới lúc nó nên ngừng.', 'Chào cháu.'],
       ['Tôi có thể cho nó im từ nửa đêm tới sáu giờ. Vậy được không?', 'Thế là khác hẳn rồi ạ. Cháu biết ơn cụ lắm.', 'Có gì đâu.', 'Chắc cũng được.', 'Chắc.', 'Bảy giờ thì tốt hơn. Thời nay có ai dậy lúc sáu giờ đâu.', 'Sáu. Nhận hay không thì tuỳ.'],

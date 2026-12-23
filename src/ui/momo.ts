@@ -88,6 +88,8 @@ export function momoGame(c: Ctx, m: Modal, day: string, done: Done) {
       if (over) return area.replaceChildren();
       if (tiles) { slots.draw(); return area.replaceChildren(slots.area); }
       area.replaceChildren(h('div', { class: 'row' }, input, h('button', { class: 'primary', onclick: () => send(input.value.trim()) }, 'Nói')));
+      // on a phone the keyboard would cover the picture before it has been looked at
+      if (!matchMedia('(pointer: coarse)').matches) input.focus();
     };
     const answer = (text: string, vi: string, notes: (Node | string)[] = [], plain = false) => {
       speak(c, text);

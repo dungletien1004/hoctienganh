@@ -43,6 +43,9 @@ export function otherOrders(ex: string): string[] {
   const is = t.match(/^(?!(?:i|he|she|it|this|that|we|they|you) )(\w+) is (my \w+(?: \w+)?)$/), there = t.match(/^(there is .+) ((?:in|on) the \w+)$/);
   if (is) out.push(`${is[2]} is ${is[1]}`);
   if (there) out.push(`${there[2]} ${there[1]}`);
+  // "The frog says ribbit by the pond": the place may belong to the frog instead
+  const by = t.match(/^(the \w+) (.+) ((?:by|near|in|on|under|behind) the \w+)$/);
+  if (by && !/^(?:is|are|was|were) /.test(by[2])) out.push(`${by[1]} ${by[3]} ${by[2]}`);
   // "a cat and a dog", "red and sweet"
   const two = t.match(/^(.+? )((?:an? )?\w+) and ((?:an? )?\w+)$/);
   if (two) out.push(`${two[1]}${two[3]} and ${two[2]}`);
@@ -52,10 +55,12 @@ export function otherOrders(ex: string): string[] {
 }
 
 const NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
+const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+const spell = (n: number): string => (n <= 20 ? NUM[n] : n < 100 ? `${TENS[Math.floor(n / 10)]}${n % 10 ? ` ${NUM[n % 10]}` : ''}` : n < 1000 && n % 100 === 0 ? `${NUM[n / 100]} hundred` : String(n));
 const SHORT: [RegExp, string][] = [[/\bcan't\b/g, 'cannot'], [/\bcan not\b/g, 'cannot'], [/\bwon't\b/g, 'will not'], [/n't\b/g, ' not'], [/'m\b/g, ' am'], [/'re\b/g, ' are'], [/'ve\b/g, ' have'], [/'ll\b/g, ' will'],
   // 's is only short for "is" after these: elsewhere it may say whose
   [/\b(it|he|she|that|what|where|who|there|here|how)'s\b/g, '$1 is'], [/\blet's\b/g, 'let us']];
-const heard = (s: string) => normalize(SHORT.reduce((t, [from, to]) => t.replace(from, to), plain(s.replace(/[éÉ]/g, 'e')).replace(/\b\d+\b/g, (d) => NUM[+d] ?? d)));
+const heard = (s: string) => normalize(SHORT.reduce((t, [from, to]) => t.replace(from, to), plain(s.replace(/[éÉ]/g, 'e')).replace(/\b\d+\b/g, (d) => spell(+d))));
 
 /** The same sentence, however it was written down: 10 or ten, harbor or harbour, I'm or I am, capitals and full stops aside. */
 export const sameSentence = (a: string, b: string): boolean => heard(a) === heard(b);

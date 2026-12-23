@@ -268,7 +268,11 @@ async function run(level) {
     await page.screenshot({ path: `test-results/play-${level}-${game}.png` });
     const before = await reviews();
     // two baskets filled wrongly: up to A2 the names of the baskets are then given, above that they are not
-    for (let k = 0; k < 2; k++) { await pick([...all[0].slice(0, 3), all[1][0]]); check(await overlay().getByText('3 từ cùng nhóm').count() === 1, 'three of four were not acknowledged'); }
+    for (let k = 0; k < 2; k++) { await pick([...all[0].slice(0, 3), all[1][k]]); check(await overlay().getByText('3 từ cùng nhóm').count() === 1, 'three of four were not acknowledged'); }
+    // the very same four again is not another miss
+    await button('Kiểm tra').click();
+    check(await overlay().getByText('vừa thử rồi').count() === 1, 'the same four words were counted twice');
+    await pick([...all[0].slice(0, 3), all[1][2]]);
     await fits('three of four');
     check((await overlay().getByText('Các giỏ còn lại').count()) === (level === 'PreA1' ? 1 : 0), 'the names of the baskets were given to the wrong players');
     for (const g of all) await pick(g);

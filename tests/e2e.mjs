@@ -139,7 +139,7 @@ const strong = await page.evaluate(async () => {
   for (let i = 0; i < 14; i++) g.save.evidence.grammar.push({ level: 'C2', ok: false });
   g.commit();
   const after = hud();
-  for (const q of g.QUESTS) if (['B2', 'C1', 'C2'].includes(q.level) && !g.save.questsDone.includes(q.id)) g.save.questsDone.push(q.id);
+  for (const q of g.QUESTS) if (['B1', 'B2', 'C1', 'C2'].includes(q.level) && !g.save.questsDone.includes(q.id)) g.save.questsDone.push(q.id);
   g.commit();
   const tracker = document.querySelector('.tracker').textContent;
   Object.assign(g.save, { placed: keep.placed, questsDone: keep.done });

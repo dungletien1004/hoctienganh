@@ -39,6 +39,8 @@ export interface OutingHost {
   lay(labels: string[] | null): boolean;
   standing(): number;
   redraw(): void;
+  /** this task is behind the player, whatever happens next */
+  solved(id: string): void;
   /** finish these in a panel after all */
   inPanel(ids: string[]): void;
   /** `done` is false when the player left before the end */
@@ -69,7 +71,7 @@ export async function prepare(c: Ctx, title: string, tasks: readonly Task[], int
 }
 
 /** `shown` holds the drills whose pattern was explained a moment ago: answering those is rehearsal. */
-export function outingActivity(c: Ctx, npc: { id: string; name: string }, tasks: readonly Task[], shown: ReadonlySet<string>, host: OutingHost): Activity {
+export function outingActivity(c: Ctx, npc: { id: string; name: string }, tasks: readonly Task[], shown: ReadonlySet<string>, host: OutingHost, before = 0): Activity {
   const queue = [...tasks];
   const total = queue.length;
   let misses = 0, read = !canSpeak(), peeked = false, ended = false, solved = false;
@@ -109,7 +111,7 @@ export function outingActivity(c: Ctx, npc: { id: string; name: string }, tasks:
     } else setTimeout(() => { if (!ended && now() === t) say(); }, 500);
     host.redraw();
   };
-  const next = () => { queue.shift(); host.lay(null); begin(); };
+  const next = () => { host.solved(taskId(queue[0])); queue.shift(); host.lay(null); begin(); };
 
   /** the first answer to each task is the one that counts */
   const note = (t: Task, ok: boolean, given: string) => {
@@ -142,7 +144,7 @@ export function outingActivity(c: Ctx, npc: { id: string; name: string }, tasks:
     panel: () => {
       const t = now();
       if (!t) return [];
-      const head = h('b', {}, `🧭 ${npc.name} nhờ bạn (${total - queue.length + 1}/${total})`);
+      const head = h('b', {}, `🧭 ${npc.name} nhờ bạn (${before + total - queue.length + 1}/${before + total})`);
       const leave = [h('button', { class: 'ghost small', title: 'Trả lời trong bảng thay vì đi', onclick: toPanel }, '📋 Bảng'), h('button', { class: 'ghost small', onclick: () => end(false) }, 'Thôi')];
       if ('word' in t) return [head,
         h('div', {}, read ? `Tới chỗ: “${t.word.en}”` : 'Nghe rồi tới đúng vật.'),

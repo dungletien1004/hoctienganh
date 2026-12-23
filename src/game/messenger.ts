@@ -39,7 +39,7 @@ export function todaysMessages(day: string, lv: number, reach: ReadonlySet<strin
  * One spelling for things that mean the same when a message is passed on. It is carried the same day to someone close by,
  * so "tomorrow" and "here" are still as true as "the next day" and "there"; "that" is optional; a name does for he or she.
  */
-const flat = (s: string) => s.toLowerCase().replace(/[’‘]/g, "'")
+const flat = (s: string) => s.toLowerCase().replace(/[’‘]/g, "'").replace(/'ve\b/g, ' have').replace(/\b(\w+)n't've\b/g, '$1 not have').replace(/\b(should|would)n't\b/g, '$1 not')
   .replace(/\bcouldn't\b/g, 'could not').replace(/\bhadn't\b/g, 'had not').replace(/\bdidn't\b/g, 'did not').replace(/\bdoesn't\b/g, 'does not').replace(/\b(s?he)'d (?=like)/g, '$1 would ').replace(/\bmustn't\b/g, 'must not')
   .replace(/[^a-z' ]+/g, ' ').replace(/\s+/g, ' ').trim()
   .replace(/^(captain marlo|marlo|pip) /, 'he ').replace(/^(suri|nana bo|nana) /, 'she ')

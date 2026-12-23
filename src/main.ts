@@ -189,7 +189,7 @@ function activeQuest() {
 }
 
 /** Someone who tested higher is pointed at their own level first, never back to the beginning while anything nearer is left. */
-const storyFrom = () => Math.min(levelIndex(save.placed ?? 'PreA1') - 1, levelIndex('B2'));
+const storyFrom = () => { const at = levelIndex(save.placed ?? 'PreA1'); return at >= levelIndex('C1') ? levelIndex('B1') : at - 1; };
 
 function nextMain(): Quest | null {
   const ready = QUESTS.filter((q) => stateOf(q) === 'available');
@@ -657,6 +657,7 @@ const indoorsDone = new Set<string>();
 
 async function goOut(q: Quest, i: number, step: Extract<Step, { type: 'practice' }>, tasks: Task[]) {
   const npc = npcById(q.npc), title = `🎯 ${q.title.en}`, key = `${q.id}:${i}`;
+  const next = () => { delete save.quest!.did; save.quest!.step = i + 1; void runQuest(q); };
   let intro: Node | undefined = h('div', {}, h('p', {}, h('b', {}, `${npc.name}: `), step.intro.en, speakButton(ctx, step.intro.en)), h('p', { class: 'vi' }, step.intro.vi));
   const outside = new Set(tasks.map(taskId));
   const indoors = [...(step.words ?? []), ...(step.drills ?? [])].filter((id) => !outside.has(id));
@@ -665,6 +666,10 @@ async function goOut(q: Quest, i: number, step: Extract<Step, { type: 'practice'
     indoorsDone.add(key);
     intro = undefined;
   }
+  // what was answered before the panel was left is not asked again
+  const did = save.quest?.did ?? [], all = tasks.length;
+  tasks = tasks.filter((t) => !did.includes(taskId(t)));
+  if (!tasks.length) return next();
   const shown = await prepare(ctx, title, tasks, intro);
   if (!shown) return;
   // another game must not go on under this one
@@ -678,10 +683,7 @@ async function goOut(q: Quest, i: number, step: Extract<Step, { type: 'practice'
   const finish = (done: boolean) => {
     activity = null;
     world.setWordLabels(true);
-    if (done && save.quest?.id === q.id && save.quest.step === i) {
-      save.quest.step = i + 1;
-      void runQuest(q);
-    } else commit();
+    if (done && save.quest?.id === q.id && save.quest.step === i) next(); else commit();
   };
   activity = outingActivity(ctx, npc, tasks, shown, {
     where: (id) => world.wordPositions().find((p) => p.id === id) ?? null,
@@ -690,9 +692,10 @@ async function goOut(q: Quest, i: number, step: Extract<Step, { type: 'practice'
     lay: (labels) => world.layAnswers(labels),
     standing: () => world.answerAt(),
     redraw: () => drawTracker(),
+    solved: (id) => { if (save.quest?.id === q.id) (save.quest.did ??= []).push(id); },
     inPanel: (ids) => { activity = null; world.setWordLabels(true); void practice(ctx, title, ids).then((r) => finish(r.finished)); },
     over: finish,
-  });
+  }, all - tasks.length);
 }
 
 async function runQuest(q: Quest) {
@@ -784,7 +787,7 @@ async function finishQuest(q: Quest) {
   const news = n === 1 ? ['📒 Mở thêm: Sổ tay (từ đã gặp) và Bản đồ.'] : n === 2 ? ['🎲 Mở thêm: Trò chơi, mỗi ngày một ván mới, và Cửa hàng để tiêu 🪙.'] : n === 3 ? ['🌱 Mở thêm: Vườn từ, Việc làm, Tai thính và Hôm nay.'] : [];
   const next = nextMain();
   const name = next && npcById(next.npc).name;
-  await questDone(ctx, q, { coins, xp, clean, graded, bonus }, next ? { text: `Tới gặp ${name}: ${next.hookVi}`, go: () => { drawTracker(); goThere(); } } : null,
+  await questDone(ctx, q, { coins, full: q.reward.coins, xp, clean, graded, bonus }, next ? { text: `Tới gặp ${name}: ${next.hookVi}`, go: () => { drawTracker(); goThere(); } } : null,
     levelIndex(save.placed ?? 'PreA1') >= 2 ? (n === 1 ? ['📒 Menu bên phải đã mở đủ: Sổ tay, Bản đồ, Trò chơi, Cửa hàng…'] : []) : news);
 }
 

@@ -40,7 +40,7 @@ function memory(c: Ctx) {
 const STEP_NAMES: Record<string, string> = { dialogue: 'trả lời', serve: 'nghe gọi món', sequence: 'xếp thứ tự', build: 'ghép câu', mystery: 'phá án', write: 'viết' };
 const GAME_TITLES: Record<string, string> = {
   basket: '🧺 Bốn giỏ', gate: '🛂 Trạm gác bến phà', lamp: '🏮 Đèn thời gian', lost: '🌫️ Lạc trong Sương', message: '🕊️ Người đưa lời', momo: '🦜 Momo làm theo lời', mystery: '🕵️ Vụ mất đồ',
-  page: '📄 Trang sách', spill: '🧺 Nhặt đồ giúp Nana', store: '📦 Kho của Rosa', story: '💛 Chuyện của cư dân', tact: '💬 Nói sao cho phải', job: '☕ Phục vụ ở quán Nana',
+  page: '📄 Trang sách', spill: '🧺 Nhặt đồ giúp cư dân', store: '📦 Kho của Rosa', story: '💛 Chuyện của cư dân', tact: '💬 Nói sao cho phải', job: '☕ Phục vụ ở quán Nana',
 };
 
 /** Where a mistake was made, in words the player will recognise. */

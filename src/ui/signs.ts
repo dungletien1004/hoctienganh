@@ -39,11 +39,12 @@ export function signAt(c: Ctx, id: string, done: (r: Mended | null) => void) {
       (o.ok ? sfx.good : sfx.bad)();
       const button = e.currentTarget as HTMLElement;
       button.classList.add(o.ok ? 'right' : 'wrong');
+      button.parentElement!.querySelectorAll('button').forEach((b) => (b.disabled = true));
       if (o.ok) { c.save.coins += 3; result = mendSign(c, sign.id); }
       feedback.className = `feedback ${o.ok ? 'good' : 'bad'}`;
       // a miss does not give the answer away: the sign is still there to be mended
       feedback.replaceChildren(
-        h('strong', {}, o.ok ? '✨ Biển sáng lại rồi! +3 🪙' : '💡 Chưa đúng. Biển vẫn hỏng, lát nữa thử lại nhé.'),
+        h('strong', {}, o.ok ? '✨ Biển sáng lại rồi! +5 🪙' : '💡 Chưa đúng. Biển vẫn hỏng, lát nữa thử lại nhé.'),
         o.ok ? h('div', {}, sign.vi) : '',
         h('div', { class: 'why' }, sign.explainVi),
         h('button', { class: 'primary', onclick: m.close }, 'Xong'),

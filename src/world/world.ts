@@ -751,6 +751,7 @@ export class World {
       const name = kit.sprite('Sương Chúa', { size: 2.4 });
       name.position.y = 1.4;
       node.add(name);
+      this.bigSigns.push(name);
       this.scene.add(node);
       this.bosses.set(id, node);
     }
@@ -811,8 +812,13 @@ export class World {
       const n = this.npcs.find((o) => o.npc.id === target.npc);
       this.markerTarget = n ? [n.x, n.z] : null;
     }
+    // an arrow meant for somebody goes to where they are, not to the spot they live by: they stroll about
+    const at = this.markerTarget, thing = !!at && this.words.some((w) => w.x === at[0] && w.z === at[1]);
+    this.follow = at && !thing ? this.npcs.find((n) => Math.hypot(n.home[0] - at[0], n.home[1] - at[1]) < 3.2) ?? null : null;
+    if (this.follow) this.markerTarget = [this.follow.x, this.follow.z];
     this.marker.visible = !!this.markerTarget;
   }
+  private follow: NpcObj | null = null;
 
   get target() { return this.markerTarget; }
 
@@ -839,7 +845,7 @@ export class World {
     const on = this.trail && !!this.markerTarget && !this.stage;
     if (this.dots) this.dots.visible = on;
     if (!on) return;
-    const [tx, tz] = this.markerTarget!, key = `${tx},${tz},${Math.round(this.pos.x)},${Math.round(this.pos.z)}`;
+    const [tx, tz] = this.markerTarget!, key = `${Math.round(tx)},${Math.round(tz)},${Math.round(this.pos.x)},${Math.round(this.pos.z)}`;
     if (key === this.trailAt.key || this.clock < this.trailAt.t) return;
     this.trailAt = { t: this.clock + 0.35, key };
     if (!this.dots) {
@@ -1205,6 +1211,7 @@ export class World {
     for (const b of this.animated.beams) b.rotation.y += dt * 0.6;
     for (const s of this.animated.spins) s.rotation.z += dt * 0.7;
     this.sea.update(this.clock);
+    if (this.follow) this.markerTarget = [this.follow.x, this.follow.z];
     if (this.markerTarget) {
       this.marker.position.set(this.markerTarget[0], 5.6 + Math.sin(this.clock * 4) * 0.4, this.markerTarget[1]);
       this.marker.rotation.y += dt * 2;

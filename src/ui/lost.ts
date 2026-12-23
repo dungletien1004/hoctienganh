@@ -67,7 +67,7 @@ export function lostActivity(c: Ctx, day: string, host: Host): Activity {
 
   const describe = () => {
     const m = hear(`🌫️ ${lost.name} gọi từ trong Sương`, lost.lines,
-      h('p', { class: 'hint' }, `Đi tới chỗ giống lời tả rồi bấm 📣 Gọi. Bạn được gọi sai ${LOST_TRIES} lần.`));
+      h('p', { class: 'hint' }, `Đi tới chỗ giống lời tả rồi bấm 📣 Gọi. Bạn còn được gọi sai ${left()} lần.`));
     m.body.append(h('button', { class: 'primary', onclick: m.close }, 'Đi tìm →'));
   };
 

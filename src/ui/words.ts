@@ -308,7 +308,12 @@ export function groupsGame(c: Ctx, m: Modal, day: string, done: Done) {
   };
   // up to A2, two misses bring the names of the baskets: sorting into known boxes still takes knowing the words
   const named = () => lv <= 2 && mistakes >= 2;
+  let last = '';
   const check = () => {
+    const now = [...picked].sort().join();
+    // the same four again is a slip of the finger, not another try
+    if (now === last) { note.className = 'feedback bad'; note.textContent = 'Bốn từ này vừa thử rồi. Đổi ít nhất một từ nhé.'; return; }
+    last = now;
     const hit = puzzle.groups.find((g) => g.words.every((w) => picked.has(w)));
     // four of sixteen cannot be guessed: a basket filled right shows its words are understood. In a wrong
     // one, the words that do not belong with most of the others are the ones mistaken

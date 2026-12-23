@@ -14,7 +14,8 @@ const ROOM: Record<Room, [string, string]> = {
   ear: ['👂', 'Nghe'], meaning: ['📖', 'Hiểu nghĩa'], write: ['✍️', 'Tự viết'], context: ['🧩', 'Điền vào câu'], grammar: ['⚙️', 'Ngữ pháp'],
 };
 
-export function towerGame(own: Ctx) {
+/** `go`: the start screen has been read already, only the difficulty was changed on it */
+export function towerGame(own: Ctx, go = false) {
   today(own);
   const c: Ctx = { ...own, shift: easeOf('tower') };
   const base = level(c);
@@ -75,14 +76,14 @@ export function towerGame(own: Ctx) {
   const stopped = new Promise<null>((done) => { stop = () => done(null); });
 
   const run = async () => {
-    await wait((next) => [
+    if (!go) await wait((next) => [
       h('div', { class: 'big-icon' }, '🏰'),
       h('p', { class: 'prompt' }, gentle(base) && best < 5 ? 'Thử leo lên tầng 5 nhé!' : `Leo cao nhất có thể, bạn có ${HEARTS} tim.`),
       h('p', {}, `Chọn một cửa rồi trả lời: cửa vừa sức lên 1 tầng, cửa khó lên 2 tầng. ${gentle(base) ? `Ba tầng đầu sai không mất tim, sau đó bạn có ${HEARTS} tim.` : 'Sai thì mất một tim.'}`),
       h('p', { class: 'hint' }, 'Cứ 5 tầng có chỗ nghỉ để lấy một món giúp sức.'),
       h('p', { class: 'vi' }, best ? `Kỷ lục của bạn: tầng ${best}.` : 'Dừng lúc nào cũng được, độ cao vẫn được giữ.'),
       easeRow(own, 'tower'),
-      h('button', { class: 'primary', onclick: () => { if (easeOf('tower') === (c.shift ?? 0)) return next(); m.close(); towerGame(own); } }, 'Leo thôi →')]);
+      h('button', { class: 'primary', onclick: () => { if (easeOf('tower') === (c.shift ?? 0)) return next(); m.close(); towerGame(own, true); } }, 'Leo thôi →')]);
     while (!over) {
       const list = doors(c.save, climb, shelf, base);
       if (!list.length) break;

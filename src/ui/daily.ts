@@ -103,7 +103,17 @@ export const gamesLeft = (c: Ctx) => {
 export function finish(c: Ctx, id: GameId, won = true): number {
   today(c);
   closeRound(c.save.games, id);
-  if (c.save.games.done.includes(id)) return 0;
+  const rounds = c.save.games.rounds, lostFirst = `lost:${id}`;
+  if (c.save.games.done.includes(id)) {
+    // lost at first, won at the second go: the rest of the pay is still there to be earned, once
+    if (!won || !rounds[lostFirst]) return 0;
+    delete rounds[lostFirst];
+    const rest = payFor(id, true) - payFor(id, false);
+    c.save.coins += rest;
+    sfx.coin();
+    return rest;
+  }
+  if (!won) rounds[lostFirst] = ['1'];
   if (!c.save.games.done.length) c.save.games.stamps++;
   c.save.games.done.push(id);
   c.save.friends.games[HOST[id]] = (c.save.friends.games[HOST[id]] ?? 0) + 1;
