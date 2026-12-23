@@ -4,7 +4,9 @@ import { LEVELS } from '../src/content/types';
 import { newSave } from '../src/core/save';
 import { ROUNDS, seeded } from '../src/game/daily';
 import { applyAttempt } from '../src/game/rules';
-import { need, pickWords } from '../src/learning/pick';
+import { makeDish } from '../src/game/kitchen';
+import { makeMarket } from '../src/game/market';
+import { need, pickWords, wantedToday } from '../src/learning/pick';
 
 const day = 86_400_000;
 const answer = (s: ReturnType<typeof newSave>, w: (typeof WORDS)[number], ok: boolean, now: Date, where?: string) =>
@@ -37,6 +39,17 @@ describe('shared word picker', () => {
     expect(need(s, a, now)).toBeGreaterThan(need(s, b, now));
     expect(need(s, b, new Date(now.getTime() + 60 * day))).toBeGreaterThan(need(s, b, now));
     expect(s.uses[b.id]).toEqual(['review', 'market', 'radio']);
+  });
+
+  it('puts a missed word on the market list and into the pot, and keeps the day the same', () => {
+    const s = newSave(), now = new Date();
+    for (const id of ['w_milk', 'w_bread', 'w_fish', 'w_apple']) answer(s, WORDS.find((w) => w.id === id)!, id !== 'w_milk', now);
+    const wanted = wantedToday(s, WORDS, 'A1', 'market', (w) => ['w_milk', 'w_bread', 'w_fish'].includes(w.id));
+    expect(wanted[0]).toBe('w_milk');
+    for (const d of ['2027-01-01', '2027-01-02', '2027-01-03']) expect(makeMarket(d, 1, wanted).stalls.map((x) => x.good.word)).toContain('w_milk');
+    answer(s, WORDS.find((w) => w.id === 'w_milk')!, true, now);
+    expect(wantedToday(s, WORDS, 'A1', 'market', () => true)).toBe(wanted);
+    expect(makeDish('2027-01-01', 1, new Set(WORDS.map((w) => w.id)), ['w_apple', 'w_milk'])!.needs.length).toBeGreaterThan(1);
   });
 
   it('does not count a helped answer as using the word', () => {

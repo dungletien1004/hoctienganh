@@ -220,9 +220,9 @@ async function run(level) {
   });
 
   await play('market', 'Chợ phiên', async () => {
-    const stalls = await at(() => {
-      const t = window.__t;
-      return t.makeMarket(t.day(), t.levelIndex(t.lv())).stalls.map((s) => ({ icon: window.__game.WORDS.find((w) => w.id === s.good.word).icon, ask: s.ask, offer: s.offers[1], line: null }));
+    const stalls = await at(async () => {
+      const t = window.__t, g = window.__game, { marketToday } = await import('/src/ui/market.ts');
+      return marketToday({ words: g.WORDS, save: g.save }, t.day()).stalls.map((s) => ({ icon: window.__game.WORDS.find((w) => w.id === s.good.word).icon, ask: s.ask, offer: s.offers[1], line: null }));
     });
     const findAndPrice = async (s) => {
       await overlay().locator(`.card[aria-label="${s.icon}"]`).click();
@@ -367,9 +367,9 @@ async function run(level) {
 
   await play('kitchen', 'Bếp Nana', async () => {
     const dish = await at(async () => {
-      const [{ makeDish }, { reachableFood }, { ACTIONS }] = await Promise.all(['game/kitchen', 'ui/kitchen', 'content/kitchen'].map((p) => import(`/src/${p}.ts`)));
+      const [{ dishToday }, { ACTIONS }] = await Promise.all(['ui/kitchen', 'content/kitchen'].map((p) => import(`/src/${p}.ts`)));
       const t = window.__t, g = window.__game;
-      const d = makeDish(t.day(), t.levelIndex(t.lv()), reachableFood({ words: g.WORDS, save: g.save }));
+      const d = dishToday({ words: g.WORDS, save: g.save }, t.day());
       return { needs: d.needs.map((n) => ({ word: n.word, qty: n.qty })), steps: d.actions.map((a) => `${ACTIONS[a].icon} ${ACTIONS[a].vi}`) };
     });
     const open = async () => {

@@ -30,6 +30,7 @@ Ván được chọn một lần rồi giữ cả ngày (`save.games.rounds`): �
 - Câu đoán được mà không cần hiểu thì dùng `noEvidence`.
 
 ## Chưa dùng chung
-- Chợ phiên, Bếp Nana, Khách chuyến phà, Vụ mất đồ, Bốn giỏ lấy đề từ nội dung soạn riêng, chưa chọn theo nhu cầu ôn. Chúng vẫn ghi kết quả về cùng chỗ (Vụ mất đồ và Bốn giỏ không ghi gì).
+- Chợ phiên và Bếp Nana ưu tiên món là từ cần ôn (`wantedToday`), nhưng món chỉ có trong danh sách soạn sẵn của hai trò.
+- Khách chuyến phà, Vụ mất đồ, Bốn giỏ và các trò ngữ pháp mới lấy đề từ nội dung soạn riêng, chưa chọn theo nhu cầu ôn. Vụ mất đồ và Bốn giỏ không ghi kết quả.
 - Ngữ pháp yếu mới chỉ dẫn Sửa biển hiệu, chưa dẫn Ghép câu.
 - Trọng số trong `need` là phán đoán, chưa hiệu chỉnh bằng dữ liệu người học.

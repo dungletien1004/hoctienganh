@@ -1,3 +1,5 @@
+import { RECIPES } from '../content/kitchen';
+import { wantedToday } from '../learning/pick';
 /** Nana's kitchen: hear the recipe, fetch it from the island, then cook it the way she says. */
 import { ACTIONS, cooking, type ActionId } from '../content/kitchen';
 import type { Line, Word } from '../content/types';
@@ -29,8 +31,11 @@ function burst(icon: string, n = 8) {
   }
 }
 
+export const dishToday = (c: Ctx, day: string) =>
+  makeDish(day, levelIndex(level(c)), reachableFood(c), wantedToday(c.save, c.words, level(c), 'kitchen', (w) => RECIPES.some((r) => r.uses.includes(w.id))));
+
 export function kitchenActivity(c: Ctx, day: string, host: Host): Activity {
-  const dish = makeDish(day, levelIndex(level(c)), reachableFood(c))!;
+  const dish = dishToday(c, day)!;
   const word = (id: string) => c.words.find((w) => w.id === id) as Word;
   let at = 0, got = 0, hinted = false, missed = false;
   const say = (lines: Line[]) => speak(c, lines.map((l) => l.en).join(' '));

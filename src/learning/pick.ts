@@ -49,3 +49,8 @@ export function pickWords(s: SaveData, words: readonly Word[], lv: Level, n: num
   }
   return out;
 }
+
+/** Word ids a game should favour today, neediest first; drawn once a day and kept, so reopening changes nothing. */
+export function wantedToday(s: SaveData, words: readonly Word[], lv: Level, game: string, fit: (w: Word) => boolean, n = 6): string[] {
+  return (s.games.rounds[game] ??= pickWords(s, words, lv, n, { fit: (w) => !!s.cards[w.id] && fit(w), fresh: 0 }).sort((a, b) => need(s, b) - need(s, a)).map((w) => w.id));
+}

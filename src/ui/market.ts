@@ -1,3 +1,5 @@
+import { SELLERS } from '../content/market';
+import { wantedToday } from '../learning/pick';
 import { firstToday, seeded, shuffled } from '../game/daily';
 /** Market day in the game corner: find the goods, hear the price, haggle. */
 import { acceptLine, counterLine, offerLine } from '../content/market';
@@ -9,10 +11,13 @@ import { canSpeak, sfx } from '../audio/audio';
 import { h, type Modal } from './dom';
 import { level, lineEl, speak, type Ctx } from './context';
 
+export const marketToday = (c: Ctx, day: string) =>
+  makeMarket(day, levelIndex(level(c)), wantedToday(c.save, c.words, level(c), 'market', (w) => SELLERS.some((s) => s.goods.some((g) => g.word === w.id))));
+
 export function marketGame(c: Ctx, m: Modal, day: string, done: (line: string) => void) {
   const lv = levelIndex(level(c));
   const tier = Math.min(lv, 3);
-  const { stalls, purse } = makeMarket(day, lv);
+  const { stalls, purse } = marketToday(c, day);
   let money = purse, at = 0;
   const bought: boolean[] = [];
   const word = (id: string) => c.words.find((w) => w.id === id)!;

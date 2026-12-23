@@ -28,13 +28,16 @@ export const inWords = (n: number): string => (n < 20 ? ONES[n] : TENS[Math.floo
 /** thirteen/thirty: the pair that only stress tells apart */
 const twin = (n: number) => (n >= 13 && n <= 19 ? (n - 10) * 10 : n >= 30 && n <= 90 && n % 10 === 0 ? n / 10 + 10 : null);
 
-/** `level` is an index into LEVELS. The same day and level give the same market. */
-export function makeMarket(day: string, level: number): Market {
+/** `level` is an index into LEVELS; `wanted` are words due for another meeting, which go on the list first. */
+export function makeMarket(day: string, level: number, wanted: readonly string[] = []): Market {
   const rand = seeded(`market:${day}`);
   const int = (from: number, to: number) => from + Math.floor(rand() * (to - from + 1));
   const count = level >= 2 ? 4 : 3;
   const shelf = shuffled(SELLERS.flatMap((seller) => seller.goods.map((good) => ({ seller, good }))), rand);
-  const stalls = shelf.slice(0, count).map(({ seller, good }): Stall => {
+  // one place is always left to chance, so the list is not only a test of old words
+  const due = wanted.map((w) => shelf.find((x) => x.good.word === w)).filter((x) => !!x).slice(0, count - 1);
+  const list = shuffled([...due, ...shelf.filter((x) => !due.includes(x))].slice(0, count), rand);
+  const stalls = list.map(({ seller, good }): Stall => {
     const margin = level === 0 ? int(3, 4) : int(3, 6);
     const ask = level === 0 ? int(margin + 3, 12) : level === 1 ? int(margin + 6, 20) : int(margin + 11, 50);
     const floor = ask - margin;

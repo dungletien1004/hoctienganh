@@ -17,7 +17,7 @@ export interface Dish {
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 /** `level` is an index into LEVELS; `have` holds the word ids standing in open parts of the island. */
-export function makeDish(day: string, level: number, have: ReadonlySet<string>): Dish | null {
+export function makeDish(day: string, level: number, have: ReadonlySet<string>, wanted: readonly string[] = []): Dish | null {
   const rand = seeded(`kitchen:${day}`);
   const count = level === 0 ? 2 : level <= 2 ? 3 : 4;
   const fits = inTurn(RECIPES, day, 'kitchen').map((recipe) => ({ recipe, ready: recipe.uses.filter((w) => have.has(w)) }))
@@ -26,7 +26,9 @@ export function makeDish(day: string, level: number, have: ReadonlySet<string>):
   const found = fits[0];
   if (!found) return null;
   const { recipe } = found;
-  const picked = shuffled(found.ready, rand).slice(0, count);
+  // ingredients due for another meeting go in first, then get mixed so the order gives nothing away
+  const ready = shuffled(found.ready, rand);
+  const picked = shuffled([...ready.filter((w) => wanted.includes(w)), ...ready.filter((w) => !wanted.includes(w))].slice(0, count), rand);
   const qty = picked.map((): 1 | 2 => (level >= 1 && rand() < 0.35 ? 2 : 1));
   const name = (i: number, word = picked[i]) => (qty[i] === 2 ? INGREDIENTS[word].two : INGREDIENTS[word].one);
   const vi = (i: number, word = picked[i]) => `${INGREDIENTS[word].unit[qty[i] - 1]} ${INGREDIENTS[word].vi}`;
