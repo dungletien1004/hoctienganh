@@ -68,6 +68,19 @@ export function learnCard(c: Ctx, id: string, body: HTMLElement): Promise<void> 
   });
 }
 
+/** Several never-seen words on one screen: a step of a quest should not open with a row of cards. */
+export function learnTogether(c: Ctx, ids: readonly string[], body: HTMLElement): Promise<void> {
+  const list = ids.map((id) => c.words.find((x) => x.id === id)!);
+  speak(c, list.map((w) => w.en).join('. '));
+  return new Promise((resolve) => body.replaceChildren(h('div', { class: 'learn together' },
+    h('div', { class: 'instruction' }, `${list.length} từ mới cho việc này. Chạm 🔊 để nghe từng từ.`),
+    ...list.map((w) => h('div', { class: 'met-row' },
+      h('span', { class: 'met-icon' }, w.icon || '💬'),
+      h('div', {}, h('b', {}, w.en), ' ', speakButton(c, w.en), h('span', { class: 'meaning' }, ` ${w.vi}`),
+        h('div', { class: 'example' }, w.ex), viMode(c) === 'english' ? '' : h('small', { class: 'vi' }, w.exVi)))),
+    h('button', { class: 'primary', autofocus: true, onclick: () => resolve() }, 'Mình nhớ rồi →'))));
+}
+
 function patternCard(c: Ctx, p: Pattern, body: HTMLElement): Promise<void> {
   return new Promise((resolve) => body.replaceChildren(h('div', { class: 'learn' },
     h('div', { class: 'instruction' }, '🧩 Mẫu câu mới'),
@@ -222,10 +235,18 @@ export function practice(c: Ctx, title: string, ids: string[], opts: { intro?: N
         await new Promise<void>((next) => m.body.replaceChildren(opts.intro!, h('button', { class: 'primary', onclick: () => next() }, 'Bắt đầu →')));
       }
       const queue: { id: string; retry: boolean; kind?: Challenge['kind']; tries?: number }[] = ids.map((id, i) => ({ id, retry: false, kind: opts.kinds?.[i] }));
+      // two or three new words are introduced together; each is still asked on its own, as rehearsal
+      const together = [...new Set(ids)].filter((id) => !c.save.cards[id] && c.words.some((w) => w.id === id));
+      const introduced = new Set<string>();
+      if (together.length >= 2 && together.length <= 4) {
+        await Promise.race([learnTogether(c, together, m.body), m.closed]);
+        if (closed) return;
+        together.forEach((id) => introduced.add(id));
+      }
       for (let i = 0; i < queue.length && !closed; i++) {
         const item = queue[i];
         const fresh = !c.save.cards[item.id];
-        if (fresh && c.words.some((w) => w.id === item.id)) await learnCard(c, item.id, m.body);
+        if (fresh && !introduced.has(item.id) && c.words.some((w) => w.id === item.id)) await learnCard(c, item.id, m.body);
         // #14 a beginner is shown a grammar pattern before being asked about it
         const drill = c.drills.find((d) => d.id === item.id);
         const pattern = fresh && drill && viMode(c) === 'show' ? PATTERNS[drill.point] : undefined;

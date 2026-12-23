@@ -124,7 +124,7 @@ async function run(level) {
   await at(async () => {
     const [daily, util, market, mystery, ui, guest, content, prof] = await Promise.all(['game/daily', 'core/util', 'game/market', 'game/mystery', 'ui/mystery', 'game/guest', 'content/daily', 'learning/proficiency'].map((p) => import(`/src/${p}.ts`)));
     const s = window.__game.save;
-    window.__t = { ...daily, ...util, ...market, ...mystery, ...ui, ...guest, ...content, ...prof, lv: () => prof.workingLevel(s.evidence, s.placed), day: () => util.dayKey() };
+    window.__t = { ...daily, ...util, ...market, ...mystery, ...ui, ...guest, ...content, ...prof, lv: () => window.__game.level(), day: () => util.dayKey() };
   });
 
   const play = async (id, name, body) => {
@@ -573,7 +573,7 @@ async function run(level) {
     const plan = await at(async () => {
       const [st, util, prof] = await Promise.all([import('/src/game/store.ts'), import('/src/core/util.ts'), import('/src/learning/proficiency.ts')]);
       const save = window.__game.save, day = util.dayKey();
-      const band = Math.min(2, Math.max(0, prof.levelIndex(prof.workingLevel(save.evidence, save.placed)) - 1));
+      const band = Math.min(2, Math.max(0, prof.levelIndex(window.__game.level()) - 1));
       const rounds = [0, 1, 2].map((i) => st.makeStore(`store:${day}:${i}`, band));
       return { asks: rounds.flatMap((r) => r.requests.map((q) => q.want)), says: st.makeOrders(rounds[2], band, `orders:${day}`, 3).map((o) => st.noun(o.choices.find((d) => st.says(rounds[2], o, d)), o.kind)) };
     });
@@ -603,7 +603,7 @@ async function run(level) {
   await play('gate', 'Trạm gác bến phà', async () => {
     const answers = await at(async () => {
       const [g, util, prof] = await Promise.all([import('/src/game/gate.ts'), import('/src/core/util.ts'), import('/src/learning/proficiency.ts')]);
-      const save = window.__game.save, band = Math.min(4, prof.levelIndex(prof.workingLevel(save.evidence, save.placed)));
+      const save = window.__game.save, band = Math.min(4, prof.levelIndex(window.__game.level()));
       return [0, 1, 2, 3].map((n) => g.makeGate(`gate:${util.dayKey()}:${n}`, band).answer);
     });
     await start('Trạm gác bến phà');
@@ -625,7 +625,7 @@ async function run(level) {
   await play('lamp', 'Đèn thời gian', async () => {
     const right = await at(async () => {
       const [l, util, prof] = await Promise.all([import('/src/game/lamp.ts'), import('/src/core/util.ts'), import('/src/learning/proficiency.ts')]);
-      const save = window.__game.save, band = l.bandOf(prof.levelIndex(prof.workingLevel(save.evidence, save.placed)));
+      const save = window.__game.save, band = l.bandOf(prof.levelIndex(window.__game.level()));
       return [0, 1, 2, 3, 4].map((n) => l.makeLamp(`lamp:${util.dayKey()}:${n}`, band).ok[0]);
     });
     await start('Đèn thời gian');
@@ -649,7 +649,7 @@ async function run(level) {
   await play('momo', 'Momo làm theo lời', async () => {
     const lines = await at(async () => {
       const [g, util, prof] = await Promise.all([import('/src/game/momo.ts'), import('/src/core/util.ts'), import('/src/learning/proficiency.ts')]);
-      const save = window.__game.save, lv = prof.levelIndex(prof.workingLevel(save.evidence, save.placed));
+      const save = window.__game.save, lv = prof.levelIndex(window.__game.level());
       return [0, 1, 2].map((n) => g.model(g.makeTask(`momo:${util.dayKey()}:${n}`, lv <= 1 ? 0 : lv === 2 ? 1 : 2)));
     });
     await start('Momo làm theo lời');
@@ -672,7 +672,7 @@ async function run(level) {
     const list = await at(async () => {
       const [g, util, prof] = await Promise.all([import('/src/game/messenger.ts'), import('/src/core/util.ts'), import('/src/learning/proficiency.ts')]);
       const s = window.__game.save;
-      return g.todaysMessages(util.dayKey(), prof.levelIndex(prof.workingLevel(s.evidence, s.placed)), new Set(window.__game.world.npcs.map((o) => o.npc.id)));
+      return g.todaysMessages(util.dayKey(), prof.levelIndex(window.__game.level()), new Set(window.__game.world.npcs.map((o) => o.npc.id)));
     });
     await start('Người đưa lời');
     const before = await reviews();
@@ -697,7 +697,7 @@ async function run(level) {
     const best = await at(async () => {
       const [g, util, prof] = await Promise.all([import('/src/game/tact.ts'), import('/src/core/util.ts'), import('/src/learning/proficiency.ts')]);
       const s = window.__game.save;
-      return g.todaysScene(util.dayKey(), prof.levelIndex(prof.workingLevel(s.evidence, s.placed))).turns.map((t) => t.replies.find((r) => r.mood === 2).text);
+      return g.todaysScene(util.dayKey(), prof.levelIndex(window.__game.level())).turns.map((t) => t.replies.find((r) => r.mood === 2).text);
     });
     // a browser that can recognise speech (a stand-in that never listens): the first game that can be
     // spoken asks once about the microphone, and says where the voice goes

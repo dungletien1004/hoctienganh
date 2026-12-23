@@ -247,8 +247,11 @@ const groups: Game = {
       const most = puzzle.groups.map((g) => ({ g, n: [...picked].filter((w) => g.words.includes(w)).length })).sort((x, y) => y.n - x.n)[0];
       for (const word of picked) {
         const w = known(word);
-        if (!w || (!hit && (most.n < 2 || home(word) === most.g))) continue;
-        attempt(c, 'groups', w, 'vocabulary', !!hit, home(word).en === most.g.en ? most.g.en : `${word} → ${most.g.en}`, home(word).en, helped);
+        if (!hit && (most.n < 2 || home(word) === most.g)) continue;
+        const given = home(word).en === most.g.en ? most.g.en : `${word} → ${most.g.en}`;
+        if (w) attempt(c, 'groups', w, 'vocabulary', !!hit, given, home(word).en, helped);
+        // most words of the harder puzzles are not taught anywhere else: they are kept under the puzzle's own level
+        else if (firstToday(c.save.games, `basket:${word}`)) applyAttempt(c.save, { id: `basket:${word}`, level: puzzle.level, skill: 'vocabulary', ok: !!hit, hinted: helped, point: 'vocabulary', given, expected: `${word}: ${home(word).en}` });
       }
       c.commit();
       picked.clear();

@@ -71,6 +71,8 @@ label.check { grid-template-columns: auto 1fr; gap: 10px; align-items: start; fo
 .mic-offer { display: grid; gap: 6px; justify-items: start; text-align: left; background: #eef6ff; border-radius: 12px; padding: 10px 12px; margin-top: 10px; }
 .met { display: flex; align-items: center; gap: 6px; font-size: 16px; }
 .met-icon { font-size: 26px; }
+.met-row { display: flex; gap: 10px; align-items: flex-start; text-align: left; padding: 6px 0; border-bottom: 1px solid rgba(0,0,0,.06); }
+.learn.together .example { font-size: 14px; opacity: .85; }
 .hint { color: var(--muted); font-size: 14px; }
 .vi { color: var(--muted); }
 .instruction { font-weight: 700; text-align: center; }

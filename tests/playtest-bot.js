@@ -95,6 +95,8 @@ window.__persona = async function (cfg) {
     }
 
     // a word card
+    const together = m.querySelectorAll('.learn.together .met-row').length;
+    if (together) { inc('màn gộp từ mới'); inc('từ trong màn gộp', together); spend('cards', 3 + 4 * together); btn(m, /^Mình nhớ rồi/).click(); return true; }
     if (m.querySelector('.learn')) { inc('thẻ'); spend('cards', COST.card); btn(m, /^Mình nhớ rồi/).click(); return true; }
 
     // quest steps that are games of their own
@@ -286,9 +288,9 @@ window.__persona = async function (cfg) {
   // ---------- after the half hour: six of the daily games, each played once at the player's own rate of mistakes ----------
   const games = [];
   if (cfg.games) {
-    const [tactC, gateG, lampG, daily, util, prof] = await Promise.all(['content/tact', 'game/gate', 'game/lamp', 'game/daily', 'core/util', 'learning/proficiency'].map((p) => import(`/src/${p}.ts`)));
+    const [tactC, gateG, lampG, daily, util, prof, storeG, momoG, journalG] = await Promise.all(['content/tact', 'game/gate', 'game/lamp', 'game/daily', 'core/util', 'learning/proficiency', 'game/store', 'game/momo', 'game/journal'].map((p) => import(`/src/${p}.ts`)));
     const day = util.dayKey();
-    const lvNow = () => prof.levelIndex(prof.workingLevel(g.save.evidence, g.save.placed));
+    const lvNow = () => prof.levelIndex(g.level());
     const enter = (input) => input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     const over = () => !!btn(top() ?? document.body, /^Trò khác/);
     /** each returns true when it did something; `st` is the game's own scratch state */
@@ -387,6 +389,122 @@ window.__persona = async function (cfg) {
         return true;
       },
     };
+    Object.assign(PLAY, {
+      'Lật cặp': async (m, st) => {
+        const cards = [...m.querySelectorAll('.card')];
+        if (cards.length !== 12 || cards.every((c) => c.disabled)) return false;
+        st.seen ??= new Map();
+        const text = (i) => cards[i].textContent.trim();
+        const partner = (t) => { const w = g.WORDS.find((x) => x.en === t || x.vi === t); return w ? (w.en === t ? w.vi : w.en) : null; };
+        const open = (i) => { cards[i].click(); };
+        // a card seen is remembered only as well as this player remembers anything
+        const note = (i, t) => { if (rnd() < 0.35 + cfg.acc * 0.6) st.seen.set(i, t); };
+        const free = cards.map((c, i) => i).filter((i) => !cards[i].classList.contains('solved'));
+        for (const i of [...st.seen.keys()]) if (!free.includes(i)) st.seen.delete(i);
+        let pair = null;
+        for (const [i, t] of st.seen) { const j = [...st.seen].find(([k, u]) => k !== i && u === partner(t)); if (j) { pair = [i, j[0]]; break; } }
+        spend('questions', COST.pick);
+        st.total++;
+        if (pair) { open(pair[0]); await sleep(40); [...m.querySelectorAll('.card')][pair[1]].click(); st.right++; await sleep(150); return true; }
+        const unseen = free.filter((i) => !st.seen.has(i));
+        const a = unseen.length ? any(unseen) : any(free);
+        open(a);
+        await sleep(40);
+        const ta = [...m.querySelectorAll('.card')][a].textContent.trim();
+        const known = [...st.seen].find(([k, u]) => k !== a && u === partner(ta));
+        const rest = free.filter((i) => i !== a);
+        const b = known ? known[0] : any(rest.filter((i) => !st.seen.has(i)).length ? rest.filter((i) => !st.seen.has(i)) : rest);
+        [...m.querySelectorAll('.card')][b].click();
+        await sleep(40);
+        const tb = [...m.querySelectorAll('.card')][b]?.textContent.trim();
+        if (tb === partner(ta)) st.right++; else { note(a, ta); note(b, tb); }
+        await sleep(1000);
+        return true;
+      },
+      'Bốn giỏ': async (m, st) => {
+        const cards = [...m.querySelectorAll('.cards.four .card')];
+        if (!cards.length) return false;
+        const word = (c) => c.firstChild.textContent.trim();
+        const onBoard = cards.map(word);
+        const puzzle = daily.GROUP_PUZZLES?.find((p) => p.groups.every((gr) => gr.words.every((w) => onBoard.includes(w)) || gr.words.every((w) => !onBoard.includes(w))) && p.groups.some((gr) => onBoard.includes(gr.words[0])))
+          ?? (await import('/src/content/daily.ts')).GROUP_PUZZLES.find((p) => p.groups.some((gr) => gr.words.every((w) => onBoard.includes(w))) && onBoard.every((w) => p.groups.some((gr) => gr.words.includes(w))));
+        if (!puzzle) return false;
+        const left = puzzle.groups.filter((gr) => onBoard.includes(gr.words[0]));
+        const ok = left.length === 1 || lucky(puzzle.level);
+        st.total++; if (ok) st.right++;
+        const pick = ok ? left[0].words : [...left[0].words.slice(0, 3), left[1].words[0]];
+        spend('questions', COST.type * 2);
+        cards.filter((c) => c.getAttribute('aria-pressed') === 'true').forEach((c) => c.click());
+        for (const w of pick) [...m.querySelectorAll('.cards.four .card')].find((c) => word(c) === w)?.click();
+        await sleep(120);
+        return true;
+      },
+      'Kho của Rosa': (m, st) => {
+        const on = btn(m, /^(Vào kho →|Tiếp tục →)/);
+        if (on) { if (/Tiếp tục/.test(on.textContent)) st.n++; return on.click(), true; }
+        const band = Math.min(2, Math.max(0, lvNow() - 1));
+        st.rounds ??= [0, 1, 2].map((i) => storeG.makeStore(`store:${day}:${i}`, band));
+        st.asks ??= st.rounds.flatMap((r) => r.requests.map((q) => q.want));
+        st.orders ??= storeG.makeOrders(st.rounds[2], band, `orders:${day}`, 3);
+        const level = ['A1', 'A2', 'B1'][band];
+        if (st.n < st.asks.length) {
+          const want = st.asks[st.n], anyBtn = btn(m, /Cái nào cũng được/);
+          if (!anyBtn) return false;
+          const ok = lucky(level);
+          st.total++; if (ok) st.right++;
+          spend('questions', COST.type);
+          const cards = [...m.querySelectorAll('.card:not(:disabled)')];
+          const give = () => btn(m, /^Đưa/)?.click();
+          if (want.any ? ok : !ok) return anyBtn.click(), true;
+          if (want.any) { cards[0]?.click(); give(); return true; }
+          for (const id of want.exact) cards.find((c) => (id.includes(' ') ? c.textContent.includes(id) : new RegExp(` ${id}$`).test(c.textContent.trim())))?.click();
+          give();
+          return true;
+        }
+        const o = st.orders[st.n - st.asks.length];
+        if (!o) return false;
+        const right = o.choices.find((d) => storeG.says(st.rounds[2], o, d)), wrong = o.choices.filter((d) => d !== right);
+        const ok = lucky(level) || !wrong.length;
+        st.total++; if (ok) st.right++;
+        spend('questions', COST.pick);
+        const text = storeG.noun(ok ? right : any(wrong), o.kind);
+        const b = [...m.querySelectorAll('button')].find((x) => !x.disabled && x.textContent.trim() === text);
+        if (!b) return false;
+        b.click();
+        return true;
+      },
+      'Momo làm theo lời': (m, st) => {
+        const on = btn(m, /^(Gọi Momo →|Tiếp tục →)/);
+        if (on) { if (/Tiếp tục/.test(on.textContent)) { st.n++; st.tried = 0; } return on.click(), true; }
+        const typing = btn(m, /^⌨️ Tự gõ/);
+        if (typing) return typing.click(), true;
+        const input = m.querySelector('input:not(:disabled)');
+        if (!input) return false;
+        const lv = lvNow(), line = momoG.model(momoG.makeTask(`momo:${day}:${st.n}`, lv <= 1 ? 0 : lv === 2 ? 1 : 2));
+        const ok = st.tried ? true : lucky(['A1', 'A2', 'B1'][lv <= 1 ? 0 : lv === 2 ? 1 : 2]);
+        if (!st.tried) { st.total++; if (ok) st.right++; }
+        st.tried++;
+        spend('questions', COST.type * 2);
+        // a weaker sentence: the last words left off, which Momo cannot follow or follows only in part
+        input.value = ok ? line : line.split(' ').slice(0, -2).join(' ');
+        enter(input);
+        return true;
+      },
+      'Một câu cho hôm nay': (m, st) => {
+        const typing = btn(m, /Tự gõ/);
+        if (typing) return typing.click(), true;
+        const input = m.querySelector('input:not(:disabled)'), send = btn(m, /^Ghi vào nhật ký/);
+        if (!input || !send) return false;
+        const sample = journalG.todaysQuestion(day, lvNow(), g.save.journal).sample;
+        const ok = st.tried ? true : lucky(LV[Math.max(1, Math.min(lvNow(), 4))]);
+        if (!st.tried) { st.total++; if (ok) st.right++; }
+        st.tried++;
+        spend('questions', COST.type * 3);
+        input.value = ok ? sample : sample.split(' ').slice(2).join(' ');
+        send.click();
+        return true;
+      },
+    });
     for (const [name, step] of Object.entries(PLAY)) {
       document.querySelectorAll('.overlay .x').forEach((b) => b.click());
       await sleep(150);
@@ -402,10 +520,10 @@ window.__persona = async function (cfg) {
       for (let k = 0; k < 400 && !over() && stuck < 40; k++) {
         await sleep(60);
         const m = top();
-        stuck = m && step(m, st) ? 0 : stuck + 1;
+        stuck = m && (await step(m, st)) ? 0 : stuck + 1;
       }
       const line = top()?.querySelector('.prompt')?.textContent ?? '';
-      games.push({ name, played: true, finished: over(), firstTry: `${st.right}/${st.total}`, guesses: st.guesses, recorded: g.save.daily.reviews - before.reviews, minutes: Math.round((clock - before.clock) / 6) / 10, coins: g.save.coins - before.coins, result: line.slice(0, 80) });
+      games.push({ name, played: true, finished: over(), firstTry: `${st.right}/${st.total}`, guesses: st.guesses, recorded: g.save.daily.reviews - before.reviews, minutes: Math.round((clock - before.clock) / 6) / 10, coins: g.save.coins - before.coins, result: line.slice(0, 80), ...(over() ? {} : { stuckAt: `${top()?.querySelector('h2')?.textContent} | ${top()?.querySelector('.modal-body')?.textContent.slice(0, 160)} | buttons: ${[...(top()?.querySelectorAll('button') ?? [])].map((b) => b.textContent.trim().slice(0, 14) + (b.disabled ? '(off)' : '')).join(', ').slice(0, 200)}` }) });
     }
     document.querySelectorAll('.overlay .x').forEach((b) => b.click());
   }

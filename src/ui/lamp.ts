@@ -12,10 +12,11 @@ export const LAMP_ROUNDS = 5;
 
 export function lampGame(c: Ctx, m: Modal, day: string, done: (line: string, won?: boolean) => void) {
   const band = bandOf(levelIndex(level(c)));
-  let won = 0;
+  // `won` counts a second lighting too; `first` only the ones right straight away, and the praise goes by that
+  let won = 0, first = 0;
 
   const round = (n: number) => {
-    if (n >= LAMP_ROUNDS) return done(`Đèn sáng đúng lúc ${won}/${LAMP_ROUNDS} lần.${won === LAMP_ROUNDS ? ' Ione: “You can read time like a book!”' : won >= 3 ? ' Ione: “Well done, keeper of the lamp!”' : ' Mai có buổi chiều khác, thử lại nhé.'}`, won >= 3);
+    if (n >= LAMP_ROUNDS) return done(`Đèn sáng ${won}/${LAMP_ROUNDS} lần, trong đó ${first} lần đúng ngay từ lần thắp đầu.${first === LAMP_ROUNDS ? ' Ione: “You can read time like a book!”' : first >= 3 ? ' Ione: “Well done, keeper of the lamp!”' : won >= 3 ? ' Lần thắp thứ hai mới trúng thì chưa chắc tay. Mai thử trúng ngay nhé.' : ' Mai có buổi chiều khác, thử lại nhé.'}`, won >= 3);
     const r = makeLamp(`lamp:${day}:${n}`, band);
     // a start that is already right would give the round away
     let t = [12, 0, TICKS - 1].find((x) => !r.ok.includes(x))!;
@@ -68,7 +69,7 @@ export function lampGame(c: Ctx, m: Modal, day: string, done: (line: string, won
         return;
       }
       settled = true;
-      if (ok) { won++; sky.classList.add('lit'); }
+      if (ok) { won++; if (tries === 1) first++; sky.classList.add('lit'); }
       else { t = r.ok[0]; draw(); lines.forEach((li) => { li.className = 'true'; }); }
       slider.disabled = true;
       controls.remove();

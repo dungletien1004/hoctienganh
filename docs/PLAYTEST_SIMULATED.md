@@ -184,10 +184,57 @@ Sáu trò, số lượt đúng ngay lần đầu trên tổng số lượt:
 - Nói sao cho phải phân biệt rõ nhất: Hùng 0/4 thì nhận kết cục buồn, Mai và Vy 4/4 thì nhận kết cục vui.
 - Kết quả của Chữ bí mật ở đây chỉ là giả định của script (người yếu đoán nhiều lần hơn), không phải phát hiện.
 
-## Còn lại sau lượt ba
+## Năm việc còn lại sau lượt ba: đã làm gì, và lượt bốn
+
+| # | Việc | Đã làm gì | Kết quả |
+|---|---|---|---|
+| 1 | Người thật chơi | **Vẫn chưa làm được.** Tờ hướng dẫn: `docs/PLAYTEST_GUIDE.md` | Chưa có |
+| 2 | Thẻ và câu hỏi chiếm 36–44% | Trong nhiệm vụ, 2–4 từ mới của một bước nay hiện chung một màn thay vì mỗi từ một thẻ; từng từ vẫn được hỏi riêng | Số thẻ đơn giảm mạnh (Lan 35 → 21, Vy 24 → 3). **Tổng thẻ và câu hỏi vẫn 35–44%**: phần còn lại là câu hỏi, khoảng 8–9 phút mỗi người |
+| 3 | Đèn thời gian khen quá tay | Lời tổng kết tách "đèn sáng n/5 lần" với "trong đó m lần đúng ngay"; lời khen tính theo số lần đúng ngay | Lượt bốn: Hùng nhận "4/5 lần, trong đó 1 lần đúng ngay" kèm lời nhắc, không còn lời khen |
+| 4 | Bốn giỏ ở B1 gần như không ghi gì | Từ không có trong danh sách của đảo cũng được ghi, dưới mã riêng và mức của câu đố | 16 câu mỗi lần chơi ở mọi mức (trước: 1 câu ở B1) |
+| 5 | 14 trò chưa có người giả lập | Thêm năm trò: Lật cặp, Bốn giỏ, Kho của Rosa, Momo làm theo lời, Một câu cho hôm nay. Tổng 11/20 | Bảng dưới. Còn 9 trò: Chợ phiên, Đài Tiếng Vọng, Vụ mất đồ, Khách chuyến phà, Bếp Nana, Lạc trong Sương, Đua thuyền, Người đưa lời, Tháp Sương |
+
+### Lượt bốn: thời gian trên đảo
+
+| | Lan | Hùng | Mai | Tuấn | Vy |
+|---|---|---|---|---|---|
+| Thẻ đơn đã xem | 21 | 19 | 10 | 16 | 3 |
+| Màn gộp từ mới (số từ) | 6 (13) | 7 (14) | 7 (16) | 8 (21) | 9 (24) |
+| Thẻ (phút) | 4,0 | 4,0 | 3,4 | 4,2 | 2,4 |
+| Câu hỏi (phút) | 9,3 | 8,7 | 8,9 | 8,8 | 8,2 |
+| Thẻ và câu hỏi trên 30 phút | 44% | 42% | 41% | 43% | 35% |
+
+So với lượt hai, thời gian xem thẻ giảm khoảng 0,4–1,4 phút mỗi người; thời gian trả lời câu hỏi không đổi. Muốn giảm tỉ lệ này hơn nữa thì phải đổi chính các câu hỏi (ví dụ hỏi bằng việc làm trong thế giới), không phải thẻ.
+
+### Lượt bốn: 11 trò, số lượt đúng ngay trên tổng số lượt
+
+| Trò | Lan | Hùng | Mai | Tuấn | Vy | Câu được ghi | Phút |
+|---|---|---|---|---|---|---|---|
+| Nói sao cho phải | 0/4 | 0/4 | 4/4 | 4/4 | 3/4 | 4 | 0,7 |
+| Trạm gác bến phà | 3/4 | 1/4 | 3/4 | kẹt | 4/4 | 4 | 1,5–2,6 |
+| Đèn thời gian | 3/5 | 1/5 | 4/5 | 4/5 | 3/5 | 5 | 2,2–3,3 |
+| Ghép câu | 4/5 | 2/5 | 1/5 | 5/5 | 4/5 | 5 | 1,8 |
+| Nghe rồi gõ | 4/5 | 1/5 | 4/5 | 5/5 | 5/5 | 5 | 1,8 |
+| Chữ bí mật | đoán ra | đoán ra | đoán ra | đoán ra | đoán ra | 1 | 0,7–2,2 |
+| Lật cặp (số lượt lật) | 11 | 10 | 10 | 10 | 9 | 6 | 0,9–1,1 |
+| Bốn giỏ | 4/7 | 0/4 | 4/5 | 4/5 | 4/5 | 16 (Hùng: 1) | 1,5–2,6 |
+| Kho của Rosa | 6/11 | 1/11 | 7/10 | 11/15 | 15/15 | 2–3 | 1,7–2,5 |
+| Momo làm theo lời | 0/3 | 1/3 | 3/3 | 2/3 | 3/3 | 3 | 1,1–2,2 |
+| Một câu cho hôm nay | 1/1 | 0/1 | 1/1 | 1/1 | 1/1 | 1 | 0,6–1,1 |
+
+Đọc được gì (phần cấu trúc; số đúng sai vẫn do tỉ lệ đặt sẵn sinh ra):
+- Mười một trò chơi được tới hết với cả năm kiểu người, không lỗi trang. Mười một trò mất khoảng 16–21 phút ước tính.
+- **Trạm gác kẹt một lần** (Tuấn, sau một chuyến sai): script không tìm thấy nút nào để bấm. Chạy lại ba lần không lặp lại, nên chưa biết là lỗi của game hay của script.
+- **Kho của Rosa ghi rất ít so với công bỏ ra**: 10–15 câu trả lời mà chỉ 2–3 câu vào hồ sơ, vì mỗi từ hạn định chỉ được ghi một lần mỗi ngày.
+- **Momo làm theo lời không phân biệt người yếu**: Lan đúng ngay 0/3 câu vẫn nhận 9/9 sao và lời khen. Lý do là câu sai của script thuộc loại "Momo không hiểu", loại này cố ý không bị trừ. Người thật sai kiểu khác thì kết quả có thể khác; chưa biết.
+- Bốn giỏ với Hùng: sai bốn lần là hết lượt, chỉ một từ được ghi. Người yếu vì thế gần như không học được gì từ trò này trong một lần chơi.
+- Đèn thời gian nay nói thật: Mai "5/5, trong đó 4 lần đúng ngay", Hùng "4/5, trong đó 1 lần đúng ngay".
+
+## Còn lại sau lượt bốn
 
 1. Người thật chơi (`docs/PLAYTEST_GUIDE.md`).
-2. Thẻ và câu hỏi vẫn chiếm 36–44% thời gian: phần lớn thẻ nay đến từ bước luyện tập trong nhiệm vụ, không phải từ đánh thức từ.
-3. Đèn thời gian: lời tổng kết nên phân biệt "đúng ngay" với "đúng ở lần hai".
-4. Bốn giỏ ở B1 trở lên gần như không để lại dấu trong hồ sơ học.
-5. Mười bốn trò còn lại chưa có người giả lập tự chơi.
+2. Câu hỏi chiếm 8–9 phút trong 30 phút: đây mới là phần phải đổi nếu muốn bớt "làm bài tập".
+3. Trạm gác: tìm nguyên nhân lần kẹt.
+4. Kho của Rosa: ghi quá ít so với số câu trả lời.
+5. Momo làm theo lời và Bốn giỏ: xem lại cách chấm và cách đối xử với người yếu.
+6. Chín trò chưa có người giả lập tự chơi.

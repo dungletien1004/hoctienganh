@@ -32,6 +32,9 @@ Ván được chọn một lần rồi giữ cả ngày (`save.games.rounds`): �
 ## Đánh thức từ: trong bảng và ngoài đảo
 Một lượt đánh thức gồm ba từ của cùng khu. Hai trong ba lượt không mở bảng nào: người chơi đi tới từng vật xám đang nhún nhảy để "gặp" (vật nói tên và câu ví dụ, bảng chỉ đường hiện nghĩa), bấm "Sẵn sàng", rồi game đọc tên từng từ và người chơi đi tới đúng vật (`src/ui/wake.ts`). Lượt còn lại hỏi trong bảng như cũ (nghe, ghép chữ, nhớ lại). Cả hai kiểu đều ghi qua `applyAttempt` với `noEvidence`: câu trả lời ngay sau khi xem thẻ là tập dượt, không tính vào trình độ. Chọn sai rồi mới đúng, hoặc bấm xem chữ, thì ghi là có gợi ý.
 
+## Từ mới trong một bước luyện tập
+Khi một bước có 2–4 từ chưa gặp, chúng được giới thiệu chung một màn (`learnTogether` trong `ui/challenge.ts`) rồi mới hỏi từng từ. Câu trả lời ngay sau đó vẫn là tập dượt, không tính vào trình độ. Một từ mới lẻ thì vẫn có thẻ riêng.
+
 ## Nhiệm vụ cao hơn mức đang luyện
 `src/game/ramp.ts`. Khi nhận nhiệm vụ có mức cao hơn mức đang luyện từ một bậc, game báo rõ và mời luyện năm mục trước: từ mới của chính nhiệm vụ đó, rồi ngữ pháp và từ ở các mức nằm giữa. Không khoá gì: người chơi vẫn được làm luôn. Bảng chỉ đường ưu tiên việc cách không quá một bậc khi còn việc như thế.
 

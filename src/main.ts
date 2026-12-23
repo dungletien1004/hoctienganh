@@ -1115,4 +1115,4 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
     .then(() => navigator.serviceWorker.ready)
     .then((r) => r.active?.postMessage({ cache: [location.href, ...performance.getEntriesByType('resource').map((e) => e.name)] }));
 }
-if (import.meta.env.DEV) Object.assign(window, { __game: { world, save, commit, runQuest, bossFight, startErrands, startSpill, offerQuest, POSTS, activity: () => activity, hunt: () => hunt, busy: () => busy, QUESTS, WORDS, SPOT_POS } });
+if (import.meta.env.DEV) Object.assign(window, { __game: { world, save, commit, runQuest, bossFight, startErrands, startSpill, offerQuest, POSTS, level: () => level(ctx), activity: () => activity, hunt: () => hunt, busy: () => busy, QUESTS, WORDS, SPOT_POS } });
