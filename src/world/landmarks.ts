@@ -88,6 +88,26 @@ function dockArch() {
   return g;
 }
 
+/** The visitors' ferry, baked into one mesh: white hull, a deck house and a red funnel. Bow towards +z. */
+export function ferry() {
+  const g = group(
+    mesh(box(4.4, 1.6, 8.4), 0xf4f1ea, 0, 0.8, -0.4), mesh(box(4.6, 0.4, 8.6), RED, 0, 0.35, -0.4),
+    at(mesh(cone(2.2, 2.6, 4), 0xf4f1ea, 0, 0.8, 5.1), Math.PI / 2, Math.PI / 4, 0, 1, 1, 0.52),
+    mesh(box(3.9, 0.2, 8), 0xd9a066, 0, 1.7, -0.4), mesh(box(3, 1.9, 3.8), CREAM, 0, 2.75, -1.4), mesh(box(3.3, 0.25, 4.1), BLUE, 0, 3.8, -1.4),
+    mesh(cyl(0.55, 0.65, 1.9, 9), RED, 0, 4.8, -2.2), mesh(cyl(0.6, 0.6, 0.35, 9), DARKWOOD, 0, 5.75, -2.2), flag(GOLD, 0, 2.6, 3.4),
+  );
+  for (const z of [-2.6, -1.4, -0.2]) for (const x of [-1.52, 1.52]) g.add(mesh(box(0.08, 0.7, 0.75), 0x6fb8d8, x, 2.9, z, false));
+  for (const x of [-2.25, 2.25]) {
+    g.add(mesh(box(0.1, 0.1, 6.4), DARKWOOD, x * 0.92, 2.45, 0.6));
+    for (let z = -2.4; z <= 4; z += 1.6) g.add(mesh(box(0.1, 0.75, 0.1), DARKWOOD, x * 0.92, 2.1, z, false));
+    g.add(at(mesh(new THREE.TorusGeometry(0.42, 0.13, 5, 10), RED, x * 1.03, 1.05, 1.4), 0, Math.PI / 2));
+  }
+  g.updateMatrixWorld(true);
+  const parts: THREE.Mesh[] = [];
+  g.traverse((o) => o instanceof THREE.Mesh && parts.push(o));
+  return bakedMesh(bakeGeometry(parts));
+}
+
 // ---------- village ----------
 
 function chapel() {

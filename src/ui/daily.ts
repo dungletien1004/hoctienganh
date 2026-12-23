@@ -14,6 +14,8 @@ import { radioActivity } from './radio';
 import { mysteryActivity, neighbours } from './mystery';
 import { marketGame } from './market';
 import { guestActivity } from './guest';
+import { journalGame } from './journal';
+import { kitchenActivity } from './kitchen';
 import { openZones } from '../game/rules';
 
 interface Game {
@@ -254,7 +256,15 @@ const guest: Game = {
   start: guestActivity,
 };
 
-export const GAMES: readonly Game[] = [guest, mystery, radio, secret, pairs, order, dictation, groups, market];
+const kitchen: Game = {
+  id: 'kitchen', name: '🍲 Bếp Nana', hint: 'Nghe công thức, đi lấy nguyên liệu rồi nấu',
+  locked: (c) => (openZones(c.save).has('village') ? '' : '🔒 Cần mở khu Làng'),
+  start: kitchenActivity,
+};
+
+const journal: Game = { id: 'journal', name: '📖 Một câu cho hôm nay', hint: 'Trả lời một câu về chính bạn, lưu vào Nhật ký đảo', play: journalGame };
+
+export const GAMES: readonly Game[] = [guest, mystery, radio, secret, pairs, order, dictation, groups, market, kitchen, journal];
 
 const today = (c: Ctx) => {
   const day = dayKey();

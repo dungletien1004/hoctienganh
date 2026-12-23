@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as kit from './kit';
 import { bakeGeometry, bakedMesh, setModelGrey, wordModel, pageModel } from './models';
-import { ARCADE, landmarks } from './landmarks';
+import { ARCADE, ferry, landmarks } from './landmarks';
+import type { Actor } from '../ui/activity';
 import { buildGround, buildHalos, buildSea, buildSky, roadDistance, buildRain } from './scenery';
 import { createLife } from './life';
 import { makeCharacter, makePet, makeWisp, type Character } from './characters';
@@ -16,7 +17,7 @@ export interface Near { kind: 'npc' | 'word' | 'garden' | 'arcade' | 'boss' | 'p
 export interface MoveInput { x: number; y: number; }
 
 interface WordObj { word: Word; node: THREE.Group; model: THREE.Group | null; icon: THREE.Sprite; label: THREE.Sprite | null; awake: boolean; x: number; z: number; }
-interface NpcObj { npc: Npc; ch: Character; mark: THREE.Sprite; markText: string; x: number; z: number; home: [number, number]; block: { x: number; z: number; r: number }; }
+interface NpcObj { npc: Npc; ch: Character; mark: THREE.Sprite; markText: string; badge?: THREE.Sprite; badgeText?: string; x: number; z: number; home: [number, number]; block: { x: number; z: number; r: number }; }
 interface Wisp { node: THREE.Group; zone: ZoneId; x: number; z: number; phase: number; cooldown: number; }
 interface Collider { x: number; z: number; r: number; }
 
@@ -378,13 +379,102 @@ export class World {
       const text = marks[n.npc.id] ?? '';
       if (text === n.markText) continue;
       n.markText = text;
-      n.mark.visible = !!text;
+      n.mark.visible = !!text && !n.badgeText;
       if (!text) continue;
       const fresh = kit.sprite(text, { bubble: true, size: 1.2, font: 170 });
       n.mark.material.map?.dispose();
       n.mark.material.map = fresh.material.map;
       n.mark.material.needsUpdate = true;
     }
+  }
+
+  private guest: { key: string; ch: Character; block: Collider; follow: boolean } | null = null;
+  private boat: THREE.Object3D | null = null;
+  private boatSince = 0;
+
+  /** What a running game shows in the world; an empty list clears it all away. */
+  setActors(list: readonly Actor[]) {
+    for (const n of this.npcs) {
+      const text = list.find((a) => a.npcId === n.npc.id)?.badge ?? '';
+      if (text === (n.badgeText ?? '')) continue;
+      n.badgeText = text;
+      if (n.badge) { n.ch.root.remove(n.badge); kit.disposeSprite(n.badge); n.badge = undefined; }
+      if (text) {
+        n.badge = kit.sprite(text, { bubble: true, size: 1.4, font: 170 });
+        n.badge.position.y = 4.1;
+        n.ch.root.add(n.badge);
+      }
+      n.mark.visible = !!n.markText && !text;
+    }
+
+    const visitor = list.find((a) => a.look && a.spot);
+    const key = visitor ? `${visitor.name}:${visitor.spot}` : '';
+    if (this.guest && this.guest.key !== key) {
+      this.scene.remove(this.guest.ch.root);
+      this.colliders = this.colliders.filter((c) => c !== this.guest!.block);
+      this.guest = null;
+    }
+    if (visitor && !this.guest) {
+      const [sx, sz] = SPOT_POS[visitor.spot!];
+      // across the pier from whoever already lives at this spot
+      const block = { x: sx - 2, z: sz + 1.2, r: 0.7 };
+      const ch = makeCharacter(visitor.look!);
+      ch.root.position.set(block.x, 0, block.z);
+      const name = kit.sprite(visitor.name ?? '', { size: 3.6, font: 52 });
+      name.position.y = 3.1;
+      ch.root.add(name);
+      ch.wave();
+      this.scene.add(ch.root);
+      this.colliders.push(block);
+      this.guest = { key, ch, block, follow: false };
+    }
+    if (this.guest && !!visitor!.follow !== this.guest.follow) {
+      this.guest.follow = !!visitor!.follow;
+      this.colliders = this.colliders.filter((c) => c !== this.guest!.block);
+      if (!this.guest.follow) this.colliders.push(this.guest.block);
+    }
+
+    if (list.some((a) => a.ferry)) {
+      if (!this.boat) {
+        this.boat = ferry();
+        this.boat.rotation.y = Math.PI;
+        this.boatSince = this.clock;
+        this.scene.add(this.boat);
+        this.moveActors(0);
+      }
+    } else if (this.boat) {
+      this.scene.remove(this.boat);
+      this.boat = null;
+    }
+  }
+
+  private moveActors(dt: number) {
+    if (this.boat) {
+      // in from the open sea, slowing as it reaches the end of the pier
+      const away = Math.max(0, 1 - (this.clock - this.boatSince) / 7) ** 2;
+      this.boat.position.set(0, -0.9 + Math.sin(this.clock * 1.3) * 0.08, 93 + away * 30);
+    }
+    const g = this.guest;
+    if (!g) return;
+    const at = g.ch.root.position;
+    let speed = 0, face = Math.atan2(this.pos.x - at.x, this.pos.z - at.z);
+    if (g.follow) {
+      // a step behind and well to one side, so the player is not hidden from the camera
+      const sin = Math.sin(this.heading), cos = Math.cos(this.heading);
+      const dx = this.pos.x - sin * 1.2 - cos * 2.2 - at.x, dz = this.pos.z - cos * 1.2 + sin * 2.2 - at.z;
+      const gap = Math.hypot(dx, dz);
+      // after a jump across the island the visitor is simply there too
+      if (gap > 20) at.set(at.x + dx, 0, at.z + dz);
+      else if (gap > 0.6) {
+        speed = Math.min(SPEED * 1.1, gap * 4);
+        at.x += (dx / gap) * speed * dt;
+        at.z += (dz / gap) * speed * dt;
+        face = Math.atan2(dx, dz);
+      }
+    }
+    const diff = Math.atan2(Math.sin(face - g.ch.root.rotation.y), Math.cos(face - g.ch.root.rotation.y));
+    g.ch.root.rotation.y += diff * Math.min(1, dt * 6);
+    g.ch.animate(dt, speed);
   }
 
   /** Grey word-bubbles scattered round each zone, at positions stable across sessions. */
@@ -798,6 +888,7 @@ export class World {
       const name = n.ch.root.getObjectByName('npcName');
       if (name) name.visible = d < 26;
     }
+    this.moveActors(dt);
     for (const w of this.words) {
       // fog hides distant bubbles anyway: skip drawing them
       const d = Math.hypot(w.x - this.pos.x, w.z - this.pos.z);

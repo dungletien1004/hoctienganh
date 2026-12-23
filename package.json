@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "e2e": "node tests/e2e.mjs"
+    "e2e": "node tests/e2e.mjs",
+    "e2e:games": "node tests/e2e-games.mjs"
   },
   "dependencies": {
     "three": "^0.188.0",

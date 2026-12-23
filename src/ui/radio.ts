@@ -1,3 +1,4 @@
+import { firstToday } from '../game/daily';
 import { SPOT_POS, zoneAt } from '../world/layout';
 import type { ZoneId } from '../content/types';
 import { PLACES } from '../game/jobs';
@@ -67,7 +68,7 @@ export function radioActivity(c: Ctx, day: string, host: Host): Activity {
       if (task.kind !== 'touch') return false;
       const word = c.words.find((w) => w.id === task.wordId)!;
       // a second guess says nothing about hearing, so only the first counts
-      if (!missed) applyAttempt(c.save, { id: word.id, level: word.level, skill: canSpeak() ? 'listening' : 'reading', ok: task.wordId === id, hinted, given: c.words.find((w) => w.id === id)!.en, expected: word.en });
+      if (!missed && firstToday(c.save.games, `radio:${word.id}`)) applyAttempt(c.save, { id: word.id, level: word.level, skill: canSpeak() ? 'listening' : 'reading', ok: task.wordId === id, hinted, given: c.words.find((w) => w.id === id)!.en, expected: word.en });
       if (task.wordId !== id) wrong();
       else advance();
       return true;

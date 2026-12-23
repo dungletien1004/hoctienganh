@@ -103,6 +103,7 @@ export function mysteryActivity(c: Ctx, day: string, host: Host): Activity {
 
   toast('🔎 Đến gặp Pip ở mấy thùng hàng để nghe vụ việc.', 4000);
   return {
+    actors: () => kase.suspects.map((s) => ({ npcId: s.id, badge: '❓' })),
     panel: () => [
       h('b', {}, `🔎 Vụ mất ${kase.itemVi}`),
       h('small', {}, 'Nghe Pip, hỏi từng nghi phạm, rồi quay lại Pip chỉ ra thủ phạm.'),

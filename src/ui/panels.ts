@@ -21,6 +21,7 @@ import { canRecognise, setVolumes, sfx } from '../audio/audio';
 import { h, modal, toast } from './dom';
 import { level, speakButton, type Ctx, lineEl, speak } from './context';
 import { practice } from './challenge';
+import { diaryEl } from './journal';
 
 export const LEVEL_NAMES: Record<Level, string> = { PreA1: 'Pre-A1', A1: 'A1', A2: 'A2', B1: 'B1', B2: 'B2', C1: 'C1', C2: 'C2' };
 const SKILL_NAMES: Record<Skill, string> = { listening: '👂 Nghe', speaking: '🗣️ Nói', reading: '📖 Đọc', writing: '✍️ Viết', vocabulary: '🔤 Từ vựng', grammar: '🧱 Ngữ pháp' };
@@ -96,6 +97,7 @@ export function notebook(c: Ctx) {
       h('p', {}, `Đã tìm ${found.length}/${PAGES.length} trang. Trang giấy bay lơ lửng ở rìa mỗi khu.`),
       ...found.map((p) => h('button', { class: 'option', onclick: () => readPage(c, p) }, `📄 ${p.title.en} · ${p.title.vi}`)));
   };
+  tabs['Nhật ký đảo'] = () => diaryEl(c);
   const content = h('div', {});
   const bar = h('nav', { class: 'tabs' }, ...Object.keys(tabs).map((name, i) => h('button', { class: i ? '' : 'on', onclick: (e: Event) => {
     bar.querySelectorAll('button').forEach((b) => b.classList.remove('on'));

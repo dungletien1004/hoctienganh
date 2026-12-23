@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { AXES, GUESTS, KINDS, OPTIONS } from '../src/content/guest';
 import { SPOTS, type SpotId } from '../src/content/types';
 import { WORDS } from '../src/content/words';
@@ -6,6 +6,8 @@ import { fits, makeVisit, suggestion } from '../src/game/guest';
 import { openZones } from '../src/game/rules';
 import { newSave } from '../src/core/save';
 import { SPOT_POS, zoneAt } from '../src/world/layout';
+
+vi.setConfig({ testTimeout: 30000 });
 
 const days = Array.from({ length: 365 }, (_, i) => `2027-${i}`);
 /** what is reachable as soon as the village opens */

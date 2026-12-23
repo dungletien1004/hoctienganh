@@ -48,6 +48,8 @@ export interface SaveData {
   games: { day: string; done: string[]; stamps: number; /** items already answered today */ tried: string[] };
   settings: { music: number; sfx: number; voiceRate: number; viHints: 'auto' | 'always' | 'never'; quality: 'high' | 'low'; mic: boolean; bigText: boolean };
   playSeconds: number;
+  /** the island diary: one answered question a day */
+  journal: { day: string; q: string; a: string }[];
 }
 
 export function newSave(): SaveData {
@@ -82,6 +84,7 @@ export function newSave(): SaveData {
     games: { day: '', done: [], stamps: 0, tried: [] },
     settings: { music: 0.35, sfx: 0.7, voiceRate: 0.9, viHints: 'auto', quality: 'high', mic: false, bigText: false },
     playSeconds: 0,
+    journal: [],
   };
 }
 
@@ -107,6 +110,7 @@ export function migrate(raw: unknown): SaveData | null {
   for (const [k, v] of Object.entries(base)) {
     if (v !== null && v !== undefined && kind(fix[k]) !== kind(v)) fix[k] = v;
   }
+  out.journal = out.journal.filter((e) => e && typeof e.day === 'string' && typeof e.q === 'string' && typeof e.a === 'string');
   // JSON turns Date into string; FSRS needs Date back.
   for (const c of Object.values(out.cards)) {
     c.due = new Date(c.due);

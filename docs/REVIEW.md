@@ -558,3 +558,11 @@ Bản chụp `git archive 244d9a3`, server riêng, tắt toàn bộ âm thanh. K
 3. **Vụ mất đồ không chỉ đường:** sau khi nghe Pip, mũi tên tắt, người chơi không biết nghi phạm đứng đâu trên đảo. Đánh dấu họ trên bản đồ mới.
 4. **Dòng nhân chứng** "Suri và Mr. Quill và Captain Marlo" → dùng dấu phẩy.
 5. **"Chữ bí mật" nhận mọi chuỗi** ("abc"), nên dò chữ cái dễ hơn nghĩ ra từ. Người mới gặp từ 3 chữ và được gợi ý nghĩa thì gần như chắc trúng; có thể chấp nhận, nhưng nên hiện bàn chữ cái đã loại.
+
+## Lần 10 — test tự động cho Góc trò chơi (kiểm ở `55af772`, 2026-12-23)
+
+`npm run e2e:games` (`tests/e2e-games.mjs`) chơi cả 9 trò ở 360×640, hai mức Pre-A1 và B1, tắt tiếng và giọng đọc. 251 kiểm tra, **250 đạt, 1 hỏng**. Không có lỗi trang, không tràn ngang.
+
+**L10-1. Đài Tiếng Vọng: bỏ dở rồi vào lại, cùng một đồ vật được tính lần nữa (vừa) [chạy, B1].** Tìm đúng đồ vật → "Thôi" → vào lại → làm đến việc đó và chạm lại: thêm một câu trả lời (16 → 17), tức thêm bằng chứng nghe và xu cho đáp án đã biết. `touch` gọi thẳng `applyAttempt`, không qua `firstToday` như các trò khác (`src/ui/radio.ts:70`). Sửa: bọc bằng `firstToday(c.save.games, \`radio:${word.id}\`)`. Bản tin Pre-A1 không có việc tìm đồ vật nên không bị.
+
+Test chưa kiểm: bấm micro, điện thoại thật, trò đang làm chưa commit (bếp); trò mới chưa có kịch bản sẽ bị báo tên ở dòng "not finished".

@@ -141,8 +141,18 @@ export function guestActivity(c: Ctx, day: string, host: Host): Activity {
     draw();
   };
 
+  // the same visitor looks the same all day
+  const pick = seeded(`look:${day}`);
+  const one = <T>(list: readonly T[]) => list[Math.floor(pick() * list.length)];
+  const look = {
+    skin: one(['#f2c49b', '#c98e66', '#a8714c', '#e8b48c']), hair: one(['#2a1c14', '#8a4a1f', '#e0b45c', '#1c1a1a']),
+    top: one(['#f2b134', '#ff6f91', '#2fae9a', '#7a5cc0']), bottom: one(['#3d5a80', '#4b3a2a', '#3a3a3a']), hat: one(['straw', 'cap', 'bun'] as const),
+  };
+
   toast('🛳️ Phà vừa cập bến! Đến gặp Captain Marlo để đón khách.', 4000);
   return {
+    // once every choice is made the visitor walks along to the place
+    actors: () => [{ spot: 'dock' as const, look, name: visit.name, follow: !!target(), ferry: true }],
     panel: () => [
       h('b', {}, '🛳️ Khách chuyến phà'),
       h('small', {}, target() ? `Dẫn ${visit.name} tới ${target()!.vi}.` : met ? `Gặp lại Captain Marlo để nói chuyện với ${visit.name}.` : 'Đến gặp Captain Marlo đón khách.'),

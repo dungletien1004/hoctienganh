@@ -340,6 +340,7 @@ function commit() {
 function drawTracker() {
   // while putting things down the panel shrinks so the rings behind it stay visible
   tracker.classList.toggle('placing', !!placing);
+  world.setActors(activity?.actors?.() ?? []);
   const quest = activeQuest();
   const walking = quest?.steps[save.quest!.step];
   world.setCarry(placing ? placing.queue[0].thing : walking?.type === 'find' ? walking.carry ?? null : null);

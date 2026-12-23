@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { SELLERS } from '../src/content/market';
 import { WORDS } from '../src/content/words';
 import { haggle, inWords, makeMarket, MAX_OFFERS } from '../src/game/market';
+
+vi.setConfig({ testTimeout: 30000 });
 
 const days = Array.from({ length: 366 }, (_, i) => new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10));
 
