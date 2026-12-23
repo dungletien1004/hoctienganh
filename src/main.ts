@@ -616,25 +616,28 @@ async function wordOrb(id: string) {
     const rest = WORDS.filter((w) => w.id !== id && w.zone === word.zone && !save.awakened.includes(w.id));
     const family = [word, ...[...rest.filter((w) => w.topic === word.topic), ...rest.filter((w) => w.topic !== word.topic)].slice(0, 2)];
     const m = modal(`🎨 Đánh thức ${family.length} từ`, { onClose: () => (abandoned = true) });
-    for (const w of family) {
-      await Promise.race([learnCard(ctx, w.id, m.body), m.closed]);
-      if (abandoned) return;
-    }
-    const queue = family.map((w, i) => {
-      // the checks rotate so that the tenth family does not feel like the first
-      const kinds = ['listen', /^[a-z]{3,7}$/.test(w.en) ? 'spell' : 'recall', 'recall'] as const;
-      return { w, kind: kinds[(save.awakened.length + i) % 3], missed: false };
-    });
-    while (queue.length) {
-      const item = queue.shift()!;
-      const ch = challengeFor(ctx, item.w.id, item.kind)!;
-      const first = !save.cards[item.w.id];
-      const r = await Promise.race([ask(ctx, ch, m.body), m.closed]);
-      if (abandoned) return;
-      // right after the card this is rehearsal, and after a miss it is not a clean recall
-      if (r && (first || r.ok)) record(ctx, ch, { ...r, hinted: r.hinted || item.missed }, true);
-      if (r?.ok) wake(item.w.id);
-      else queue.push({ ...item, missed: true });
+    const queue: { w: (typeof family)[number]; kind: 'listen' | 'spell' | 'recall'; missed: boolean }[] = [];
+    // two cards, then their questions, then the third: each question still comes a little after
+    // its card, and the first colour is back after half a minute instead of after three cards
+    for (const group of [family.slice(0, 2), family.slice(2)]) {
+      for (const w of group) {
+        await Promise.race([learnCard(ctx, w.id, m.body), m.closed]);
+        if (abandoned) return;
+        // the checks rotate so that the tenth family does not feel like the first
+        const kinds = ['listen', /^[a-z]{3,7}$/.test(w.en) ? 'spell' : 'recall', 'recall'] as const;
+        queue.push({ w, kind: kinds[(save.awakened.length + family.indexOf(w)) % 3], missed: false });
+      }
+      while (queue.length) {
+        const item = queue.shift()!;
+        const ch = challengeFor(ctx, item.w.id, item.kind)!;
+        const first = !save.cards[item.w.id];
+        const r = await Promise.race([ask(ctx, ch, m.body), m.closed]);
+        if (abandoned) return;
+        // right after the card this is rehearsal, and after a miss it is not a clean recall
+        if (r && (first || r.ok)) record(ctx, ch, { ...r, hinted: r.hinted || item.missed }, true);
+        if (r?.ok) wake(item.w.id);
+        else queue.push({ ...item, missed: true });
+      }
     }
     m.close();
     combo = performance.now() - lastAwaken < 45000 ? combo + 1 : 1;
