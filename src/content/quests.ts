@@ -43,10 +43,13 @@ const MAIN: Quest[] = [
     hookVi: 'Pip bảo trong đống hộp có một thứ không chịu lên màu.',
     requires: ['q_arrival'],
     steps: [
-      { type: 'practice', words: ['w_blue', 'w_yellow', 'w_green', 'w_box'], drills: [], intro: l('Say the colours with me!', 'Đọc tên màu cùng mình!') },
+      { type: 'practice', words: ['w_blue', 'w_yellow'], intro: l('Say the colours with me!', 'Đọc tên màu cùng mình!') },
       { type: 'find', instruction: l('Look at the boxes.', 'Nhìn mấy cái hộp.'), spot: 'harbor_crates' },
+      { type: 'practice', words: ['w_green', 'w_box'], intro: l('Green! And this is a box.', 'Màu xanh lá! Còn đây là cái hộp.') },
+      { type: 'find', instruction: l('Go to the fish stall.', 'Đi tới sạp cá.'), spot: 'fish_stall' },
       { type: 'practice', words: [], drills: ['g_prea1_03'], intro: l('Now say what you see.', 'Giờ hãy nói thứ bạn thấy.') },
       { type: 'build', prompt: l('Say: it is a small box.', 'Nói: đó là một cái hộp nhỏ.'), answer: 'It is a small box' },
+      { type: 'find', instruction: l('Go back to the boxes.', 'Quay lại chỗ mấy cái hộp.'), spot: 'harbor_crates' },
       {
         type: 'mystery', title: l('The grey letter', 'Lá thư xám'),
         clues: [l('A letter is in the box.', 'Trong hộp có một lá thư.'), l('The letter is white.', 'Lá thư màu trắng.'), l('It has a big W.', 'Trên đó có chữ W to.')],
@@ -92,7 +95,12 @@ const MAIN: Quest[] = [
     hookVi: 'Bà Nana quên tên các món. Không gọi được món thì quán không có màu.',
     requires: ['q_fish_stall'],
     steps: [
-      { type: 'practice', words: ['w_soup', 'w_cheese', 'w_juice', 'w_sandwich'], drills: ['g_a1_10', 'g_a1_15'], intro: l('Help me remember my menu, dear.', 'Giúp bà nhớ lại thực đơn nhé.') },
+      { type: 'practice', words: ['w_soup', 'w_cheese'], intro: l('Help me remember my menu, dear.', 'Giúp bà nhớ lại thực đơn nhé.') },
+      { type: 'find', instruction: l('Get some water at the well, please.', 'Ra giếng lấy giúp bà ít nước nhé.'), spot: 'well' },
+      { type: 'practice', words: ['w_juice', 'w_sandwich'], intro: l('Good. Two more things on my menu.', 'Tốt lắm. Còn hai món nữa trong thực đơn.') },
+      { type: 'find', instruction: l('Take this bread to the market.', 'Mang ổ bánh mì này ra chợ.'), spot: 'market_stall', carry: 'w_bread', done: l('The market smells of bread again.', 'Khu chợ lại thơm mùi bánh mì.') },
+      { type: 'practice', drills: ['g_a1_10', 'g_a1_15'], intro: l('Now, a few questions, dear.', 'Giờ bà hỏi vài câu nhé.') },
+      { type: 'find', instruction: l('Come back to the café. We have customers!', 'Về quán đi con. Có khách rồi!'), spot: 'cafe' },
       {
         type: 'serve',
         menu: ['w_soup', 'w_sandwich', 'w_juice', 'w_cake', 'w_tea', 'w_bread'],
@@ -127,6 +135,8 @@ const MAIN: Quest[] = [
         answer: 2,
         explainVi: 'Không có đường, lại có con ong: bánh ngọt nhờ mật ong (honey).',
       },
+      { type: 'find', instruction: l('Go to the market and look for honey.', 'Ra chợ tìm mật ong.'), spot: 'market_stall' },
+      { type: 'find', instruction: l('Take the honey back to Nana at the café.', 'Mang mật ong về quán cho bà Nana.'), spot: 'cafe', carry: 'w_honey', done: l('Nana opens the jar. It smells sweet.', 'Bà Nana mở hũ. Thơm ngọt quá.') },
       {
         type: 'sequence', title: l('Make the honey cake', 'Làm bánh mật ong'),
         steps: [
@@ -149,9 +159,13 @@ const MAIN: Quest[] = [
     hookVi: 'Lũ vật im bặt từ khi Sương đến. Rosa không còn gọi được chúng.',
     requires: ['q_recipe'],
     steps: [
-      { type: 'practice', words: ['w_cow', 'w_sheep', 'w_horse', 'w_chicken', 'w_rabbit'], drills: ['g_a1_08', 'g_a1_09'], intro: l('Call each animal by its name.', 'Gọi đúng tên từng con.') },
+      { type: 'practice', words: ['w_horse', 'w_cow'], intro: l('Call each animal by its name.', 'Gọi đúng tên từng con.') },
       { type: 'find', instruction: l('Take this carrot to the horse in the barn.', 'Mang củ cà rốt này vào kho cho ngựa.'), spot: 'barn', carry: 'w_carrot', done: l('The horse eats the carrot.', 'Con ngựa ăn củ cà rốt.') },
+      { type: 'practice', words: ['w_sheep', 'w_chicken'], intro: l('The sheep and the chicken are waiting.', 'Cừu và gà đang đợi.') },
       { type: 'find', instruction: l('Take this apple to the sheep by the apple tree.', 'Mang quả táo này cho đàn cừu ở chỗ cây táo.'), spot: 'apple_tree', carry: 'w_apple', done: l('The sheep like the apple.', 'Đàn cừu thích quả táo.') },
+      { type: 'practice', words: ['w_rabbit'], drills: ['g_a1_08'], intro: l('And who is this, with long ears?', 'Còn con tai dài này là con gì?') },
+      { type: 'find', instruction: l('Come to my garden.', 'Lại vườn của tôi đây.'), spot: 'garden' },
+      { type: 'practice', drills: ['g_a1_09'], intro: l('One more thing about the animals.', 'Còn một điều nữa về đàn vật.') },
       { type: 'build', prompt: l('Tell Rosa the good news about the animals.', 'Nói với Rosa: bây giờ đàn vật vui rồi.'), answer: 'The animals are happy now' },
     ],
     reward: { coins: 60, xp: 80, item: 'w_egg' },
@@ -194,7 +208,13 @@ const MAIN: Quest[] = [
     requires: ['q_harvest'],
     steps: [
       { type: 'find', instruction: l('Take this torch to the forest gate. Do not go left.', 'Cầm đuốc này tới cổng rừng. Đừng rẽ trái.'), spot: 'forest_gate', carry: 'w_torch', done: l('The torch lights the path.', 'Ngọn đuốc soi sáng lối đi.') },
-      { type: 'practice', words: ['w_footprint', 'w_torch', 'w_owl', 'w_fox'], drills: ['g_a2_04', 'g_a2_05', 'g_a2_14'], intro: l('Before we go, tell me what you saw and where you went.', 'Trước khi đi, kể tôi nghe bạn thấy gì, đã đi đâu.') },
+      { type: 'practice', words: ['w_footprint', 'w_torch'], intro: l('Look down, and hold the light well.', 'Nhìn xuống đất, và cầm đuốc cho chắc.') },
+      { type: 'find', instruction: l('Come and sit by the campfire.', 'Lại ngồi bên đống lửa.'), spot: 'campfire' },
+      { type: 'practice', words: ['w_owl', 'w_fox'], intro: l('Who else lives in this forest?', 'Trong rừng này còn ai sống nữa?') },
+      { type: 'find', instruction: l('Walk to the old bridge.', 'Đi tới cây cầu cũ.'), spot: 'old_bridge' },
+      { type: 'practice', drills: ['g_a2_04', 'g_a2_05'], intro: l('Before we go on, tell me what you saw.', 'Trước khi đi tiếp, kể tôi nghe bạn thấy gì.') },
+      { type: 'find', instruction: l('Go back to the campfire.', 'Quay lại đống lửa.'), spot: 'campfire' },
+      { type: 'practice', drills: ['g_a2_14'], intro: l('And where did you go?', 'Thế bạn đã đi đâu?') },
       { type: 'find', instruction: l('Walk past the gate to the pond. Stop where the frogs are.', 'Qua cổng rồi đi tới cái ao. Dừng ở chỗ có ếch.'), spot: 'pond' },
       {
         type: 'mystery', title: l('Footprints by the pond', 'Dấu chân bên ao'),
@@ -413,7 +433,11 @@ const SIDE: Quest[] = [
     hookVi: 'Con mèo của Pip trốn đâu đó, xám lẫn vào xám.',
     requires: ['q_arrival'],
     steps: [
-      { type: 'practice', words: ['w_cat', 'w_dog', 'w_bird'], drills: ['g_prea1_15', 'g_prea1_18'], intro: l('My cat! Where is my cat?', 'Mèo của mình! Mèo đâu rồi?') },
+      { type: 'practice', words: ['w_cat', 'w_dog'], intro: l('My cat! Where is my cat?', 'Mèo của mình! Mèo đâu rồi?') },
+      { type: 'find', instruction: l('Look in the boat.', 'Tìm trong con thuyền.'), spot: 'boat' },
+      { type: 'practice', words: ['w_bird'], drills: ['g_prea1_15'], intro: l('No cat. Only a bird.', 'Không có mèo. Chỉ có con chim.') },
+      { type: 'find', instruction: l('Look at the boxes.', 'Tìm chỗ mấy cái hộp.'), spot: 'harbor_crates' },
+      { type: 'practice', drills: ['g_prea1_18'], intro: l('Is my cat here?', 'Mèo có ở đây không?') },
       { type: 'find', instruction: l('Take this fish. Go to the fish stall.', 'Cầm con cá này. Ra sạp cá.'), spot: 'fish_stall', carry: 'w_fish', done: l('Look! The cat likes the fish.', 'Nhìn kìa! Mèo thích con cá.') },
       { type: 'build', prompt: l('Tell Pip: the cat is black.', 'Nói với Pip: con mèo màu đen.'), answer: 'The cat is black' },
     ],
@@ -452,7 +476,11 @@ const SIDE: Quest[] = [
     hookVi: 'Đài phun nước chỉ chảy khi được hỏi han tử tế.',
     requires: ['q_cafe'],
     steps: [
-      { type: 'practice', drills: ['g_a1_14', 'g_a1_16', 'g_a1_20'], words: ['w_fountain', 'w_happy'], intro: l('The children used to play there. Let us wake it.', 'Lũ trẻ từng chơi ở đó. Ta đánh thức nó đi.') },
+      { type: 'practice', words: ['w_fountain', 'w_happy'], intro: l('The children used to play there. Let us wake it.', 'Lũ trẻ từng chơi ở đó. Ta đánh thức nó đi.') },
+      { type: 'find', instruction: l('Go to the bench. The children sat there.', 'Ra ghế dài. Lũ trẻ từng ngồi đó.'), spot: 'bench' },
+      { type: 'practice', drills: ['g_a1_14', 'g_a1_16'], intro: l('Now ask nicely.', 'Giờ hỏi han cho tử tế nào.') },
+      { type: 'find', instruction: l('Look at the water in the well.', 'Ngó xem nước dưới giếng.'), spot: 'well' },
+      { type: 'practice', drills: ['g_a1_20'], intro: l('One more, dear.', 'Một câu nữa thôi con.') },
       { type: 'find', instruction: l('Take this flower to the fountain in the square.', 'Mang bông hoa này ra đài phun nước ở quảng trường.'), spot: 'fountain', carry: 'w_flower', done: l('You put the flower by the water.', 'Bạn đặt bông hoa cạnh mặt nước.') },
       {
         type: 'write', prompt: l('Write at least eight words about your family. Use "I have" and "My".', 'Viết ít nhất tám từ về gia đình. Dùng "I have" và "My".'),
@@ -587,7 +615,12 @@ const SIDE: Quest[] = [
     hookVi: 'Pip muốn chép lại cả cuộc phiêu lưu, nhưng cần bạn giúp.',
     requires: ['q_harvest'],
     steps: [
-      { type: 'practice', drills: ['g_a2_03', 'g_a2_06', 'g_a2_07'], words: ['w_yesterday', 'w_remember'], intro: l('What did we do? I want to write it all down.', 'Mình đã làm những gì? Mình muốn ghi hết.') },
+      { type: 'practice', words: ['w_yesterday', 'w_remember'], intro: l('What did we do? I want to write it all down.', 'Mình đã làm những gì? Mình muốn ghi hết.') },
+      { type: 'find', instruction: l('Let us walk. Go to the well.', 'Đi một vòng nhé. Ra giếng nào.'), spot: 'well' },
+      { type: 'practice', drills: ['g_a2_03', 'g_a2_06'], intro: l('What happened here?', 'Ở đây đã có chuyện gì?') },
+      { type: 'find', instruction: l('Now go to the bench.', 'Giờ ra ghế dài.'), spot: 'bench' },
+      { type: 'practice', drills: ['g_a2_07'], intro: l('I almost forgot one thing.', 'Suýt quên mất một chuyện.') },
+      { type: 'find', instruction: l('Come back to my boxes. We can write now.', 'Về chỗ mấy cái hộp của mình. Viết được rồi.'), spot: 'harbor_crates' },
       {
         type: 'write', prompt: l('Write three things you did on the island. Use "I found" and "Then".', 'Viết ba việc bạn đã làm trên đảo. Dùng "I found" và "Then".'),
         mustInclude: ['I found', 'Then'], minWords: 15,

@@ -49,6 +49,7 @@ export class World {
   private sky = buildSky();
   /** a warm lantern round the player after dark: the near ground turns amber while the rest stays moonlit */
   private lantern: THREE.PointLight | null = null;
+  private warmed = false;
   private halos!: THREE.Points;
   /** baked landmarks, one mesh per area so they can be culled and drained of colour */
   private statics: { geometry: THREE.BufferGeometry; base: Float32Array; zone: ZoneId | null }[] = [];
@@ -390,7 +391,27 @@ export class World {
 
   private guest: { key: string; ch: Character; block: Collider; follow: boolean } | null = null;
   private boat: THREE.Object3D | null = null;
-  private boatSince = 0;
+  /** when the ferry set off; -1 while it still waits for someone to come and see it */
+  private boatSince = -1;
+  /** the one short look out to sea as it arrives */
+  private glance: { from: number; quit: number } | null = null;
+
+  private skipGlance() {
+    if (this.glance) this.glance.quit = Math.min(this.glance.quit, this.clock);
+  }
+
+  /**
+   * How far the view has slid from the player towards the ferry, 0..1. It only slides, never
+   * turns: out, hold, back in under five seconds, and any input brings it home at once.
+   */
+  private glanceAmount() {
+    const g = this.glance;
+    if (!g) return 0;
+    const t = this.clock - g.from, ease = (v: number) => THREE.MathUtils.smoothstep(v, 0, 1);
+    const k = ease(t / 1.5) * (1 - ease((t - 3.2) / 1.4)) * (1 - ease((this.clock - g.quit) / 0.35));
+    if (t > 4.6 || this.clock - g.quit > 0.35) this.glance = null;
+    return k;
+  }
 
   /** What a running game shows in the world; an empty list clears it all away. */
   setActors(list: readonly Actor[]) {
@@ -438,21 +459,28 @@ export class World {
       if (!this.boat) {
         this.boat = ferry();
         this.boat.rotation.y = Math.PI;
-        this.boatSince = this.clock;
+        this.boatSince = -1;
         this.scene.add(this.boat);
         this.moveActors(0);
       }
     } else if (this.boat) {
       this.scene.remove(this.boat);
       this.boat = null;
+      this.skipGlance();
     }
   }
 
   private moveActors(dt: number) {
     if (this.boat) {
       // in from the open sea, slowing as it reaches the end of the pier
-      const away = Math.max(0, 1 - (this.clock - this.boatSince) / 7) ** 2;
-      this.boat.position.set(0, -0.9 + Math.sin(this.clock * 1.3) * 0.08, 93 + away * 30);
+      // it sails in once the player is close enough to the harbour to watch it
+      const [dx, dz] = SPOT_POS.dock;
+      if (this.boatSince < 0 && !this.frozen && Math.hypot(this.pos.x - dx, this.pos.z - dz) < 24) {
+        this.boatSince = this.clock;
+        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) this.glance = { from: this.clock, quit: Infinity };
+      }
+      const away = this.boatSince < 0 ? 1 : Math.max(0, 1 - (this.clock - this.boatSince) / 4.5) ** 2;
+      this.boat.position.set(0, -0.9 + Math.sin(this.clock * 1.3) * 0.08, 93 + away * 15);
     }
     const g = this.guest;
     if (!g) return;
@@ -634,7 +662,8 @@ export class World {
         this.scene.add(node);
         this.pages.set(page.id, node);
       }
-      node.visible = !collected.has(page.id);
+      node.userData.lost = !collected.has(page.id);
+      node.visible = node.userData.lost;
     }
   }
 
@@ -733,6 +762,7 @@ export class World {
   npcPositions() { return this.npcs.map((n) => ({ x: n.x, z: n.z, id: n.npc.id })); }
 
   teleport(x: number, z: number) {
+    this.skipGlance();
     this.pos.set(x, 0, z);
     this.pet.root.position.set(x + 1, 2.4, z);
   }
@@ -779,6 +809,8 @@ export class World {
   /** Walk to the spot of ground under a tap. Obstacles are slid around, not path-found. */
   walkTo(clientX: number, clientY: number) {
     if (this.frozen) return;
+    // a tap during the look out to sea only ends it
+    if (this.glance) return this.skipGlance();
     const ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2((clientX / window.innerWidth) * 2 - 1, -(clientY / window.innerHeight) * 2 + 1), this.camera);
     const hit = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3());
@@ -822,6 +854,7 @@ export class World {
     let speed = 0;
     const mag = Math.min(1, Math.hypot(input.x, input.y));
     if (this.frozen || mag > 0.08) this.stopWalking();
+    if (this.frozen || mag > 0.08) this.skipGlance();
     let dx = 0, dz = 0, pace = 0;
     if (!this.frozen && mag > 0.08) {
       const sin = Math.sin(this.camYaw), cos = Math.cos(this.camYaw);
@@ -885,6 +918,7 @@ export class World {
       n.ch.root.rotation.y += diff * Math.min(1, dt * 4);
       n.ch.animate(dt, speed);
       n.ch.root.visible = d < 60;
+      this.shadowsNear(n.ch.root, d);
       const name = n.ch.root.getObjectByName('npcName');
       if (name) name.visible = d < 26;
     }
@@ -893,6 +927,7 @@ export class World {
       // fog hides distant bubbles anyway: skip drawing them
       const d = Math.hypot(w.x - this.pos.x, w.z - this.pos.z);
       w.node.visible = d < 44;
+      if (w.model) this.shadowsNear(w.model, d);
       w.icon.visible = !w.model || d < 24;
       if (w.label) w.label.visible = this.labelsOn && d < 17;
       w.icon.position.y = (w.model ? 2.3 : 1.6) + Math.sin(this.clock * 1.8 + w.x) * 0.16;
@@ -906,10 +941,28 @@ export class World {
     this.updateSky();
     this.life.update(dt, this.clock, this.pos, this.night);
     for (const p of this.pages.values()) {
+      // like the word bubbles, far pages are lost in the haze: do not draw them
+      p.visible = p.userData.lost && Math.hypot(p.position.x - this.pos.x, p.position.z - this.pos.z) < 44;
       p.rotation.y += dt * 1.5;
       p.position.y = 1.1 + Math.sin(this.clock * 2 + p.position.x) * 0.15;
     }
     this.updateCamera(dt);
+  }
+
+  private casters = new WeakMap<THREE.Object3D, { on: boolean; meshes: THREE.Object3D[] }>();
+
+  /** Shadows of small far things are barely seen but cost a draw call each: keep them close by. */
+  private shadowsNear(root: THREE.Object3D, d: number) {
+    let c = this.casters.get(root);
+    if (!c) {
+      const meshes: THREE.Object3D[] = [];
+      root.traverse((o) => o.castShadow && meshes.push(o));
+      this.casters.set(root, (c = { on: true, meshes }));
+    }
+    const on = d < 22;
+    if (on === c.on) return;
+    c.on = on;
+    for (const m of c.meshes) m.castShadow = on;
   }
 
   private updateWisps(dt: number) {
@@ -1013,6 +1066,16 @@ export class World {
     if (this.lantern) {
       this.lantern.intensity = clamp((this.night - 0.2) * 1.5, 0, 1) * 13 * (1 + Math.sin(this.clock * 7) * 0.03);
       this.lantern.position.set(this.pos.x + 0.6, 3.6, this.pos.z + 0.8);
+      // an unlit light still costs every pixel, so it leaves the scene by day
+      if (!this.warmed) {
+        // build both sets of shaders while the island loads, so dusk does not stutter
+        this.warmed = true;
+        this.lantern.visible = true;
+        this.renderer.compile(this.scene, this.camera);
+        this.lantern.visible = false;
+        this.renderer.compile(this.scene, this.camera);
+      }
+      this.lantern.visible = this.lantern.intensity > 0;
     }
     const halo = this.halos.material as THREE.PointsMaterial;
     halo.opacity = clamp((this.night - 0.15) * 1.6, 0, 1);
@@ -1152,19 +1215,27 @@ export class World {
       Math.sin(pitch) * this.camDist + 1.5,
       this.pos.z + Math.cos(this.camYaw) * flat,
     );
+    const look = new THREE.Vector3(this.pos.x, 1.8, this.pos.z);
+    const out = this.glanceAmount();
+    if (out > 0) {
+      const slide = new THREE.Vector3(0 - this.pos.x, 0, 96 - this.pos.z).multiplyScalar(out);
+      want.add(slide);
+      look.add(slide);
+    }
     this.camera.position.lerp(want, Math.min(1, dt * 9));
-    this.camera.lookAt(this.pos.x, 1.8, this.pos.z);
+    this.camera.lookAt(look);
     this.camera.updateMatrixWorld();
     this.fadeBigSigns();
     this.playerInView.value.set(this.pos.x, 1.4, this.pos.z).applyMatrix4(this.camera.matrixWorldInverse);
   }
 
   orbit(dx: number, dy: number) {
+    this.skipGlance();
     this.camYaw -= dx * 0.006;
     this.camPitch = clamp(this.camPitch + dy * 0.004, 0.18, 1.25);
   }
 
-  zoom(delta: number) { this.camDist = clamp(this.camDist + delta, 7, 30); }
+  zoom(delta: number) { this.skipGlance(); this.camDist = clamp(this.camDist + delta, 7, 30); }
 
   resize() {
     const w = window.innerWidth, h = window.innerHeight;

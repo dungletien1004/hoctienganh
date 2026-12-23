@@ -51,7 +51,7 @@ export function journalGame(c: Ctx, m: Modal, day: string, done: (line: string) 
     const word = wordUsed(q, a, c.words);
     // only the frame of the sentence is checked, so this schedules the word but proves no ability
     if (word && firstToday(c.save.games, `writing:${word.id}`)) {
-      applyAttempt(c.save, { id: word.id, level: word.level, skill: 'writing', ok: verdict === 'ok', hinted: peeked || mode === 'pieces', given: a, expected: q.sample, noEvidence: true });
+      applyAttempt(c.save, { id: word.id, level: word.level, skill: 'writing', ok: verdict === 'ok', hinted: peeked || mode === 'pieces', given: a, expected: q.sample, noEvidence: true, where: 'journal' });
     }
     if (verdict !== 'ok') {
       sfx.bad();

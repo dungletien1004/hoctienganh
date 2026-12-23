@@ -66,7 +66,7 @@ export function notebook(c: Ctx) {
       const mine = c.words.filter((w) => c.save.cards[w.id]).sort((a, b) => stage(c.save.cards, a.id) - stage(c.save.cards, b.id));
       const kept = c.words.filter((w) => c.save.owned.includes(w.id));
       return h('div', {}, kept.length ? h('p', {}, `🎁 Kỷ vật: ${kept.map((w) => `${w.icon} ${w.en}`).join(' · ')}`) : '', mine.length ? h('div', { class: 'wordlist' }, ...mine.map((w) =>
-        h('div', { class: 'worditem' }, h('span', {}, w.icon || '💬'), h('b', {}, w.en), speakButton(c, w.en), h('span', {}, w.vi), h('small', {}, '●'.repeat(stage(c.save.cards, w.id)) + '○'.repeat(4 - stage(c.save.cards, w.id))))))
+        h('div', { class: 'worditem' }, h('span', {}, w.icon || '💬'), h('b', {}, w.en), speakButton(c, w.en), h('span', {}, w.vi), h('small', {}, '●'.repeat(stage(c.save.cards, w.id)) + '○'.repeat(4 - stage(c.save.cards, w.id)), (c.save.uses[w.id]?.length ?? 0) > 1 ? ` · dùng đúng ở ${c.save.uses[w.id].length} nơi` : ''))))
         : h('p', {}, 'Chưa có từ nào. Hãy đánh thức một bong bóng xám trên đảo!'));
     },
     'Lỗi hay gặp': () => h('div', {}, c.save.errors.length ? h('div', {}, ...[...c.save.errors].sort((a, b) => b.count - a.count).slice(0, 30).map((e) => {

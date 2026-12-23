@@ -1,6 +1,9 @@
 import type { Card } from 'ts-fsrs';
 import { dayKey } from './util';
+import { OLD_STEPS, QUEST_LAYOUT } from '../content/quest-layout';
+import { QUESTS } from '../content/quests';
 import type { Level, Skill } from '../content/types';
+import type { RaceBest } from '../game/race';
 
 export const SAVE_VERSION = 1;
 const KEY = 'echo-isle-save';
@@ -22,6 +25,8 @@ export interface SaveData {
   awakened: string[];
   questsDone: string[];
   quest: { id: string; step: number } | null;
+  /** which split of the quests into steps `quest.step` counts in */
+  questLayout: number;
   coins: number;
   xp: number;
   owned: string[];
@@ -40,16 +45,20 @@ export interface SaveData {
   yard: string[];
   /** kinds of question each word has been answered correctly in */
   passed: Record<string, string[]>;
+  /** games each word has been used correctly in, unaided: knowing it in one setting is not yet owning it */
+  uses: Record<string, string[]>;
   /** paid shifts ever worked */
   shifts: number;
   daily: { day: string; reviews: number; awakened: number; wisps: number; claimed: boolean; jobs: number };
   streak: { last: string; days: number };
   /** daily games finished on `day`, and how many days had at least one */
-  games: { day: string; done: string[]; stamps: number; /** items already answered today */ tried: string[] };
+  games: { day: string; done: string[]; stamps: number; /** items already answered today */ tried: string[]; /** words drawn for each game today, so reopening gives the same round */ rounds: Record<string, string[]> };
   settings: { music: number; sfx: number; voiceRate: number; viHints: 'auto' | 'always' | 'never'; quality: 'high' | 'low'; mic: boolean; bigText: boolean };
   playSeconds: number;
   /** the island diary: one answered question a day */
   journal: { day: string; q: string; a: string }[];
+  /** the echo race: runs sailed and the best finished one of each kind (game/race.ts) */
+  race: { runs: number; best: Record<string, RaceBest> };
 }
 
 export function newSave(): SaveData {
@@ -66,6 +75,7 @@ export function newSave(): SaveData {
     awakened: [],
     questsDone: [],
     quest: null,
+    questLayout: QUEST_LAYOUT,
     coins: 0,
     xp: 0,
     owned: [],
@@ -78,13 +88,15 @@ export function newSave(): SaveData {
     recall: [],
     yard: [],
     passed: {},
+    uses: {},
     shifts: 0,
     daily: { day: dayKey(), reviews: 0, awakened: 0, wisps: 0, claimed: false, jobs: 0 },
     streak: { last: '', days: 0 },
-    games: { day: '', done: [], stamps: 0, tried: [] },
+    games: { day: '', done: [], stamps: 0, tried: [], rounds: {} },
     settings: { music: 0.35, sfx: 0.7, voiceRate: 0.9, viHints: 'auto', quality: 'high', mic: false, bigText: false },
     playSeconds: 0,
     journal: [],
+    race: { runs: 0, best: {} },
   };
 }
 
@@ -102,6 +114,7 @@ export function migrate(raw: unknown): SaveData | null {
     daily: { ...base.daily, ...r.daily },
     streak: { ...base.streak, ...r.streak },
     games: { ...base.games, ...r.games },
+    race: { ...base.race, ...r.race },
     settings: { ...base.settings, ...r.settings },
   };
   // a damaged or hand-edited file must not leave a field the game cannot read
@@ -111,6 +124,20 @@ export function migrate(raw: unknown): SaveData | null {
     if (v !== null && v !== undefined && kind(fix[k]) !== kind(v)) fix[k] = v;
   }
   out.journal = out.journal.filter((e) => e && typeof e.day === 'string' && typeof e.q === 'string' && typeof e.a === 'string');
+  if (typeof out.race.runs !== 'number') out.race.runs = 0;
+  out.race.best = Object.fromEntries(Object.entries(out.race.best ?? {}).filter(([, b]) => b && typeof b.ms === 'number' && typeof b.stars === 'number' && Array.isArray(b.splits)));
+  // a quest left half done keeps its place when its steps are split differently
+  if (out.quest && typeof out.quest.id !== 'string') out.quest = null;
+  const quest = out.quest && QUESTS.find((q) => q.id === out.quest!.id);
+  if (out.quest && quest) {
+    let step = out.quest.step;
+    const moved = r.questLayout === QUEST_LAYOUT ? undefined : OLD_STEPS[quest.id];
+    if (moved) step = moved[step] ?? 0;
+    // a step that does not exist starts the quest again rather than handing out its reward
+    if (!Number.isInteger(step) || step < 0 || step >= quest.steps.length) step = 0;
+    out.quest = { id: quest.id, step };
+  }
+  out.questLayout = QUEST_LAYOUT;
   // JSON turns Date into string; FSRS needs Date back.
   for (const c of Object.values(out.cards)) {
     c.due = new Date(c.due);

@@ -1,0 +1,35 @@
+# Hệ thống học dùng chung
+
+Cập nhật 2026-12-23. Chỉ ghi cái đã có trong mã.
+
+## Một luồng cho mọi trò
+1. **Chọn từ:** `src/learning/pick.ts`, hàm `pickWords`. Chữ bí mật, Ghép câu, Nghe rồi gõ, Lật cặp và Đài Tiếng Vọng lấy từ ở đây.
+2. **Ghi câu trả lời:** `applyAttempt` trong `src/game/rules.ts` là cửa duy nhất. Nó cập nhật lịch ôn, trình độ, sổ lỗi và số hoàn cảnh đã dùng từ.
+3. **Quay lại bước 1:** từ vừa sai ở trò này được ưu tiên ở trò khác.
+
+## Từ nào được hỏi (`need`)
+Cộng điểm khi: đã đến hạn ôn (quá hạn lâu thì cao hơn, có trần), từng sai mà chưa vững, trí nhớ còn yếu, mới dùng đúng ở dưới ba trò. Mỗi ván phần lớn là từ đã gặp, thêm một ít từ mới ở mức hiện tại hoặc thấp hơn. Người mới chưa có từ nào thì ván gồm toàn từ mới, vừa sức.
+
+Ván được chọn một lần rồi giữ cả ngày (`save.games.rounds`): đóng mở lại không đổi đề.
+
+## Theo dõi gì, ở đâu
+| Điều cần biết | Trường trong file lưu |
+|---|---|
+| Từ đã học, thời điểm ôn, độ bền trí nhớ | `cards` (FSRS) |
+| Từ và câu hay sai | `errors` |
+| Còn nhớ sau ít nhất một ngày | `recall` |
+| Trình độ từng kỹ năng, gồm nghe | `evidence` (40 câu gần nhất) |
+| Điểm ngữ pháp yếu | `errors[].point`; trò Sửa biển hiệu hỏi điểm này trước |
+| Dùng từ đúng ở hoàn cảnh khác | `uses`: các trò mà từ được dùng đúng, không gợi ý. Sổ tay ghi "dùng đúng ở N nơi" |
+| Dạng câu hỏi đã qua của mỗi từ | `passed` |
+
+## Luật giữ cho số liệu trung thực
+- XP, xu và thời gian chơi không ảnh hưởng tới trình độ.
+- Trả lời có gợi ý vẫn vào lịch ôn nhưng không cộng, không trừ trình độ, không tính là "dùng đúng".
+- Mỗi mục chỉ được ghi lần đầu trong ngày ở mỗi trò (`firstToday`).
+- Câu đoán được mà không cần hiểu thì dùng `noEvidence`.
+
+## Chưa dùng chung
+- Chợ phiên, Bếp Nana, Khách chuyến phà, Vụ mất đồ, Bốn giỏ lấy đề từ nội dung soạn riêng, chưa chọn theo nhu cầu ôn. Chúng vẫn ghi kết quả về cùng chỗ (Vụ mất đồ và Bốn giỏ không ghi gì).
+- Ngữ pháp yếu mới chỉ dẫn Sửa biển hiệu, chưa dẫn Ghép câu.
+- Trọng số trong `need` là phán đoán, chưa hiệu chỉnh bằng dữ liệu người học.

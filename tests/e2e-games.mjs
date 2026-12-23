@@ -132,11 +132,10 @@ async function run(level) {
   };
 
   await play('secret', 'Chữ bí mật', async () => {
-    const answer = await at(() => window.__t.secretWord(window.__game.WORDS, window.__t.lv(), window.__t.day()).en);
-    const wrong = 'z'.repeat(answer.length);
     const guess = async (w) => { await overlay().locator('input').fill(w); await overlay().locator('input').press('Enter'); await wait(); };
     await start('Chữ bí mật');
-    await guess(wrong);
+    const answer = await at(() => window.__game.WORDS.find((w) => w.id === window.__game.save.games.rounds.secret[0]).en);
+    await guess('z'.repeat(answer.length));
     await fits('playing');
     await start('Chữ bí mật');
     check((await overlay().innerText()).includes('Còn 5 lượt'), 'reopening gave the spent guess back');
@@ -421,6 +420,43 @@ async function run(level) {
     await finished('journal', 'Một câu cho hôm nay');
   });
 
+  await play('lost', 'Lạc trong Sương', async () => {
+    const lost = await at(async () => {
+      const [{ makeLost }, { lostSpots }, { LOST_PLACES }] = await Promise.all(['game/lost', 'ui/lost', 'content/lost'].map((p) => import(`/src/${p}.ts`)));
+      const t = window.__t, g = window.__game;
+      const l = makeLost(t.day(), t.levelIndex(t.lv()), lostSpots({ save: g.save }));
+      return { at: l.at, home: l.home, wrong: LOST_PLACES[l.choices.find((c) => c !== l.home)].name, right: LOST_PLACES[l.home].name };
+    });
+    const tracker = () => page.locator('.tracker');
+    const call = async () => { await tracker().getByRole('button', { name: /Gọi ở đây/ }).click(); await wait(300); };
+    const misses = () => at(() => window.__game.save.games.tried.filter((t) => t.startsWith('lost:miss:')).length);
+    const before = await reviews();
+    await start('Lạc trong Sương');
+    await fits('description');
+    await closeAll();
+    await fits('tracker');
+    await goSpot(lost.home);
+    await call();
+    check((await misses()) === 1, `a call in the wrong place cost ${await misses()} tries`);
+    await tracker().getByRole('button', { name: 'Thôi' }).click();
+    await start('Lạc trong Sương');
+    // the panel hides the tracker, so it is closed before the hearts are read
+    await closeAll();
+    check((await misses()) === 1 && (await tracker().innerText()).split('❤').length === 3, 'starting again refilled the tries');
+    await goSpot(lost.at);
+    await call();
+    await fits('found');
+    await button(`Follow me. We are going to ${lost.wrong}.`).click();
+    await wait();
+    check((await misses()) === 2, 'a wrong destination cost nothing');
+    await button(`Follow me. We are going to ${lost.right}.`).click();
+    await wait();
+    await fits('walking');
+    await goSpot(lost.home);
+    check((await reviews()) === before, 'the lost visitor recorded language answers');
+    await finished('lost', 'Lạc trong Sương');
+  });
+
   game = 'after reload';
   const s = await state();
   await page.reload();
@@ -438,7 +474,8 @@ async function run(level) {
 }
 
 // Pre-A1 asks whole questions for you; B1 has you build them, so both paths get played.
-for (const level of ['PreA1', 'B1']) await run(level);
+// LEVEL=B1 runs one level, so that two can run side by side
+for (const level of process.env.LEVEL ? [process.env.LEVEL] : ['PreA1', 'B1']) await run(level);
 await browser.close();
 console.log(failures.length ? `\n${failures.length} of ${checks} checks failed:\n- ${failures.join('\n- ')}` : `\nAll ${checks} checks passed.`);
 process.exit(failures.length ? 1 : 0);

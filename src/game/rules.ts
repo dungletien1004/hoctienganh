@@ -24,6 +24,8 @@ export interface Attempt {
   id: string; level: Level; skill: Skill; ok: boolean; hinted?: boolean;
   /** schedule the memory but leave the ability estimate alone */
   noEvidence?: boolean;
+  /** the game the word was used in; set only when `id` is a word */
+  where?: string;
   point?: string; given?: string; expected?: string;
 }
 
@@ -40,6 +42,7 @@ export function applyAttempt(s: SaveData, a: Attempt, now = new Date()) {
   review(s.cards, a.id, a.ok, a.hinted, now);
   // a helped answer says little either way; counting only its failures would let beginners do nothing but lose ground
   if (!a.noEvidence && !a.hinted) record(s.evidence[a.skill], a.level, a.ok);
+  if (a.ok && !a.hinted && a.where && !s.uses[a.id]?.includes(a.where)) (s.uses[a.id] ??= []).push(a.where);
   s.daily.reviews++;
   if (a.ok) {
     s.xp += a.hinted ? 4 : 10;

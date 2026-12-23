@@ -11,18 +11,27 @@ Nhắc luật tính: trả lời đúng không gợi ý và **mọi** câu sai (
 
 ## Cần sửa, theo mức nghiêm trọng
 
+Đọc lại mã ngày 2026-12-23: ✅ đã xong, ◐ xong một phần, không ghi gì là còn nguyên.
+
 ### Cao (có thể thổi phồng trình độ)
 
 1. **Một câu cho hôm nay: xem mảnh ghép rồi chuyển sang gõ được tính là tự viết** (`ui/journal.ts`). `hinted` chỉ dựa vào chế độ lúc gửi. Chép lại các mảnh vừa thấy cho `writing` sạch. Sửa: đã hiện mảnh ghép hoặc đã mở "📖 Nhật ký" thì giữ cờ gợi ý.
+   - ✅ Xong (6681e0e): đổi chế độ là giữ cờ gợi ý; nhiệm vụ viết này cũng không còn ghi bằng chứng.
 2. **Một câu cho hôm nay: chỉ soát khung câu nhưng ghi đúng cho một từ** (`game/journal.ts`). "I like … " kèm chữ vô nghĩa, đủ số từ, vẫn là `writing` đúng cho từ khó nhất trong câu. Sửa: đặt `noEvidence` (vẫn lên lịch thẻ), hoặc chỉ ghi khi câu chỉ gồm từ game biết.
+   - ✅ Xong (6681e0e): `noEvidence`, chỉ lên lịch thẻ.
 3. **Khách chuyến phà: ghi bằng chứng cho từ người chơi không cần hiểu** (`ui/guest.ts`, `suggest`). Ghi `reading` lên từ của đáp án đúng, trong khi thứ phải hiểu là câu trả lời của khách (hot, thirsty, quiet). Đoán 1/4 cũng đúng sạch. Sửa: `noEvidence`, hoặc ghi vào một mã riêng cho câu hỏi–đáp.
+   - ✅ Xong (6681e0e): bước gợi ý `noEvidence`.
 
 ### Vừa
 
 4. **Người mới chỉ mất điểm, không được điểm** (`guest`, `radio` khi không có giọng, `kitchen`, `journal` ghép mảnh). Đúng có gợi ý bị bỏ, sai có gợi ý vẫn tính. Ở mức luôn hiện tiếng Việt, mỗi lần sai kéo trình độ xuống. Sửa ở `applyAttempt`: `hinted` thì không ghi cả hai phía (thẻ FSRS vẫn chấm). Đây là đổi luật chung, cần chủ dự án quyết.
+   - ✅ Xong (6681e0e): `applyAttempt` bỏ cả đúng lẫn sai khi `hinted`.
 5. **Ghép câu: chữ hoa và dấu chấm chỉ ra đầu và cuối câu** (`ui/daily.ts`, `order`). Câu 3 từ gần như tự giải, vẫn ghi `grammar` sạch. Sửa: bỏ dấu cuối và hạ chữ hoa đầu câu trên mảnh (giữ tên riêng và "I"); loại câu dưới 4 từ từ A2. Câu hỏi ghép ở Vụ mất đồ và câu gợi ý ở Khách chuyến phà cũng lộ như vậy.
+   - ◐ Xong một phần (6681e0e): Ghép câu dùng `loosePieces`. Còn lại: mảnh câu ở Khách chuyến phà và câu hỏi ở Vụ mất đồ vẫn giữ chữ hoa, dấu câu; riêng Khách còn ghi `grammar` từ các mảnh đó.
 6. **Bốn giỏ: người mới giải bằng tiếng Việt** (cấp PreA1–A1 in nghĩa dưới mọi từ). Không ghi bằng chứng nên không thổi phồng, nhưng gần như không học. Sửa: chỉ hiện nghĩa khi người chơi chạm giữ hoặc sau khi sai một lần.
+   - ✅ Xong (6681e0e): nghĩa chỉ hiện sau lần chọn sai đầu tiên.
 7. **Vụ mất đồ: đoán trúng 50%** (4 nghi phạm, 2 lần đoán, chỉ cần hỏi 2 người). Không ghi bằng chứng; chỉ là thưởng không cần hiểu. Sửa: bắt nghe đủ manh mối trước khi được tố, hoặc một lần đoán.
+   - ✅ Xong (6681e0e): phải nghe đủ manh mối mới được tố (vẫn 2 lần đoán).
 
 ### Thấp
 

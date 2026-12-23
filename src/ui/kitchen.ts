@@ -123,7 +123,7 @@ export function kitchenActivity(c: Ctx, day: string, host: Host): Activity {
       const target = word(need.word), touched = word(id);
       // a second guess says nothing about hearing, so only the first counts
       if (!missed && got === 0 && firstToday(c.save.games, `kitchen:${target.id}`)) {
-        applyAttempt(c.save, { id: target.id, level: target.level, skill: canSpeak() ? 'listening' : 'reading', ok: id === target.id, hinted, given: touched.en, expected: target.en });
+        applyAttempt(c.save, { id: target.id, level: target.level, skill: canSpeak() ? 'listening' : 'reading', ok: id === target.id, hinted, given: touched.en, expected: target.en, where: 'kitchen' });
       }
       if (id !== target.id) {
         missed = true;

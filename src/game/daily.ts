@@ -3,7 +3,7 @@ import { GROUP_PUZZLES, type GroupPuzzle } from '../content/daily';
 import { LEVELS, type Level, type Word } from '../content/types';
 import { levelIndex } from '../learning/proficiency';
 
-export type GameId = 'secret' | 'order' | 'dictation' | 'pairs' | 'groups' | 'radio' | 'mystery' | 'market' | 'guest' | 'kitchen' | 'journal';
+export type GameId = 'secret' | 'order' | 'dictation' | 'pairs' | 'groups' | 'radio' | 'mystery' | 'market' | 'guest' | 'kitchen' | 'journal' | 'lost';
 export const GAME_PAY = 15;
 /** games a day that earn the bonus: enough for a visit, never the whole list */
 export const BONUS_GAMES = 3;
@@ -30,18 +30,13 @@ export function shuffled<T>(list: readonly T[], rand: () => number): T[] {
   return out;
 }
 
-/** Words at or just under the player's level; lower levels fill in when there are too few. */
-export function pool(words: readonly Word[], lv: Level, fit: (w: Word) => boolean, need: number): Word[] {
-  const top = Math.max(1, levelIndex(lv));
-  const ok = words.filter((w) => levelIndex(w.level) <= top && fit(w));
-  const near = ok.filter((w) => levelIndex(w.level) >= top - 1);
-  return near.length >= need * 4 ? near : ok;
-}
-
-export function secretWord(words: readonly Word[], lv: Level, day: string): Word {
-  const list = pool(words, lv, (w) => /^[a-z]{3,6}$/.test(w.en), 10);
-  return shuffled(list, seeded(`secret:${day}`))[0];
-}
+/** What each word game can use, and how many words it takes. Which words is decided by learning/pick.ts. */
+export const ROUNDS = {
+  secret: { n: 1, fresh: 0, fit: (w: Word) => /^[a-z]{3,6}$/.test(w.en) },
+  order: { n: 5, fresh: 0.2, fit: (w: Word) => length(w) >= 3 && length(w) <= 9 },
+  dictation: { n: 5, fresh: 0.2, fit: (w: Word) => length(w) <= 8 },
+  pairs: { n: 6, fresh: 0.3, fit: () => true },
+} as const;
 
 export type Mark = 'hit' | 'near' | 'miss';
 
@@ -71,23 +66,6 @@ export function loosePieces(sentence: string, words: readonly Word[]): string[] 
 }
 
 const length = (w: Word) => tokens(w.ex).length;
-
-export function orderRound(words: readonly Word[], lv: Level, day: string): Word[] {
-  return shuffled(pool(words, lv, (w) => length(w) >= 3 && length(w) <= 9, 5), seeded(`order:${day}`)).slice(0, 5);
-}
-
-export function dictationRound(words: readonly Word[], lv: Level, day: string): Word[] {
-  return shuffled(pool(words, lv, (w) => length(w) <= 8, 5), seeded(`dictation:${day}`)).slice(0, 5);
-}
-
-/** Six words for the pairs board, the ones waiting for review first. */
-export function pairsRound(words: readonly Word[], lv: Level, day: string, due: readonly string[]): Word[] {
-  const rand = seeded(`pairs:${day}`);
-  const known = shuffled(words.filter((w) => due.includes(w.id)), rand);
-  const rest = shuffled(pool(words, lv, (w) => !due.includes(w.id), 6), rand);
-  const seen = new Set<string>();
-  return [...known, ...rest].filter((w) => !seen.has(w.vi) && !!seen.add(w.vi)).slice(0, 6);
-}
 
 /** One puzzle a day from the player's level, or the nearest level below that has any. */
 export function groupRound(lv: Level, day: string): GroupPuzzle {

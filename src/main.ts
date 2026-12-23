@@ -172,7 +172,7 @@ function huntPick(id: string) {
   const fromSentence = !!huntClue();
   const r = pick(hunt!, id);
   // a guess from a sentence shows reading wit, not hearing: only the plain word counts as listening
-  if (r.clean && !fromSentence) applyAttempt(save, { id: word.id, level: word.level, skill: 'listening', ok: r.correct, hinted: false, given: picked.en, expected: word.en });
+  if (r.clean && !fromSentence) applyAttempt(save, { id: word.id, level: word.level, skill: 'listening', ok: r.correct, hinted: false, given: picked.en, expected: word.en, where: 'hunt' });
   if (!r.correct) {
     sfx.bad();
     toast(`Đó là ${picked.vi}. Nghe lại nhé.`);

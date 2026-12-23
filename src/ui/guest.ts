@@ -73,7 +73,7 @@ export function guestActivity(c: Ctx, day: string, host: Host): Activity {
         const given = picks.map((i) => bank[i]).join(' ');
         const ok = given === sentence;
         const target = word(o.wordId);
-        if (target && !slipped && firstToday(c.save.games, `guest:grammar:${target.id}`)) applyAttempt(c.save, { id: target.id, level: target.level, skill: 'grammar', ok, hinted: false, given, expected: sentence });
+        if (target && !slipped && firstToday(c.save.games, `guest:grammar:${target.id}`)) applyAttempt(c.save, { id: target.id, level: target.level, skill: 'grammar', ok, hinted: false, given, expected: sentence, where: 'guest' });
         if (ok) { speak(c, sentence); return right(o); }
         slipped = true;
         sfx.bad();

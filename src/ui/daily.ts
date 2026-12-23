@@ -1,10 +1,11 @@
+import { pickWords } from '../learning/pick';
 import { levelIndex } from '../learning/proficiency';
 /** The game corner: short games that change every day. */
 import type { Skill, Word } from '../content/types';
 import { dayKey } from '../core/util';
-import { applyAttempt, reviewQueue } from '../game/rules';
+import { applyAttempt } from '../game/rules';
 import {
-  BONUS_GAMES, DAY_BONUS, GAME_PAY, loosePieces, dictationRound, firstToday, groupRound, markGuess, orderRound, pairsRound, plain, secretWord, seeded, shuffled, tokens, type GameId,
+  BONUS_GAMES, DAY_BONUS, GAME_PAY, loosePieces, firstToday, groupRound, markGuess, plain, ROUNDS, seeded, shuffled, tokens, type GameId,
 } from '../game/daily';
 import { canSpeak, sfx } from '../audio/audio';
 import { h, modal, toast, type Modal } from './dom';
@@ -16,6 +17,7 @@ import { marketGame } from './market';
 import { guestActivity } from './guest';
 import { journalGame } from './journal';
 import { kitchenActivity } from './kitchen';
+import { lostActivity, lostSpots } from './lost';
 import { openZones } from '../game/rules';
 
 interface Game {
@@ -27,8 +29,21 @@ interface Game {
   start?(c: Ctx, day: string, host: Host): Activity;
 }
 
-const attempt = (c: Ctx, w: Word, skill: Skill, ok: boolean, given: string, expected: string, hinted = false) =>
-  void (firstToday(c.save.games, `${skill}:${w.id}`) && applyAttempt(c.save, { id: w.id, level: w.level, skill, ok, hinted, given, expected }));
+const attempt = (c: Ctx, where: GameId, w: Word, skill: Skill, ok: boolean, given: string, expected: string, hinted = false) =>
+  void (firstToday(c.save.games, `${skill}:${w.id}`) && applyAttempt(c.save, { id: w.id, level: w.level, skill, ok, hinted, given, expected, where }));
+
+/** Today's words for a game: drawn once by what the player needs, then kept until tomorrow. */
+function roundFor(c: Ctx, id: keyof typeof ROUNDS, day: string): Word[] {
+  const { n, fresh, fit } = ROUNDS[id];
+  const kept = (c.save.games.rounds[id] ?? []).map((w) => c.words.find((x) => x.id === w)).filter((w): w is Word => !!w);
+  if (kept.length === n) return kept;
+  const seenVi = new Set<string>();
+  const usable = c.words.filter((w) => fit(w) && (id !== 'pairs' || (!seenVi.has(w.vi) && !!seenVi.add(w.vi))));
+  const words = pickWords(c.save, usable, level(c), n, { fresh, rand: seeded(`${id}:${day}`) });
+  c.save.games.rounds[id] = words.map((w) => w.id);
+  c.commit();
+  return words;
+}
 
 const feedbackEl = () => h('div', { class: 'feedback', 'aria-live': 'polite' });
 
@@ -42,7 +57,7 @@ const typed = (label: string, onSend: (value: string) => void) => {
 const secret: Game = {
   id: 'secret', name: '🔐 Chữ bí mật', hint: 'Đoán từ trong 6 lượt nhờ màu các chữ cái',
   play(c, m, day, done) {
-    const w = secretWord(c.words, level(c), day);
+    const [w] = roundFor(c, 'secret', day);
     const n = w.en.length;
     let left = 6;
     const board = h('div', { class: 'guesses' });
@@ -60,7 +75,7 @@ const secret: Game = {
       const won = guess === w.en;
       if (!won && left) return say();
       // a lucky or unlucky guess says little; only an unaided solve counts, and lightly
-      if (won) attempt(c, w, 'writing', true, guess, w.en, true);
+      if (won) attempt(c, 'secret', w, 'writing', true, guess, w.en, true);
       won ? sfx.good() : sfx.bad();
       speak(c, w.en);
       done(`${won ? 'Đoán ra rồi!' : 'Lần này chưa ra.'} ${w.icon} ${w.en} = ${w.vi}. “${w.ex}”`);
@@ -94,7 +109,7 @@ function series(words: Word[], m: Modal, ask: (w: Word, i: number, next: (ok: bo
 const order: Game = {
   id: 'order', name: '🧩 Ghép câu', hint: 'Xếp lại năm câu bị Sương xáo tung',
   play(c, m, day, done) {
-    series(orderRound(c.words, level(c), day), m, (w, i, next) => {
+    series(roundFor(c, 'order', day), m, (w, i, next) => {
       const answer = loosePieces(w.ex, c.words);
       const rand = seeded(`${day}:${i}`);
       let bank = shuffled(answer, rand);
@@ -117,7 +132,7 @@ const order: Game = {
         const given = chosen.map((k) => bank[k]).join(' ');
         const ok = plain(given) === plain(w.ex);
         tries++;
-        if (tries === 1) attempt(c, w, 'grammar', ok, given, w.ex);
+        if (tries === 1) attempt(c, 'order', w, 'grammar', ok, given, w.ex);
         if (!ok && tries < 2) {
           sfx.bad();
           note.textContent = 'Chưa đúng thứ tự. Chạm một từ để gỡ ra, hoặc xếp lại.';
@@ -139,14 +154,14 @@ const order: Game = {
 const dictation: Game = {
   id: 'dictation', name: '🎧 Nghe rồi gõ', hint: 'Năm câu từ đài tiếng vọng, gõ lại điều bạn nghe', needsVoice: true,
   play(c, m, day, done) {
-    series(dictationRound(c.words, level(c), day), m, (w, _i, next) => {
+    series(roundFor(c, 'dictation', day), m, (w, _i, next) => {
       const note = feedbackEl();
       let answered = false;
       const { input, row } = typed('Gõ câu bạn nghe', (value) => {
         if (answered) return;
         answered = true;
         const ok = plain(value) === plain(w.ex);
-        attempt(c, w, 'listening', ok, value, w.ex);
+        attempt(c, 'dictation', w, 'listening', ok, value, w.ex);
         ok ? sfx.good() : sfx.bad();
         note.replaceChildren(h('div', {}, `${ok ? '✓' : 'Câu đúng:'} ${w.ex}`), h('div', { class: 'vi' }, w.exVi),
           h('button', { class: 'primary', onclick: () => next(ok) }, 'Tiếp'));
@@ -163,7 +178,7 @@ const dictation: Game = {
 const pairs: Game = {
   id: 'pairs', name: '🃏 Lật cặp', hint: 'Tìm sáu cặp từ và nghĩa, càng ít lượt càng hay',
   play(c, m, day, done) {
-    const words = pairsRound(c.words, level(c), day, reviewQueue(c.save, new Set(c.words.map((w) => w.id)), 6));
+    const words = roundFor(c, 'pairs', day);
     const cards = shuffled(words.flatMap((w) => [{ w, text: w.en, en: true }, { w, text: w.vi, en: false }]), seeded(`board:${day}`));
     let open: number[] = [], turns = 0, locked = false;
     const solved = new Set<string>();
@@ -264,11 +279,17 @@ const kitchen: Game = {
 
 const journal: Game = { id: 'journal', name: '📖 Một câu cho hôm nay', hint: 'Trả lời một câu về chính bạn, lưu vào Nhật ký đảo', play: journalGame };
 
-export const GAMES: readonly Game[] = [guest, mystery, radio, secret, pairs, order, dictation, groups, market, kitchen, journal];
+const lost: Game = {
+  id: 'lost', name: '🌫️ Lạc trong Sương', hint: 'Nghe người lạc tả cảnh, đi tìm rồi dẫn họ đi',
+  locked: (c) => (lostSpots(c).length >= 4 ? '' : '🔒 Cần mở khu Làng'),
+  start: lostActivity,
+};
+
+export const GAMES: readonly Game[] = [guest, mystery, radio, secret, pairs, order, dictation, groups, market, kitchen, journal, lost];
 
 const today = (c: Ctx) => {
   const day = dayKey();
-  if (c.save.games.day !== day) c.save.games = { ...c.save.games, day, done: [], tried: [] };
+  if (c.save.games.day !== day) c.save.games = { ...c.save.games, day, done: [], tried: [], rounds: {} };
   return day;
 };
 

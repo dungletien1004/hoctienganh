@@ -179,6 +179,7 @@ export function record(c: Ctx, ch: Challenge, r: Answer, rehearsal = false) {
   const kind = r.kind ?? ch.kind;
   if (r.ok && ch.word && !c.save.passed[ch.id]?.includes(kind)) (c.save.passed[ch.id] ??= []).push(kind);
   applyAttempt(c.save, {
+    where: ch.word ? 'review' : undefined,
     noEvidence: rehearsal,
     id: ch.id, level: ch.level, skill: r.skill ?? ch.skill, ok: r.ok, hinted: r.hinted,
     point: ch.drill?.point ?? ch.word?.topic, given: ch.options?.find((o) => o.value === r.given)?.label ?? r.given,

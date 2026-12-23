@@ -110,6 +110,19 @@ describe('quests', () => {
     }
   });
 
+  it('let a beginner walk between every two bites of practice', () => {
+    for (const q of QUESTS) {
+      if (rank(q.level) > rank('A2')) continue;
+      let sinceWalk = 0;
+      for (const step of q.steps) {
+        if (step.type === 'find') sinceWalk = 0;
+        if (step.type !== 'practice') continue;
+        sinceWalk += (step.words?.length ?? 0) + (step.drills?.length ?? 0);
+        expect(sinceWalk, q.id).toBeLessThanOrEqual(2);
+      }
+    }
+  });
+
   it('give carried objects a real, visible word that the instruction names', () => {
     let carried = 0;
     for (const { quest, step } of steps) {

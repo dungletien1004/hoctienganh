@@ -1,4 +1,6 @@
-import { firstToday } from '../game/daily';
+import { firstToday, seeded } from '../game/daily';
+import { pickWords } from '../learning/pick';
+import type { Word } from '../content/types';
 import { SPOT_POS, zoneAt } from '../world/layout';
 import type { ZoneId } from '../content/types';
 import { PLACES } from '../game/jobs';
@@ -10,13 +12,23 @@ import { h, modal, toast } from './dom';
 import { level, speak, viMode, type Ctx } from './context';
 import type { Activity, Host } from './activity';
 
+/** Woken things worth hearing again, the same ones all day. */
+function heardToday(c: Ctx, open: ReadonlySet<ZoneId>, day: string) {
+  const fit = (w: Word) => !!w.zone && open.has(w.zone) && c.save.awakened.includes(w.id);
+  const kept = c.save.games.rounds.radio?.map((id) => c.words.find((w) => w.id === id)).filter((w): w is Word => !!w && fit(w));
+  if (kept?.length) return kept;
+  const words = pickWords(c.save, c.words, level(c), 6, { fit, fresh: 0, rand: seeded(`radio-words:${day}`) });
+  c.save.games.rounds.radio = words.map((w) => w.id);
+  return words;
+}
+
 export function radioActivity(c: Ctx, day: string, host: Host): Activity {
   const open = openZones(c.save);
   const reachable = (z: ZoneId | null) => !z || open.has(z);
   const bulletin = makeBulletin(day, levelIndex(level(c)), {
     places: PLACES.filter(([s]) => reachable(zoneAt(...SPOT_POS[s]))).map(([spot, name]) => ({ spot, name })),
     npcs: c.npcs.filter((n) => reachable(zoneAt(...SPOT_POS[n.spot]))).map((n) => ({ id: n.id, name: n.name })),
-    things: c.words.filter((w) => w.zone && open.has(w.zone) && c.save.awakened.includes(w.id)).map((w) => ({ id: w.id, en: w.en, vi: w.vi })),
+    things: heardToday(c, open, day).map((w) => ({ id: w.id, en: w.en, vi: w.vi })),
   });
   let at = 0, hinted = false, missed = false;
   const full = () => bulletin.lines.map((l) => l.en).join(' ');
@@ -68,7 +80,7 @@ export function radioActivity(c: Ctx, day: string, host: Host): Activity {
       if (task.kind !== 'touch') return false;
       const word = c.words.find((w) => w.id === task.wordId)!;
       // a second guess says nothing about hearing, so only the first counts
-      if (!missed && firstToday(c.save.games, `radio:${word.id}`)) applyAttempt(c.save, { id: word.id, level: word.level, skill: canSpeak() ? 'listening' : 'reading', ok: task.wordId === id, hinted, given: c.words.find((w) => w.id === id)!.en, expected: word.en });
+      if (!missed && firstToday(c.save.games, `radio:${word.id}`)) applyAttempt(c.save, { id: word.id, level: word.level, skill: canSpeak() ? 'listening' : 'reading', ok: task.wordId === id, hinted, given: c.words.find((w) => w.id === id)!.en, expected: word.en, where: 'radio' });
       if (task.wordId !== id) wrong();
       else advance();
       return true;
