@@ -13,10 +13,10 @@ export function makeGate(seed: string, band: number): GateRound {
   const rand = seeded(seed);
   for (;;) {
     const queue = Array.from({ length: QUEUE }, (): Traveller => ({
-      top: TOPS[Math.floor(rand() * 3)], hat: rand() < 0.5, carry: [...THINGS, null][Math.floor(rand() * 4)], ticket: rand() < 0.5,
+      top: TOPS[Math.floor(rand() * TOPS.length)], hat: rand() < 0.5, carry: [...THINGS, null][Math.floor(rand() * (THINGS.length + 1))], ticket: rand() < 0.5,
     }));
     if (new Set(queue.map((v) => JSON.stringify(v))).size < QUEUE) continue;
-    const bank = rulesFor(band, TOPS[Math.floor(rand() * 3)], THINGS[Math.floor(rand() * 3)]);
+    const bank = rulesFor(band, TOPS[Math.floor(rand() * TOPS.length)], THINGS[Math.floor(rand() * THINGS.length)]);
     const chosen = shuffled(bank, rand).slice(0, band === 0 ? 1 : 2);
     const rules = bank.filter((r) => chosen.includes(r));
     const answer = board(queue, rules.map((r) => r.test));

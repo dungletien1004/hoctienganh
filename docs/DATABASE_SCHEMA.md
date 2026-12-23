@@ -6,6 +6,8 @@ Nhóm trường: nhân vật (`name`, `look`, `pos`), học tập (`placed`, `ca
 
 Thêm: `pages` (trang sách đã đọc), `yard` (đồ trang trí), `passed` (dạng câu đã làm đúng của mỗi từ), `badges`, `shifts`, `letter` và `afterLetter`/`afterDay` (hai lá thư), `recall` (tối đa 500 lần trả lời cách lần trước ≥1 ngày, cho sổ Trí nhớ), `fogDay` (ngày đã đánh tan Sương quay lại).
 
+Thêm ngày 2026-12-23: `signs` (id các biển hiệu trên đảo đã sửa) và `settings.micAsked` (đã hỏi người chơi về micro một lần). File lưu cũ thiếu hai trường này được điền mặc định khi nạp.
+
 Bản ghi âm ở "Kể lại cho Momo" không nằm trong file lưu: chỉ ở trong bộ nhớ và bị xoá khi đóng bảng.
 
 Hạn chế: lịch FSRS vẫn theo mục; `passed` chỉ dùng để chọn dạng câu. Trình duyệt có thể xoá dữ liệu trang lâu không dùng.

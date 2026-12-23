@@ -53,7 +53,7 @@ export interface SaveData {
   streak: { last: string; days: number };
   /** daily games finished on `day`, and how many days had at least one */
   games: { day: string; done: string[]; stamps: number; /** items already answered today */ tried: string[]; /** words drawn for each game today, so reopening gives the same round */ rounds: Record<string, string[]> };
-  settings: { music: number; sfx: number; voiceRate: number; viHints: 'auto' | 'always' | 'never'; quality: 'high' | 'low'; mic: boolean; bigText: boolean };
+  settings: { music: number; sfx: number; voiceRate: number; viHints: 'auto' | 'always' | 'never'; quality: 'high' | 'low'; mic: boolean; bigText: boolean; /** the player has been asked once whether to turn the microphone on */ micAsked: boolean };
   playSeconds: number;
   /** the island diary: one answered question a day */
   journal: { day: string; q: string; a: string }[];
@@ -63,6 +63,8 @@ export interface SaveData {
   tower: { runs: number; best: number };
   /** games played for each islander, and the ids of their stories already heard */
   friends: { games: Record<string, number>; read: string[] };
+  /** ids of the island's signs that have been mended */
+  signs: string[];
 }
 
 export function newSave(): SaveData {
@@ -97,12 +99,13 @@ export function newSave(): SaveData {
     daily: { day: dayKey(), reviews: 0, awakened: 0, wisps: 0, claimed: false, jobs: 0 },
     streak: { last: '', days: 0 },
     games: { day: '', done: [], stamps: 0, tried: [], rounds: {} },
-    settings: { music: 0.35, sfx: 0.7, voiceRate: 0.9, viHints: 'auto', quality: 'high', mic: false, bigText: false },
+    settings: { music: 0.35, sfx: 0.7, voiceRate: 0.9, viHints: 'auto', quality: 'high', mic: false, bigText: false, micAsked: false },
     playSeconds: 0,
     journal: [],
     race: { runs: 0, best: {} },
     tower: { runs: 0, best: 0 },
     friends: { games: {}, read: [] },
+    signs: [],
   };
 }
 
@@ -131,6 +134,7 @@ export function migrate(raw: unknown): SaveData | null {
   for (const [k, v] of Object.entries(base)) {
     if (v !== null && v !== undefined && kind(fix[k]) !== kind(v)) fix[k] = v;
   }
+  out.signs = out.signs.filter((id) => typeof id === 'string');
   out.journal = out.journal.filter((e) => e && typeof e.day === 'string' && typeof e.q === 'string' && typeof e.a === 'string');
   if (typeof out.race.runs !== 'number') out.race.runs = 0;
   out.race.best = Object.fromEntries(Object.entries(out.race.best ?? {}).filter(([, b]) => b && typeof b.ms === 'number' && typeof b.stars === 'number' && Array.isArray(b.splits)));

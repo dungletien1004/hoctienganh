@@ -116,6 +116,44 @@ const perf = await page.evaluate(() => ({ drawCalls: window.__game.world.rendere
 const jobErrors = [];
 const close = () => page.evaluate(() => document.querySelectorAll('.overlay .x').forEach((b) => b.click()));
 await close();
+
+// a broken sign on the island: a wrong answer leaves it broken, the right one mends it for good
+const post = await page.evaluate(() => { const g = window.__game; const p = g.world.signPositions().find((s) => s.zone === 'harbor'); g.world.teleport(p.x + 1, p.z + 1); return p; });
+if ((await page.evaluate(() => window.__game.world.signPositions().length)) !== 48) jobErrors.push('not every sign stands on the island');
+// nothing else that can be touched stands within a sign's reach
+const crowded = await page.evaluate(() => {
+  const g = window.__game, near = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+  return g.world.signPositions().flatMap((s) => [...g.world.pagePositions(), ...g.world.wordPositions(), ...g.world.npcPositions()].filter((o) => near(s, o) < 3).map((o) => `${s.id}~${o.id}`));
+});
+if (crowded.length) jobErrors.push('signs too close to other things: ' + crowded.join(' '));
+await page.waitForTimeout(500);
+await shot('15-sign-broken');
+const fix = async (right) => {
+  await page.getByRole('button', { name: /Sửa biển này/ }).click();
+  const answer = await page.evaluate((id) => { const s = window.__game.POSTS.find((p) => p.sign.id === id).sign; return s.options[s.answer]; }, post.id);
+  const options = page.locator('.overlay .sign-fix');
+  for (let i = 0; i < 3; i++) if (((await options.nth(i).innerText()) === answer) === right) { await options.nth(i).click(); break; }
+  await page.getByRole('button', { name: 'Xong' }).click();
+  await page.waitForTimeout(300);
+};
+await fix(false);
+if (await page.evaluate(() => window.__game.save.signs.length)) jobErrors.push('a wrong answer mended the sign');
+await fix(true);
+if (!(await page.evaluate((id) => window.__game.save.signs.includes(id) && window.__game.world.signPositions().find((s) => s.id === id).fixed, post.id))) jobErrors.push('the sign was not mended');
+await page.waitForTimeout(400);
+await shot('16-sign-mended');
+if (await page.getByRole('button', { name: /Sửa biển này/ }).count()) jobErrors.push('a mended sign still asks to be mended');
+
+// standing about with nothing near: Momo asks for a story, once a day
+await page.evaluate(() => {
+  const g = window.__game;
+  for (let x = -8; x <= 8; x += 2) for (let z = 44; z <= 70; z += 2) { g.world.teleport(x, z); if (!g.world.near()) return; }
+});
+await page.getByRole('button', { name: /Momo muốn nghe/ }).click({ timeout: 9000 }).catch(() => jobErrors.push('Momo never asked for a story'));
+if (!(await page.locator('.overlay').innerText().catch(() => '')).length) jobErrors.push('Momo\'s story did not open');
+await close();
+await page.waitForTimeout(4600);
+if (await page.getByRole('button', { name: /Momo muốn nghe/ }).count()) jobErrors.push('Momo asked twice in a day');
 await page.getByRole('button', { name: 'Việc làm' }).click();
 await page.getByRole('button', { name: /Phục vụ ở quán/ }).click();
 for (let order = 0; order < 4; order++) {

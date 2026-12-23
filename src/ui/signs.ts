@@ -5,9 +5,53 @@ import { shuffle } from '../core/util';
 import { levelIndex } from '../learning/proficiency';
 import { applyAttempt } from '../game/rules';
 import { sfx } from '../audio/audio';
-import { h, modal } from './dom';
+import { h, modal, toast } from './dom';
 import { level, type Ctx } from './context';
 import { payShift } from './jobs';
+import { mend, postOf } from '../game/signposts';
+import { ZONE_INFO } from '../world/layout';
+
+export type Mended = NonNullable<ReturnType<typeof mend>>;
+
+/** A sign put right stays right, wherever it was done: on the island or in the list of jobs. */
+export function mendSign(c: Ctx, id: string): Mended | null {
+  const r = mend(c.save.signs, id);
+  if (r) toast(`🪧 Biển ở ${ZONE_INFO[r.zone].vi} sáng lại: ${r.done}/${r.total}`, 3500);
+  return r;
+}
+
+/** One sign, mended where it stands. `done` is told what came of it once the panel closes. */
+export function signAt(c: Ctx, id: string, done: (r: Mended | null) => void) {
+  const sign = postOf(id)!.sign;
+  let result: Mended | null = null;
+  const m = modal('🪧 Biển bị Sương làm hỏng', { onClose: () => { c.commit(); done(result); } });
+  const feedback = h('div', { class: 'feedback', 'aria-live': 'polite' });
+  let answered = false;
+  const options = shuffle(sign.options.map((text, i) => ({ text, ok: i === sign.answer })));
+  m.body.replaceChildren(
+    h('div', { class: 'instruction' }, 'Câu trên biển sai một chỗ. Câu nào mới đúng?'),
+    h('p', { class: 'prompt sign-board' }, sign.wrong),
+    h('div', { class: 'answers' }, ...options.map((o) => h('button', { class: 'option sign-fix', onclick: (e: Event) => {
+      if (answered) return;
+      answered = true;
+      // three choices can be guessed: a hit counts as hinted, a miss counts in full
+      applyAttempt(c.save, { id: `sign:${sign.id}`, level: sign.level, skill: 'grammar', ok: o.ok, hinted: o.ok, point: sign.point, given: o.text, expected: sign.options[sign.answer] });
+      (o.ok ? sfx.good : sfx.bad)();
+      const button = e.currentTarget as HTMLElement;
+      button.classList.add(o.ok ? 'right' : 'wrong');
+      if (o.ok) { c.save.coins += 3; result = mendSign(c, sign.id); }
+      feedback.className = `feedback ${o.ok ? 'good' : 'bad'}`;
+      // a miss does not give the answer away: the sign is still there to be mended
+      feedback.replaceChildren(
+        h('strong', {}, o.ok ? '✨ Biển sáng lại rồi! +3 🪙' : '💡 Chưa đúng. Biển vẫn hỏng, lát nữa thử lại nhé.'),
+        o.ok ? h('div', {}, sign.vi) : '',
+        h('div', { class: 'why' }, sign.explainVi),
+        h('button', { class: 'primary', onclick: m.close }, 'Xong'),
+      );
+    } }, o.text))),
+    feedback,
+  );
+}
 
 export const SIGN_ROUNDS = 6;
 
@@ -46,7 +90,7 @@ export function signGame(c: Ctx) {
         answered = true;
         // three choices can be guessed: a hit counts as hinted, a miss counts in full
         applyAttempt(c.save, { id: `sign:${sign.id}`, level: sign.level, skill: 'grammar', ok: o.ok, hinted: o.ok, point: sign.point, given: o.text, expected: sign.options[sign.answer] });
-        if (o.ok) right++;
+        if (o.ok) { right++; mendSign(c, sign.id); }
         (o.ok ? sfx.good : sfx.bad)();
         const button = e.currentTarget as HTMLElement;
         button.classList.add(o.ok ? 'right' : 'wrong');

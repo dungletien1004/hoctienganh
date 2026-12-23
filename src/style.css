@@ -68,6 +68,7 @@ label.check { grid-template-columns: auto 1fr; gap: 10px; align-items: start; fo
 .frame select { width: auto; padding: 6px 8px; }
 .frame select.wrong { border-color: var(--no); background: #fdeaec; }
 .model { background: #fff7df; border-radius: 12px; padding: 8px 12px; margin-bottom: 8px; text-align: left; }
+.mic-offer { display: grid; gap: 6px; justify-items: start; text-align: left; background: #eef6ff; border-radius: 12px; padding: 10px 12px; margin-top: 10px; }
 .hint { color: var(--muted); font-size: 14px; }
 .vi { color: var(--muted); }
 .instruction { font-weight: 700; text-align: center; }

@@ -20,7 +20,7 @@ async function run(level) {
     speechSynthesis.cancel = () => {};
     speechSynthesis.getVoices = () => [{ lang: 'en-US', localService: true, name: 'stub', voiceURI: 'stub', default: true }];
     Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: class { constructor(t) { this.text = t; } } });
-    for (const k of ['AudioContext', 'webkitAudioContext', 'SpeechRecognition', 'webkitSpeechRecognition']) Object.defineProperty(window, k, { value: undefined });
+    for (const k of ['AudioContext', 'webkitAudioContext', 'SpeechRecognition', 'webkitSpeechRecognition']) Object.defineProperty(window, k, { value: undefined, configurable: true });
   });
   const page = await context.newPage();
   page.setDefaultTimeout(30000);
@@ -686,7 +686,21 @@ async function run(level) {
       const s = window.__game.save;
       return g.todaysScene(util.dayKey(), prof.levelIndex(prof.workingLevel(s.evidence, s.placed))).turns.map((t) => t.replies.find((r) => r.mood === 2).text);
     });
+    // a browser that can recognise speech (a stand-in that never listens): the first game that can be
+    // spoken asks once about the microphone, and says where the voice goes
+    const asked = await at(() => {
+      Object.defineProperty(window, 'SpeechRecognition', { value: class { start() {} abort() {} }, configurable: true });
+      return window.__game.save.settings.micAsked;
+    });
     await start('Nói sao cho phải');
+    check((await overlay().locator('.mic-offer').count()) === (asked ? 0 : 1), 'the microphone question should come exactly once');
+    if (!asked) {
+      check((await overlay().locator('.mic-offer').innerText()).includes('máy chủ của hãng trình duyệt'), 'the microphone question must say where the voice may go');
+      await overlay().locator('.mic-offer').getByRole('button', { name: 'Để sau' }).click();
+      check(await at(() => window.__game.save.settings.micAsked && !window.__game.save.settings.mic), 'declining the microphone was not remembered');
+      check((await overlay().locator('.mic-offer').count()) === 0, 'the microphone question stayed after it was answered');
+    }
+    await at(() => Object.defineProperty(window, 'SpeechRecognition', { value: undefined, configurable: true }));
     await button(/Bắt chuyện/).click();
     for (const [i, text] of best.entries()) {
       if (!i) await fits('talk');

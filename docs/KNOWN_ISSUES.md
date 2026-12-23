@@ -2,7 +2,10 @@
 - Chưa thử trên điện thoại thật, iOS Safari, Firefox. Mới giả lập khung màn hình trên Edge.
 - Chưa đo FPS. Mức high khoảng 200 nghìn tam giác, xem số đo theo khu trong `docs/PERFORMANCE.md`; mức low khoảng 85 nghìn.
 - Giọng đọc tuỳ máy; "Tai thính" với TTS có thể không tách được hai âm gần nhau. Nên thu audio sẵn.
-- Nhận giọng nói chưa thử bằng micro thật.
+- Nhận giọng nói chưa thử bằng micro thật. Câu hỏi bật micro (hỏi một lần) mới kiểm bằng trình duyệt ẩn: có hiện, có nhớ câu trả lời.
+- Đánh thức từ ngoài đảo: vật cần tìm chỉ nhận ra nhờ biểu tượng xám và việc nó nhún nhảy; chưa có người thật thử xem có dễ thấy không, nhất là trên điện thoại.
+- Biển hiệu trên đảo: chữ trên biển là ảnh vẽ, câu dài bị thu nhỏ; chưa xem trên màn hình nhỏ thật.
+- `npx vitest run` qua Git Bash có lúc hỏng mọi file với cùng một lỗi (`reading 'config'`) dù mã không đổi; chạy bằng PowerShell thì đạt. Chưa rõ nguyên nhân.
 - Từ vựng C1–C2 còn ít (27 và 16 từ); ngữ pháp và bài đọc đã nhiều hơn.
 - Nội dung do máy soạn, chưa có giáo viên duyệt.
 - Câu đúng nhờ chọn 1/4 vẫn được tính là nhớ (từ thẻ quen đã có nút "Tự gõ" và "Chưa nhớ" để giảm bớt).

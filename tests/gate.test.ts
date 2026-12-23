@@ -29,5 +29,24 @@ describe('the ferry gate', () => {
     expect([who({ hat: true }), who({ hat: true, top: 'red' }), who({}), who({ top: 'red' })].map((v) => test(4, 'provided', v))).toEqual([false, true, true, true]);
     expect([who({}), who({ hat: true }), who({ ticket: true }), who({ hat: true, ticket: true })].map((v) => test(4, 'without either', v))).toEqual([false, true, true, true]);
     expect([who({ top: 'red' }), who({ carry: 'box' }), who({}), who({ top: 'red', carry: 'box' })].map((v) => test(1, 'or a box', v))).toEqual([true, true, false, true]);
+    // the rules added with the fourth colour and the basket
+    expect([who({ carry: 'box' }), who({ carry: 'basket' }), who({})].map((v) => test(0, 'No boxes', v))).toEqual([false, true, true]);
+    expect([who({ hat: true }), who({ ticket: true }), who({ hat: true, ticket: true }), who({})].map((v) => test(1, 'a hat and a ticket', v))).toEqual([false, false, true, false]);
+    expect([who({ top: 'red' }), who({ top: 'red', hat: true }), who({}), who({ top: 'yellow', hat: true })].map((v) => test(2, 'If you are wearing', v))).toEqual([false, true, true, true]);
+    expect([who({ ticket: true }), who({ carry: 'box' }), who({ ticket: true, carry: 'box' }), who({}), who({ ticket: true, carry: 'bag' })].map((v) => test(3, 'but not with both', v))).toEqual([true, true, false, false, true]);
+    expect([who({ carry: 'box' }), who({ hat: true }), who({}), who({ carry: 'bag' })].map((v) => test(4, 'Unless you are carrying', v))).toEqual([true, true, false, false]);
+  });
+
+  it('uses every colour, every thing and every rule over a year', () => {
+    const seen = new Set<string>();
+    // the same rule whatever colour and thing it was written for
+    const frame = (en: string) => en.replace(/red|blue|green|yellow/g, 'C').replace(/bags|boxes|baskets|bag|box|basket|fish/g, 'T');
+    for (let band = 0; band < 5; band++) for (let d = 0; d < 366; d++) {
+      const g = makeGate(`gate:${d}:${d % 4}`, band);
+      for (const v of g.queue) { seen.add(v.top); if (v.carry) seen.add(v.carry); }
+      for (const r of g.rules) seen.add(`${band}:${frame(r.en)}`);
+    }
+    for (const x of ['red', 'blue', 'green', 'yellow', 'bag', 'box', 'fish', 'basket']) expect(seen.has(x), x).toBe(true);
+    for (let band = 0; band < 5; band++) for (const r of rulesFor(band, 'red', 'box')) expect(seen.has(`${band}:${frame(r.en)}`), `band ${band}: ${r.en}`).toBe(true);
   });
 });

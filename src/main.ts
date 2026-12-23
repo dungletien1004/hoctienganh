@@ -4,6 +4,11 @@ import { giveGifts } from './game/shelf';
 import { friendEl } from './ui/friends';
 import { stretch, warmUp } from './game/ramp';
 import { wakeActivity } from './ui/wake';
+import { POSTS } from './game/signposts';
+import { signAt } from './ui/signs';
+import { retellGame } from './ui/retell';
+import { firstToday } from './game/daily';
+import { today } from './ui/daily';
 import { hasNews } from './game/friends';
 import type { Activity, Host } from './ui/activity';
 import type { GameId } from './game/daily';
@@ -340,6 +345,7 @@ function commit() {
   drawYard();
   world.setBosses(bossZones());
   world.setPages(PAGES, new Set(save.pages));
+  world.setSigns(new Set(save.signs));
   const open = openZones(save);
   world.setZones(open, zoneSaturation(WORDS, new Set(save.awakened)));
   const due = dueIds(save.cards).filter((id) => WORDS.some((w) => w.id === id)).length;
@@ -617,6 +623,20 @@ async function interact() {
   if (target.kind === 'boat') return raceGame(ctx, world);
   if (target.kind === 'tower') return towerGame(ctx);
   if (target.kind === 'page') return readPage(ctx, PAGES.find((p) => p.id === target.id)!);
+  if (target.kind === 'sign') return signAt(ctx, target.id, (r) => {
+    if (!r?.whole) return;
+    // every sign of a zone mended: the zone answers
+    save.coins += 30;
+    world.celebrate(r.zone);
+    sfx.quest();
+    toast(`🪧✨ Mọi biển ở ${ZONE_INFO[r.zone].vi} đã sáng lại! +30 🪙`, 6000);
+    commit();
+  });
+  if (target.kind === 'momo') {
+    today(ctx);
+    firstToday(save.games, 'momo-retell');
+    return retellGame(ctx);
+  }
   if (target.kind === 'boss') return void (await bossFight(target.id as ZoneId));
   if (target.kind === 'word') return void (await wordOrb(target.id));
 
@@ -915,6 +935,7 @@ function chatter(now: number) {
 
 let last = performance.now();
 let sinceSave = 0;
+let idle = { x: 0, z: 0, since: 0 };
 // a slow machine gets a lighter picture by itself (not under automation, where rendering is in software)
 let slowFor = 0;
 function watchSpeed(seconds: number) {
@@ -934,6 +955,10 @@ function frame(now: number) {
   world.update(dt, move());
   if (started) {
     near = world.frozen ? null : world.near();
+    // standing about with nothing near: Momo asks for a story, once a day
+    const still = Math.hypot(world.pos.x - idle.x, world.pos.z - idle.z) < 0.05;
+    if (!still) idle = { x: world.pos.x, z: world.pos.z, since: now };
+    if (!near && !world.frozen && still && now - idle.since > 4000 && !busy && !activity && !hunt && !placing && !errands.length && save.questsDone.length >= 2 && !(save.games.day === dayKey() && save.games.tried.includes('momo-retell'))) near = { kind: 'momo', id: 'momo' };
     // during a hunt an object wins over a passer-by standing next to it
     if (near && hunt && near.kind !== 'word') {
       const d = (w: { x: number; z: number }) => Math.hypot(w.x - world.pos.x, w.z - world.pos.z);
@@ -949,6 +974,8 @@ function frame(now: number) {
         : near.kind === 'tower' ? '🏰 Leo Tháp Sương'
         : near.kind === 'boss' ? '⚔️ Đấu Sương Chúa'
         : near.kind === 'page' ? '📄 Nhặt trang sách'
+        : near.kind === 'sign' ? '🪧 Sửa biển này'
+        : near.kind === 'momo' ? '🦜 Momo muốn nghe bạn kể chuyện'
         : hunt || activity?.wants?.(near.id) ? '🎯 Chọn vật này'
         : save.awakened.includes(near.id) ? `🔁 Ôn “${WORDS.find((w) => w.id === near!.id)!.en}”`
         : '🎨 Đánh thức';
@@ -976,6 +1003,7 @@ world.onBlocked = (z) => toast(`🔒 ${ZONE_INFO[z].vi}: đánh thức thêm ${w
 world.onWisp = (z) => void encounter(z);
 world.addNpcs(NPCS);
 world.addWords(WORDS, new Set(save.awakened));
+world.addSigns(POSTS.map((p) => ({ id: p.sign.id, zone: p.zone, broken: p.sign.wrong, right: p.sign.options[p.sign.answer] })), new Set(save.signs));
 applyLook();
 world.setZones(openZones(save), zoneSaturation(WORDS, new Set(save.awakened)));
 world.teleport(save.pos[0], save.pos[1]);
@@ -1047,4 +1075,4 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
     .then(() => navigator.serviceWorker.ready)
     .then((r) => r.active?.postMessage({ cache: [location.href, ...performance.getEntriesByType('resource').map((e) => e.name)] }));
 }
-if (import.meta.env.DEV) Object.assign(window, { __game: { world, save, commit, runQuest, bossFight, startErrands, startSpill, offerQuest, activity: () => activity, hunt: () => hunt, busy: () => busy, QUESTS, WORDS, SPOT_POS } });
+if (import.meta.env.DEV) Object.assign(window, { __game: { world, save, commit, runQuest, bossFight, startErrands, startSpill, offerQuest, POSTS, activity: () => activity, hunt: () => hunt, busy: () => busy, QUESTS, WORDS, SPOT_POS } });

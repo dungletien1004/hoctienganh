@@ -29,6 +29,12 @@ Ván được chọn một lần rồi giữ cả ngày (`save.games.rounds`): �
 - Mỗi mục chỉ được ghi lần đầu trong ngày ở mỗi trò (`firstToday`).
 - Câu đoán được mà không cần hiểu thì dùng `noEvidence`.
 
+## Đánh thức từ: trong bảng và ngoài đảo
+Một lượt đánh thức gồm ba từ của cùng khu. Hai trong ba lượt, sau ba thẻ thì bảng đóng lại: game đọc tên từng từ, người chơi tự đi tới vật xám đang nhún nhảy và chạm vào (`src/ui/wake.ts`). Lượt còn lại hỏi trong bảng như cũ (nghe, ghép chữ, nhớ lại). Cả hai kiểu đều ghi qua `applyAttempt` với `noEvidence`: câu trả lời ngay sau khi xem thẻ là tập dượt, không tính vào trình độ. Chọn sai rồi mới đúng, hoặc bấm xem chữ, thì ghi là có gợi ý.
+
+## Nhiệm vụ cao hơn mức đang luyện
+`src/game/ramp.ts`. Khi nhận nhiệm vụ có mức cao hơn mức đang luyện từ một bậc, game báo rõ và mời luyện năm mục trước: từ mới của chính nhiệm vụ đó, rồi ngữ pháp và từ ở các mức nằm giữa. Không khoá gì: người chơi vẫn được làm luôn. Bảng chỉ đường ưu tiên việc cách không quá một bậc khi còn việc như thế.
+
 ## Chưa dùng chung
 - Chợ phiên và Bếp Nana ưu tiên món là từ cần ôn (`wantedToday`), nhưng món chỉ có trong danh sách soạn sẵn của hai trò.
 - Khách chuyến phà, Vụ mất đồ, Bốn giỏ và các trò ngữ pháp mới lấy đề từ nội dung soạn riêng, chưa chọn theo nhu cầu ôn. Vụ mất đồ và Bốn giỏ không ghi kết quả.

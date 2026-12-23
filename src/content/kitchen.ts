@@ -58,6 +58,12 @@ export const RECIPES: Recipe[] = [
   { id: 'harbor_punch', en: 'harbor punch', vi: 'nước trái cây bến cảng', icon: '🍹', uses: ['w_juice', 'w_orange', 'w_apple', 'w_banana', 'w_strawberry'], swaps: [['w_banana', 'w_orange']], steps: ['cut', 'mix', 'pour'] },
   { id: 'fried_fish', en: 'fried fish', vi: 'cá chiên', icon: '🍤', uses: ['w_fish', 'w_orange', 'w_bread', 'w_egg', 'w_flour', 'w_corn'], swaps: [['w_orange', 'w_apple']], steps: ['wash', 'mix', 'fry'] },
   { id: 'pumpkin_soup', en: 'pumpkin soup', vi: 'súp bí đỏ', icon: '🎃', uses: ['w_pumpkin', 'w_milk', 'w_potato', 'w_bread', 'w_cheese'], swaps: [['w_milk', 'w_cheese']], steps: ['cut', 'boil', 'mix'] },
+  { id: 'apple_pie', en: 'apple pie', vi: 'bánh táo', icon: '🥧', uses: ['w_apple', 'w_flour', 'w_egg', 'w_honey', 'w_milk'], swaps: [['w_honey', 'w_strawberry']], steps: ['cut', 'mix', 'bake'] },
+  { id: 'cheese_omelette', en: 'cheese omelette', vi: 'trứng tráng phô mai', icon: '🍳', uses: ['w_egg', 'w_cheese', 'w_tomato', 'w_milk', 'w_bread'], swaps: [['w_tomato', 'w_potato']], steps: ['mix', 'pour', 'fry'] },
+  { id: 'veg_stew', en: 'vegetable stew', vi: 'rau củ hầm', icon: '🥘', uses: ['w_carrot', 'w_potato', 'w_tomato', 'w_corn', 'w_pumpkin'], swaps: [['w_corn', 'w_bread']], steps: ['wash', 'cut', 'boil'] },
+  { id: 'fish_sandwich', en: 'fish sandwich', vi: 'bánh mì kẹp cá', icon: '🥙', uses: ['w_fish', 'w_bread', 'w_cheese', 'w_orange', 'w_tomato'], swaps: [['w_orange', 'w_apple']], steps: ['wash', 'fry', 'cut'] },
+  { id: 'fruit_trifle', en: 'fruit trifle', vi: 'bánh trái cây nhiều tầng', icon: '🍨', uses: ['w_cake', 'w_juice', 'w_banana', 'w_orange', 'w_apple'], swaps: [['w_juice', 'w_tea']], steps: ['cut', 'mix', 'pour'] },
+  { id: 'corn_cakes', en: 'corn cakes', vi: 'bánh ngô', icon: '🥞', uses: ['w_corn', 'w_flour', 'w_egg', 'w_milk', 'w_cheese'], swaps: [['w_milk', 'w_juice']], steps: ['mix', 'pour', 'fry'] },
 ];
 
 export const cooking = (a: ActionId, b: ActionId, c: ActionId): Line => ({

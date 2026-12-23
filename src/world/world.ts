@@ -1,4 +1,5 @@
 import type { Drop } from '../game/spill';
+import { SignField, type SignPost } from './signs';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as kit from './kit';
@@ -14,7 +15,7 @@ import { createFinale } from './finale';
 import { clamp, lerp, mulberry32 } from '../core/util';
 import { ZONES, type Npc, type SpotId, type Word, type ZoneId } from '../content/types';
 
-export interface Near { kind: 'npc' | 'word' | 'garden' | 'arcade' | 'tower' | 'boat' | 'boss' | 'page'; id: string; }
+export interface Near { kind: 'npc' | 'word' | 'garden' | 'arcade' | 'tower' | 'boat' | 'boss' | 'page' | 'sign' | 'momo'; id: string; }
 export interface MoveInput { x: number; y: number; }
 /** A game with a scene of its own, such as the boat race: it moves the camera, the island goes on living round `focus`. */
 export interface Stage { readonly focus: THREE.Vector3; update(dt: number, clock: number, camera: THREE.PerspectiveCamera): void; }
@@ -59,6 +60,7 @@ export class World {
   private glowSpots: THREE.Vector3[] = [];
   private labelsOn = true;
   private calling = new Set<string>();
+  private signs: SignField | null = null;
   /** grey words to make hop: the ones a waking round is asking for */
   setCalling(ids: readonly string[]) { this.calling = new Set(ids); }
   private tmp = new THREE.Color();
@@ -554,6 +556,24 @@ export class World {
     this.scene.add(rings);
   }
 
+  /** The island's signboards. Call after the words are placed, so they keep clear of them. */
+  addSigns(list: readonly SignPost[], fixed: ReadonlySet<string>) {
+    const far = (x: number, z: number, o: { x: number; z: number }, by: number) => Math.hypot(x - o.x, z - o.z) > by;
+    this.signs = new SignField(list, fixed, (x, z) => Math.hypot(x, z) < ISLAND_RADIUS - 5 &&
+      this.colliders.every((c) => far(x, z, c, c.r + 1.6)) && this.words.every((o) => far(x, z, o, 3.4)) && this.npcs.every((n) => far(x, z, n, 4.5)) &&
+      Object.values(SPOT_POS).every(([sx, sz]) => far(x, z, { x: sx, z: sz }, 4)));
+    this.scene.add(this.signs.group);
+  }
+
+  /** Mended signs light up; returns nothing new when the save and the island already agree. */
+  setSigns(fixed: ReadonlySet<string>) {
+    if (!this.signs) return;
+    const changed = this.signs.setFixed(fixed);
+    for (const p of this.signs.positions()) if (changed.includes(p.id) && p.fixed) this.burst(p.x, 2.6, p.z);
+  }
+
+  signPositions() { return this.signs?.positions() ?? []; }
+
   private labelWord(o: WordObj) {
     o.label = kit.sprite(o.word.en, { size: 3.4 });
     o.label.position.y = o.model ? 2.95 : 2.85;
@@ -661,7 +681,9 @@ export class World {
           x = zone.x + Math.cos(a) * r;
           z = zone.z + Math.sin(a) * r;
           if (Math.hypot(x, z) < ISLAND_RADIUS - 4 && this.colliders.every((c) => Math.hypot(x - c.x, z - c.z) > c.r + 1) &&
-            this.words.every((o) => Math.hypot(x - o.x, z - o.z) > 3)) break;
+            this.words.every((o) => Math.hypot(x - o.x, z - o.z) > 3) &&
+            // a sign within reach would take the button away from the page
+            this.signPositions().every((o) => Math.hypot(x - o.x, z - o.z) > 4.5)) break;
         }
         node = pageModel();
         node.position.set(x, 1.1, z);
@@ -786,6 +808,8 @@ export class World {
     // a grey word the player is standing closer to wins over a neighbour a few steps off
     if (npc && !(word && !word.awake && d(word.x, word.z) < d(npc.x, npc.z))) return { kind: 'npc', id: npc.npc.id };
     if (word) return { kind: 'word', id: word.word.id };
+    const sign = this.signs?.near(this.pos.x, this.pos.z);
+    if (sign) return { kind: 'sign', id: sign };
     if (d(...ARCADE) < 4.8) return { kind: 'arcade', id: 'arcade' };
     if (d(...SPOT_POS.boat) < 5) return { kind: 'boat', id: 'boat' };
     for (const [id, b] of this.bosses) if (d(b.position.x, b.position.z) < 5.5) return { kind: 'boss', id };
@@ -968,6 +992,7 @@ export class World {
       w.icon.position.y = (w.model ? 2.3 : 1.6) + (called ? Math.abs(Math.sin(this.clock * 4 + w.x)) * 0.7 : Math.sin(this.clock * 1.8 + w.x) * 0.16);
       if (called) w.icon.visible = true;
     }
+    this.signs?.update(this.pos.x, this.pos.z);
     this.updateWisps(dt);
     for (const b of this.bosses.values()) {
       b.position.y = 4.6 + Math.sin(this.clock * 1.4) * 0.4;

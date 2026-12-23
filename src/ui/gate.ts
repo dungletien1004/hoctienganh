@@ -9,13 +9,14 @@ import { sfx } from '../audio/audio';
 import { h, type Modal } from './dom';
 import { level, lineEl, type Ctx } from './context';
 
-const SHIRT = { red: '#d9513f', blue: '#3f7fd0', green: '#3f9a57' };
+const SHIRT = { red: '#d9513f', blue: '#3f7fd0', green: '#3f9a57', yellow: '#e0b23a' };
 const SKIN = ['#f2c49b', '#c98d63', '#8a5a3c'];
 
 function person(v: Traveller, i: number) {
   const held = { bag: '<path d="M44 44h13v13H44z" fill="#8a5a2b"/><path d="M47 44a3.5 4 0 0 1 7 0" fill="none" stroke="#8a5a2b" stroke-width="2"/>',
     box: '<path d="M42 42h16v15H42z" fill="#d8a657" stroke="#8a6a2f" stroke-width="1.5"/><path d="M50 42v15" stroke="#8a6a2f" stroke-width="1.5"/>',
-    fish: '<ellipse cx="50" cy="50" rx="8" ry="5" fill="#7fa6b8"/><path d="M57 50l6-5v10z" fill="#7fa6b8"/><circle cx="46" cy="49" r="1.2" fill="#22324a"/>' };
+    fish: '<ellipse cx="50" cy="50" rx="8" ry="5" fill="#7fa6b8"/><path d="M57 50l6-5v10z" fill="#7fa6b8"/><circle cx="46" cy="49" r="1.2" fill="#22324a"/>',
+    basket: '<path d="M42 47h16l-2 10H44z" fill="#c9a26b" stroke="#8a6a2f" stroke-width="1.5"/><path d="M44 47a6 7 0 0 1 12 0" fill="none" stroke="#8a6a2f" stroke-width="1.5"/>' };
   const box = h('span', { class: 'store-pic', 'aria-hidden': 'true' });
   // fixed drawings from this file, never player text
   box.innerHTML = `<svg viewBox="0 0 66 72" width="62" height="68"><path d="M22 52h7v17h-7zM33 52h7v17h-7z" fill="#46506a"/><rect x="17" y="30" width="28" height="25" rx="7" fill="${SHIRT[v.top]}"/>

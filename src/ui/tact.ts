@@ -6,7 +6,7 @@ import { levelIndex } from '../learning/proficiency';
 import { listen, sfx } from '../audio/audio';
 import { h, type Modal } from './dom';
 import { level, speak, speakButton, type Ctx } from './context';
-import { micOn } from './challenge';
+import { micOffer, micOn } from './challenge';
 
 const FACE = ['😠', '😠', '😒', '😒', '😐', '😐', '🙂', '🙂', '😊', '😊', '🥰'];
 
@@ -70,5 +70,5 @@ export function tactGame(c: Ctx, m: Modal, day: string, done: (line: string, won
 
   m.body.replaceChildren(h('div', { class: 'big-icon' }, '🎭'), h('p', { class: 'prompt' }, 'Nói sao cho phải'),
     h('p', {}, scene.goal), h('p', { class: 'vi' }, 'Câu nào cũng đúng ngữ pháp. Hãy chọn câu hợp với người và lúc đó.'),
-    h('button', { class: 'primary', onclick: () => turn(0) }, 'Bắt chuyện →'));
+    h('button', { class: 'primary', onclick: () => turn(0) }, 'Bắt chuyện →'), micOffer(c));
 }

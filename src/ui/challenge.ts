@@ -13,6 +13,23 @@ export interface PracticeResult { finished: boolean; right: number; total: numbe
 
 export const micOn = (c: Ctx) => c.save.settings.mic && canRecognise();
 
+/**
+ * Asked once, at the first task that can be spoken: turn the microphone on?
+ * Says plainly where the voice goes. Empty when there is nothing to ask.
+ */
+export function micOffer(c: Ctx, changed: () => void = () => {}): Node | '' {
+  const s = c.save.settings;
+  if (s.mic || s.micAsked || !canRecognise()) return '';
+  const answer = (on: boolean) => { s.mic = on; s.micAsked = true; c.commit(); box.remove(); if (on) { toast('🎙️ Đã bật micro. Tắt lại được trong ⚙️ Cài đặt.', 4000); changed(); } };
+  const box: HTMLElement = h('div', { class: 'mic-offer' },
+    h('b', {}, '🎙️ Phần này luyện nói được. Bật micro nhé?'),
+    h('small', {}, 'Trình duyệt sẽ xin quyền dùng micro và chuyển giọng bạn thành chữ để chấm; nó có thể gửi âm thanh tới máy chủ của hãng trình duyệt để làm việc đó. Echo Isle không ghi âm và không lưu giọng nói. Không bật thì mọi việc vẫn làm được bằng cách chạm.'),
+    h('div', { class: 'row' },
+      h('button', { class: 'primary small', onclick: () => answer(true) }, 'Bật micro'),
+      h('button', { class: 'ghost small', onclick: () => answer(false) }, 'Để sau')));
+  return box;
+}
+
 export function challengeFor(c: Ctx, id: string, kind?: Challenge['kind']): Challenge | null {
   const word = c.words.find((w) => w.id === id);
   if (word) return wordChallenge(word, c.words, stage(c.save.cards, id), { mic: micOn(c), kind, passed: c.save.passed[id] });
@@ -26,7 +43,9 @@ export function learnCard(c: Ctx, id: string, body: HTMLElement): Promise<void> 
   speak(c, w.en);
   return new Promise((resolve) => {
     const heard = h('div', { class: 'hint' });
-    body.replaceChildren(
+    // not in the first minutes: by the fifth word the player knows what a card is for
+    const offer = Object.keys(c.save.cards).length >= 5 ? micOffer(c, () => draw()) : '';
+    const draw = () => body.replaceChildren(
       h('div', { class: 'learn' },
         h('div', { class: 'big-icon' }, w.icon || '💬'),
         h('div', { class: 'big-word' }, w.en, ' ', speakButton(c, w.en)),
@@ -42,8 +61,10 @@ export function learnCard(c: Ctx, id: string, body: HTMLElement): Promise<void> 
             } }, '🦜 Nhại theo Momo')
           : h('div', { class: 'hint' }, '🦜 Momo: đọc to theo mình nhé!'),
         heard,
-        h('button', { class: 'primary', autofocus: true, onclick: () => resolve() }, 'Mình nhớ rồi →')),
+        h('button', { class: 'primary', autofocus: true, onclick: () => resolve() }, 'Mình nhớ rồi →'),
+        c.save.settings.micAsked ? '' : offer),
     );
+    draw();
   });
 }
 

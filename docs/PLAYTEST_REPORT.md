@@ -113,3 +113,18 @@ Mỗi khu có thêm một Sương Chúa. Làng là trung tâm thật. Trống nh
 | 10 | Cho 5 người Việt mất gốc và 2 người B2 chơi 30 phút, ghi chỗ họ dừng. Mọi phán đoán trên cần việc này | Rất cao | Vừa (cần người thật) |
 
 Nên **ngừng thêm trò mới** cho tới khi xong 1–7 (PĐ).
+
+## Đã làm sau báo cáo (2026-12-23, phiên phát triển viết, không phải reviewer)
+
+"Đã kiểm" ở đây là bài tự động trên Edge ẩn, tắt tiếng. Chưa việc nào được người thật thử, nên tác động thật vẫn là giả định.
+
+| # | Đã làm gì | Đã kiểm thế nào |
+|---|---|---|
+| 1–4 | Như commit `39a9dde` | `e2e` (31/31 nhiệm vụ) và `e2e:games` (PreA1, B1) đạt |
+| 5 | Bảng báo trước nhiệm vụ cao hơn mức, mời luyện 5 câu; bảng chỉ đường ưu tiên việc cách không quá một bậc; bước viết có câu mẫu | Unit `ramp.test.ts`; `e2e`: bảng báo hiện với `q_cafe` ở Pre-A1, câu mẫu hiện ở bước viết |
+| 6 | Hai trong ba lượt đánh thức: xem ba thẻ, rồi nghe tên và tự đi tới vật | `e2e`: chọn sai không đánh thức gì, chọn đúng ba lần thì ba từ trở lại |
+| 7 | Nói sao cho phải 8 → 35 cảnh; Người đưa lời 24 → 56 lời; Bếp 8 → 14 công thức; Trạm gác thêm màu, đồ và 5 kiểu luật | Unit: mỗi mức 14 ngày liền không trùng cảnh; bảng chân trị cho luật mới; `e2e:games` đạt |
+| 8 | 48 biển đứng trên đảo, sửa tại chỗ; Momo mời kể chuyện khi đứng yên | Unit `signposts.test.ts`; `e2e`: sai thì biển vẫn hỏng, đúng thì biển đổi và được lưu; Momo chỉ mời một lần mỗi ngày |
+| 9 | Hỏi bật micro một lần, nói rõ trình duyệt có thể gửi âm thanh tới máy chủ của hãng | `e2e:games`: câu hỏi hiện đúng một lần, từ chối được ghi nhớ. **Chưa thử micro thật** |
+
+Chưa làm trong các mục trên: kiểu "mang vật về" ở mục 6 (mới có "nghe rồi chạy tới vật"); ở mục 7, Đèn thời gian, Kho của Rosa, Khách chuyến phà và Vụ mất đồ chưa thêm nội dung; ở mục 8, biển sửa xong chưa làm đổi màu khu (chỉ có pháo giấy khi sửa hết một khu).

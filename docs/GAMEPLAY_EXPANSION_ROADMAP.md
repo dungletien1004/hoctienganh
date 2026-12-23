@@ -16,12 +16,12 @@ Bắt đầu 2026-12-23. Hướng đi: trò sâu, mỗi cư dân có lý do đ�
 - [x] Nói sao cho phải: chọn câu hợp tình huống trong ba câu đều đúng ngữ pháp, trả lời được bằng micro, A2–C1, 8 cảnh
 - [x] Sự kiện bất ngờ: xe ai đó đổ đồ, nghe tả rồi chạy tới đúng món (vài phút một lần, không chen vào lúc đang làm nhiệm vụ)
 - [x] Sửa đánh giá lần 12: cốt truyện cho người vào ở B1, đề không lặp trong tuần, hàng theo tuần, quà ghé đảo
-- [ ] Đánh giá khắt khe toàn sản phẩm (phiên reviewer, `PLAYTEST_REPORT.md`)
+- [x] Đánh giá khắt khe toàn sản phẩm (phiên reviewer, `PLAYTEST_REPORT.md`)
 
 
 ## Vòng 2
-Theo thứ tự ưu tiên, xem lại khi có `PLAYTEST_REPORT.md`:
-1. Sửa các lỗi và chỗ chán mà báo cáo chỉ ra.
+Theo thứ tự ưu tiên:
+1. Sửa các lỗi và chỗ chán mà báo cáo chỉ ra. **Đã làm mục 1–9** (2026-12-23), xem cuối `PLAYTEST_REPORT.md`. Còn mục 10: người thật chơi thử.
 2. Đưa Momo làm theo lời và Trạm gác ra cảnh 3D thật.
 3. Cuộc gọi từ hải đăng (ý số 8): nghe điều kiện.
 4. Danh tiếng dùng được vào việc khác: giảm giá, quà, cảnh riêng khi thân hẳn.
