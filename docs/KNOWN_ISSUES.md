@@ -1,7 +1,7 @@
 # Vấn đề đã biết
 - Chưa thử trên điện thoại thật, iOS Safari, Firefox. Mới giả lập khung màn hình trên Edge.
 - Chưa đo FPS. Mức high khoảng 200 nghìn tam giác, xem số đo theo khu trong `docs/PERFORMANCE.md`; mức low khoảng 85 nghìn.
-- Giọng đọc tuỳ máy; "Tai thính" với TTS có thể không tách được hai âm gần nhau. Nên thu audio sẵn.
+- Giọng đọc tuỳ máy; "Tai thính" với TTS có thể không tách được hai âm gần nhau (người chơi đã gặp với cart/card). Các cặp đó nay để sau cùng; muốn dứt điểm thì phải thu audio sẵn.
 - Nhận giọng nói chưa thử bằng micro thật. Câu hỏi bật micro (hỏi một lần) mới kiểm bằng trình duyệt ẩn: có hiện, có nhớ câu trả lời.
 - Mức trình độ không hạ trong cùng một lần mở game, nên người đang đuối vẫn nhận nội dung ở mức cũ tới lần mở sau. Chưa biết với người thật như vậy là đỡ nản hay là để họ đuối lâu hơn.
 - Người vào ở C2 phải làm hai chương B2 trước chương cuối. Chưa biết người giỏi thật thấy đó là có bối cảnh hay là bị bắt làm bài dễ.

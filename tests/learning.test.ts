@@ -3,7 +3,7 @@ import { review, dueIds, stage, type Cards } from '../src/learning/srs';
 import { record, skillLevel, workingLevel } from '../src/learning/proficiency';
 import { answer, isDone, result, startPlacement } from '../src/learning/placement';
 import { blank, isCorrect, wordChallenge } from '../src/learning/challenge';
-import { pickPairs } from '../src/learning/pairs';
+import { READY, earRound, pickPairs } from '../src/learning/pairs';
 import { mulberry32 } from '../src/core/util';
 import { migrate, newSave } from '../src/core/save';
 import type { Word } from '../src/content/types';
@@ -121,12 +121,32 @@ describe('question choice', () => {
 });
 
 describe('ear training choice', () => {
-  const pairs = ['s-z', 't-d', 'k-g'].flatMap((focus) => [0, 1, 2].map((i) => ({ a: `${focus}${i}a`, b: 'b', aVi: '', bVi: '', focus, tipVi: '' })));
+  const pairs = ['s-z', 't-d', 'k-g'].flatMap((focus) => [0, 1, 2].map((i) => ({ a: `${focus}${i}a`, b: 'b', aVi: '', bVi: '', focus, ease: 1 as const, tipVi: '' })));
   it('favours the sound that keeps being missed', () => {
     const errors = [{ id: 'pair:back-bag', point: 'k-g', given: '', expected: '', at: 0, count: 4 }];
     const rnd = mulberry32(5);
     let kg = 0;
     for (let i = 0; i < 300; i++) kg += pickPairs(pairs, errors, 3, rnd).filter((p) => p.focus === 'k-g').length;
     expect(kg / 900).toBeGreaterThan(0.5);
+  });
+});
+
+describe('ear training', () => {
+  const plain = PAIRS.filter((p) => p.ease < 3), id = (p: (typeof PAIRS)[number]) => `pair:${p.a}-${p.b}`;
+  it('keeps "cart" and "card" from a player who has not heard the plainer pairs', () => {
+    for (let i = 0; i < 50; i++) {
+      const round = earRound(PAIRS, {}, [], 8);
+      expect(round).toHaveLength(8);
+      expect(round.every((p) => p.ease < 3)).toBe(true);
+      expect(round.map((p) => p.ease)).toEqual([...round.map((p) => p.ease)].sort());
+    }
+  });
+  it('brings at most two hard pairs, last, to those who are ready, and none while the plain ones are missed', () => {
+    const met = Object.fromEntries(plain.slice(0, READY).map((p) => [id(p), 1]));
+    const round = earRound(PAIRS, met, [], 8);
+    expect(round.filter((p) => p.ease === 3)).toHaveLength(2);
+    expect(round.slice(-2).every((p) => p.ease === 3)).toBe(true);
+    const errors = [{ id: id(plain[0]), point: plain[0].focus, given: '', expected: '', at: 0, count: 1 }];
+    expect(earRound(PAIRS, met, errors, 8).every((p) => p.ease < 3)).toBe(true);
   });
 });

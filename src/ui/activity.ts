@@ -38,6 +38,8 @@ export interface Activity {
 }
 
 export interface Host {
+  /** where a word's thing stands on the island */
+  where(wordId: string): { x: number; z: number } | null;
   redraw(): void;
   /** the game is over: reward it and take it off the tracker */
   /** `won` false pays only a little for having tried */

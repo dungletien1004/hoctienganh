@@ -355,13 +355,19 @@ window.__persona = async function (cfg) {
 
   const tried = new Set(), rounds = [], greeted = new Set();
   let lastFind = '';
-  let idle = 0;
+  let idle = 0, still = 0, lastClock = 0, stalled = null;
   mark('lên đảo');
   for (let n = 0; n < 6000 && clock < cfg.minutes * 60 && idle < 40; n++) {
     notice();
     const m = top();
     const moved = m ? await panel(m) : await island();
     idle = moved ? 0 : idle + 1;
+    // busy without getting anywhere: say where, and stop, rather than go round until the run is killed
+    if (clock > lastClock) { lastClock = clock; still = 0; } else if (++still > 250) {
+      stalled = JSON.stringify({ tracker: tracker()?.textContent.slice(0, 160), panel: top()?.textContent.slice(0, 200) ?? null, asks: g.activity()?.asks?.() ?? null, activity: !!g.activity(), hunt: g.hunt(), busy: g.busy(), frozen: g.world.frozen, near: g.world.near(), quest: g.save.quest, laid: g.world.answerPositions().length });
+      mark('ĐỨNG IM: ' + stalled);
+      break;
+    }
     await sleep(m ? 25 : 60);
   }
   notice();
@@ -800,7 +806,7 @@ window.__persona = async function (cfg) {
         }
         if (cards.length) {
           const names = cards.map((b) => b.querySelector('span').textContent);
-          st.kind = ['food', 'place', 'activity'].find((k) => v.choices[k].every((o) => names.includes(o.name)));
+          st.kind = ['food', 'place', 'activity'].find((k) => v.choices[k].some((o) => names.includes(o.name)));
           const right = v.choices[st.kind].find((x) => guestG.fits(x, v.wants[st.kind])), key = `c${st.kind}`;
           const ok = st[key] ? true : lucky(LV[Math.min(2, Math.max(1, lvNow()))]);
           if (!st[key]) { st.total++; if (ok) st.right++; }
@@ -908,6 +914,6 @@ window.__persona = async function (cfg) {
   return {
     name: cfg.name, minutes: island30.minutes, spent: Object.fromEntries(Object.entries(island30.spent).map(([k, v]) => [k, Math.round(v / 60 * 10) / 10])), games,
     end: { level: watch.level, placed: s.placed, coins: s.coins, awakened: s.awakened.length, cards: Object.keys(s.cards).length, quests: s.questsDone.length, zones: [...g.world.unlocked], signs: s.signs.length, errors: s.errors.length, activeQuest: s.quest?.id ?? null, tracker: tracker()?.textContent.slice(0, 90) },
-    count: Object.fromEntries(Object.entries(count).map(([k, v]) => [k, Math.round(v)])), stuckAt, unknown, timeline,
+    count: Object.fromEntries(Object.entries(count).map(([k, v]) => [k, Math.round(v)])), stuckAt, stalled, unknown, timeline,
   };
 };

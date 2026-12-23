@@ -6,7 +6,8 @@ import { readFileSync, mkdirSync } from 'node:fs';
 const url = process.env.E2E_URL ?? 'http://localhost:5173/';
 mkdirSync('test-results', { recursive: true });
 // a hung run must end by itself: killing it from outside can leave the browser behind on Windows
-setTimeout(() => { console.log('  FAIL gave up: the run took too long'); process.exit(1); }, 10 * 60_000).unref();
+let stage = 'start';
+setTimeout(() => { console.log(`  FAIL gave up: the run took too long (after ${stage})`); process.exit(1); }, 15 * 60_000).unref();
 const browser = await chromium.launch({ channel: process.env.E2E_CHANNEL ?? 'msedge', args: ['--mute-audio', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 // Tests must be silent. --mute-audio does not reach OS text-to-speech, so stub speech as well.
@@ -18,7 +19,7 @@ await page.addInitScript(() => {
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-const shot = (name) => page.screenshot({ path: `test-results/${name}.png` });
+const shot = (name) => { stage = name; return page.screenshot({ path: `test-results/${name}.png` }); };
 
 await page.goto(url, { timeout: 120000 }); // the first load is slow while the machine is busy
 await shot('01-title');
@@ -182,6 +183,33 @@ const outing = await page.evaluate(async () => {
   return out;
 });
 for (const e of outing) errors.push('outing: ' + e);
+// words with nothing on the island to stand for them go back into their sentence, taking turns with grammar
+const gaps = await page.evaluate(async () => {
+  const g = window.__game, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  g.activity() && [...document.querySelectorAll('.tracker button')].find((b) => /^Thôi/.test(b.textContent)).click();
+  const keep = structuredClone(g.save.cards), q = g.QUESTS.find((x) => x.id === 'q_side_stones'), step = q.steps.findIndex((s) => s.type === 'practice');
+  for (const id of [...q.steps[step].words, ...q.steps[step].drills]) delete g.save.cards[id];
+  g.world.teleport(...g.SPOT_POS.campfire);
+  g.save.quest = { id: q.id, step };
+  void g.runQuest(q);
+  await sleep(150);
+  for (let i = 0; i < 8 && document.querySelector('.overlay'); i++) { [...document.querySelectorAll('.overlay button')].find((b) => /^(Bắt đầu →|Mình nhớ rồi)/.test(b.textContent))?.click(); await sleep(60); }
+  await sleep(300);
+  const tr = document.querySelector('.tracker').textContent, word = g.WORDS.find((w) => w.id === q.steps[step].words[0]);
+  const out = { clue: tr.includes(word.vi), gap: tr.includes('_____'), stones: g.world.answerPositions().length, tr: tr.slice(0, 120) };
+  [...document.querySelectorAll('.tracker button')].find((b) => /^Thôi/.test(b.textContent))?.click();
+  g.save.cards = keep; // as they were: later checks count on them
+  g.save.quest = null;
+  g.commit();
+  g.world.teleport(...g.SPOT_POS.garden);
+  g.save.quest = { id: 'q_farm', step: g.QUESTS.find((x) => x.id === 'q_farm').steps.findIndex((s) => s.type === 'practice' && s.drills?.length === 1 && !s.words?.length) };
+  void g.runQuest(g.QUESTS.find((x) => x.id === 'q_farm'));
+  await sleep(150);
+  for (let i = 0; i < 6 && document.querySelector('.overlay'); i++) { [...document.querySelectorAll('.overlay button')].find((b) => /^(Bắt đầu →|Mình nhớ rồi)/.test(b.textContent))?.click(); await sleep(60); }
+  await sleep(500);
+  return out;
+});
+if (!gaps.clue || !gaps.gap || gaps.stones !== 3) errors.push('no abstract word on the ground: ' + JSON.stringify(gaps));
 await shot('17-answers');
 const left = await page.evaluate(() => window.__game.world.answerPositions().length);
 await page.locator('.tracker').getByRole('button', { name: /Bảng/ }).click();

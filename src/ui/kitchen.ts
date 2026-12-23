@@ -38,6 +38,10 @@ export function kitchenActivity(c: Ctx, day: string, host: Host): Activity {
   const dish = dishToday(c, day)!;
   const word = (id: string) => c.words.find((w) => w.id === id) as Word;
   let at = 0, got = 0, hinted = false, missed = false;
+  /** the arrow points at the thing wanted: asked for, or, up to A2, after looking for half a minute */
+  let guided = false, since = performance.now();
+  const PATIENCE = 30_000;
+  const guide = () => { if (guided || gathered()) return; guided = true; host.redraw(); };
   const say = (lines: Line[]) => speak(c, lines.map((l) => l.en).join(' '));
   const gathered = () => at >= dish.needs.length;
 
@@ -56,7 +60,8 @@ export function kitchenActivity(c: Ctx, day: string, host: Host): Activity {
         h('button', { class: 'speak huge', 'aria-label': 'Nghe lại', onclick: () => say(lines) }, '🔊'),
         h('button', { class: 'ghost small', onclick: () => { hinted = true; text.replaceChildren(...show(lines)); } }, '📄 Chữ')),
       text,
-      h('button', { class: 'primary', onclick: m.close }, button));
+      h('p', { class: 'hint' }, '🧺 Các món là những vật đứng trên bệ tròn khắp đảo. Đi tới từng món theo đúng thứ tự rồi bấm nút. Không thấy thì bấm 💡 Chỉ đường.'),
+      h('button', { class: 'primary', onclick: () => { since = performance.now(); m.close(); } }, button));
     say(lines);
   };
 
@@ -108,14 +113,19 @@ export function kitchenActivity(c: Ctx, day: string, host: Host): Activity {
         h('b', {}, `🍲 Bếp Nana (${at}/${dish.needs.length})`),
         h('div', {}, dish.needs.map((n, i) => (i < at ? word(n.word).icon.repeat(n.qty) : '❔')).join(' ')),
         h('div', { class: 'hint' }, gathered() ? 'Đủ rồi! Mang về cho Nana Bo ở quán cà phê.'
-          : `Tìm và chạm đúng thứ, theo thứ tự.${zone && levelIndex(level(c)) <= 1 ? ` 🧭 ${ZONE_INFO[zone].vi}` : ''}`),
-        h('div', { class: 'row' },
+          : guided ? `Theo mũi tên tới ${word(next.word).icon} ${ingredientName(next.word, next.qty)}${next.qty - got > 1 ? ' (chạm hai lần)' : ''}.`
+          : `Món thứ ${at + 1}: tìm và chạm đúng vật.${zone ? ` 🧭 Ở khu ${ZONE_INFO[zone].vi}` : ''}`),
+        h('div', { class: 'row wrap' },
           h('button', { class: 'speak', onclick: () => say(dish.lines) }, '🔊 Công thức'),
           h('button', { class: 'ghost small', onclick: recipe }, '📄 Chữ'),
+          guided || gathered() ? '' : h('button', { class: 'ghost small', onclick: guide }, '💡 Chỉ đường'),
           h('button', { class: 'ghost small', onclick: host.quit }, 'Thôi')),
       ];
     },
     marker: () => (gathered() ? 'cafe' : null),
+    arrow: () => (guided && !gathered() ? host.where(dish.needs[at].word) : null),
+    tick() { if (levelIndex(level(c)) <= 2 && performance.now() - since > PATIENCE) guide(); },
+    wants: (id) => !gathered() && !!host.where(id),
     talk(id) {
       if (id !== COOK) return false;
       if (gathered()) cook();
@@ -128,7 +138,7 @@ export function kitchenActivity(c: Ctx, day: string, host: Host): Activity {
       const target = word(need.word), touched = word(id);
       // a second guess says nothing about hearing, so only the first counts
       if (!missed && got === 0 && firstToday(c.save.games, `kitchen:${target.id}`)) {
-        applyAttempt(c.save, { id: target.id, level: target.level, skill: canSpeak() ? 'listening' : 'reading', ok: id === target.id, hinted, given: touched.en, expected: target.en, where: 'kitchen' });
+        applyAttempt(c.save, { id: target.id, level: target.level, skill: canSpeak() ? 'listening' : 'reading', ok: id === target.id, hinted: hinted || guided, given: touched.en, expected: target.en, where: 'kitchen' });
       }
       if (id !== target.id) {
         missed = true;
@@ -146,7 +156,8 @@ export function kitchenActivity(c: Ctx, day: string, host: Host): Activity {
         toast(`${target.icon} ${ingredientName(target.id, need.qty)} ✓`);
         at++;
         got = 0;
-        missed = false;
+        missed = guided = false;
+        since = performance.now();
         if (gathered()) sfx.good();
       }
       host.redraw();

@@ -36,7 +36,7 @@ Một lượt đánh thức gồm ba từ của cùng khu. Hai trong ba lượt 
 Lần gặp thứ nhất, thứ ba, thứ năm… (khi quanh đó có đủ sáu vật đã đánh thức và không có việc nào khác đang chạy), Đốm Sương giấu tên ba vật gần đó, ưu tiên từ đến hạn ôn; người chơi nghe tên rồi đi tới đúng vật. Câu trả lời đầu của mỗi vật được ghi là `listening`, tính vào trình độ. Đúng từ một nửa thì Đốm Sương tan, như khi trả lời trong bảng. Các lần còn lại vẫn là bốn câu hỏi trong bảng.
 
 ## Luyện tập của nhiệm vụ ở ngoài đảo
-`src/ui/outing.ts`. Trong một bước luyện tập, từ có vật đứng ở khu đã mở (cách cư dân dưới 45 đơn vị) được hỏi bằng tai: tới đúng vật. Câu ngữ pháp mà mọi đáp án dài tối đa 18 chữ cái được hỏi bằng các đáp án trên mặt đất: đứng vào nửa giây là chọn. Phần còn lại vẫn trong bảng. Chỉ câu trả lời đầu của mỗi mục được ghi, theo cùng luật với bảng: ngay sau thẻ hoặc mẫu câu là tập dượt, xem chữ là có gợi ý. Chạm đúng một vật còn xám thì vật đó được đánh thức.
+`src/ui/outing.ts`. Trong một bước luyện tập, từ có vật đứng ở khu đã mở (cách cư dân dưới 45 đơn vị) được hỏi bằng tai: tới đúng vật. Câu ngữ pháp mà mọi đáp án dài tối đa 18 chữ cái được hỏi bằng các đáp án trên mặt đất: đứng vào nửa giây là chọn. Từ không có vật để tới mà còn đang học (`stage` dưới 2) thì được hỏi bằng câu ví dụ có chỗ trống, ba từ nằm trên mặt đất. Phần còn lại vẫn trong bảng. Chỉ câu trả lời đầu của mỗi mục được ghi, theo cùng luật với bảng: ngay sau thẻ hoặc mẫu câu là tập dượt, xem chữ là có gợi ý. Chạm đúng một vật còn xám thì vật đó được đánh thức.
 
 ## Tháp Sương cho người mới
 Tới A1 (`gentle` trong `src/game/tower.ts`): năm mạng, năm tầng đầu ưu tiên từ đã gặp, câu vừa sai được hỏi lại một lần. Lần hỏi lại không được ghi (mỗi mục chỉ ghi lần đầu trong ngày).

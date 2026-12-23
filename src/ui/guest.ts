@@ -24,10 +24,13 @@ export function guestActivity(c: Ctx, day: string, host: Host): Activity {
     { en: `Hello! I’m ${visit.name}, from ${visit.from}.`, vi: `Chào bạn! Mình là ${visit.name}, đến từ ${visit.from}.` },
     hintAxis.hint[Number(visit.wants[visit.hint.kind][visit.hint.axis])],
   ];
-  const heard: { q: string; a: Line }[] = [];
+  const heard: { q: string; a: Line; kind: Kind }[] = [];
   const chosen: Partial<Record<Kind, Option>> = {};
   const tried = new Set<Kind>();
   let view: 'ask' | 'suggest' = 'ask';
+  // up to A1: what was learned stays in sight, a wrong card goes away, a slip brings the model sentence
+  const gentle = lv <= 1;
+  const refused = new Set<string>();
   let met = false, hinted = false, reply: Line | null = null;
   let m: Modal | null = null;
 
@@ -41,7 +44,7 @@ export function guestActivity(c: Ctx, day: string, host: Host): Activity {
     const a2 = lv >= 2 ? 1 : 0;
     const q = a.ask[a2];
     const answer = a.answer[a2][Number(visit.wants[kind][axis])];
-    heard.push({ q, a: answer });
+    heard.push({ q, a: answer, kind });
     speak(c, answer.en);
     draw();
   };
@@ -78,7 +81,8 @@ export function guestActivity(c: Ctx, day: string, host: Host): Activity {
         slipped = true;
         sfx.bad();
         picks.length = 0;
-        paint('Câu chưa đúng thứ tự, thử lại nhé.');
+        paint(gentle ? `Chưa đúng thứ tự. Câu mẫu: “${sentence}”` : 'Câu chưa đúng thứ tự, thử lại nhé.');
+        if (gentle) speak(c, sentence);
       } }, w))),
       h('div', { class: 'feedback', 'aria-live': 'polite' }, note));
     // the cards make way, so the pieces fit on a small screen
@@ -100,6 +104,7 @@ export function guestActivity(c: Ctx, day: string, host: Host): Activity {
       return say(o, m!.body.querySelector<HTMLElement>('.say')!);
     }
     sfx.bad();
+    if (gentle) refused.add(o.name);
     tell(complaint(o, visit.wants[o.kind]));
     draw();
   };
@@ -123,10 +128,12 @@ export function guestActivity(c: Ctx, day: string, host: Host): Activity {
     } else {
       const kind = KINDS.find((k) => !chosen[k])!;
       const box = h('div', { class: 'say' });
+      const known = [...(visit.hint.kind === kind ? [hello[1]] : []), ...heard.filter((x) => x.kind === kind).map((x) => x.a)];
       body.push(
         ...(reply ? [line(reply)] : []),
         h('p', {}, h('b', {}, `${KINDS.indexOf(kind) + 1}/3 · ${KIND_VI[kind]}?`)),
-        ...visit.choices[kind].map((o) => h('button', { class: 'option quest', onclick: () => suggest(o) },
+        ...(gentle ? [h('div', { class: 'known' }, h('small', {}, known.length ? `📝 ${visit.name} đã nói:` : `📝 Bạn chưa hỏi gì về việc này. Bấm ❓ Hỏi để hỏi ${visit.name}.`), ...known.map(line))] : []),
+        ...visit.choices[kind].filter((o) => !refused.has(o.name)).map((o) => h('button', { class: 'option quest', onclick: () => suggest(o) },
           h('span', {}, o.name), h('small', {}, card(o).map((x) => x.en).join(' · ')),
           viMode(c) === 'show' ? h('small', { class: 'vi' }, `${o.vi}: ${card(o).map((x) => x.vi.replace(/\.$/, '')).join(', ')}`) : '')),
         box,

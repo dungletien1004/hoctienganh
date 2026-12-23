@@ -1188,7 +1188,9 @@ export class World {
     // answers have to be read: places on the open part of the screen come first
     this.camera.updateMatrixWorld();
     const p = new THREE.Vector3();
-    const seen = (x: number, z: number) => { p.set(x, 1.5, z).project(this.camera); return p.z < 1 && Math.abs(p.x) < 0.72 && p.y < 0.42 && p.y > -0.6; };
+    const seen = (x: number, z: number) => { p.set(x, 1.5, z).project(this.camera); return p.z < 1 && Math.abs(p.x) < 0.72 && p.y < (this.camera.aspect < 1 ? 0.2 : 0.42) && p.y > -0.6 && open(x, z); };
+    // nobody should have to work out a way round a fence to give an answer
+    const open = (x: number, z: number) => [0.2, 0.35, 0.5, 0.65, 0.8].every((t) => !this.blocked(this.pos.x + (x - this.pos.x) * t, this.pos.z + (z - this.pos.z) * t));
     const free = this.freeGround(labels.length, 4, seen) ?? this.freeGround(labels.length, 4);
     if (!free) return false;
     this.answers = labels.map((text, i) => {

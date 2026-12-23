@@ -4,7 +4,7 @@ import { giveGifts } from './game/shelf';
 import { friendEl } from './ui/friends';
 import { stretch, warmUp } from './game/ramp';
 import { wakeActivity } from './ui/wake';
-import { fitsGround, outingActivity, prepare, taskId, type Task } from './ui/outing';
+import { fitsGap, fitsGround, takeTurns, outingActivity, prepare, taskId, type Task } from './ui/outing';
 import { POSTS } from './game/signposts';
 import { signAt } from './ui/signs';
 import { retellGame } from './ui/retell';
@@ -146,6 +146,7 @@ function beginActivity(id: GameId, make?: (host: Host) => Activity) {
   if (placing) stopPlacing();
   const over = () => { activity = null; drawTracker(); };
   activity = make({
+    where: (id) => world.wordPositions().find((p) => p.id === id) ?? null,
     redraw: () => drawTracker(),
     quit: over,
     end: (line, won = true) => {
@@ -537,7 +538,10 @@ function outdoors(q: Quest, step: Extract<Step, { type: 'practice' }>): Task[] {
     return p && open.has(p.zone) && Math.hypot(p.x - nx, p.z - nz) < ERRAND_REACH ? [{ word: WORDS.find((w) => w.id === id)! }] : [];
   });
   const drills = (step.drills ?? []).flatMap((id) => { const d = DRILLS.find((x) => x.id === id)!; return fitsGround(d) ? [{ drill: d }] : []; });
-  return [...words, ...drills];
+  const walked = new Set(words.map((t) => t.word.id));
+  // a word with nothing on the island to stand for it goes back into its sentence
+  const gaps = (step.words ?? []).filter((id) => !walked.has(id)).map((id) => WORDS.find((w) => w.id === id)!).filter((w) => fitsGap(ctx, w)).map((w) => ({ gap: w }));
+  return [...words, ...takeTurns<Task>(gaps, drills)];
 }
 
 /** steps whose indoor part is already behind the player, so leaving the outdoor part does not repeat it */

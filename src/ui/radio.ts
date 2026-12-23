@@ -30,7 +30,7 @@ export function radioActivity(c: Ctx, day: string, host: Host): Activity {
     npcs: c.npcs.filter((n) => reachable(zoneAt(...SPOT_POS[n.spot]))).map((n) => ({ id: n.id, name: n.name })),
     things: heardToday(c, open, day).map((w) => ({ id: w.id, en: w.en, vi: w.vi })),
   });
-  let at = 0, hinted = false, missed = false;
+  let at = 0, hinted = false, missed = false, guided = false;
   const full = () => bulletin.lines.map((l) => l.en).join(' ');
   const play = () => speak(c, full());
 
@@ -43,7 +43,7 @@ export function radioActivity(c: Ctx, day: string, host: Host): Activity {
 
   const advance = () => {
     at++;
-    missed = false;
+    missed = guided = false;
     sfx.good();
     if (at >= bulletin.tasks.length) return host.end('📻 Bản tin hoàn thành! Bạn đã làm đủ mọi việc đài nhờ.');
     toast('📻 Đúng rồi! Việc tiếp theo…');
@@ -63,11 +63,17 @@ export function radioActivity(c: Ctx, day: string, host: Host): Activity {
     panel: () => [
       h('b', {}, `📻 Đài Tiếng Vọng (${at + 1}/${bulletin.tasks.length})`),
       h('div', {}, 'Làm theo bản tin, đúng thứ tự.'),
-      h('div', { class: 'row' },
+      h('div', { class: 'row wrap' },
         h('button', { class: 'speak', onclick: play }, '🔊 Nghe lại'),
         h('button', { class: 'ghost small', onclick: read }, '📄 Chữ'),
+        guided ? '' : h('button', { class: 'ghost small', onclick: () => { guided = true; host.redraw(); } }, '💡 Chỉ đường'),
         h('button', { class: 'ghost small', onclick: host.quit }, 'Thôi')),
     ],
+    marker: () => {
+      const task = bulletin.tasks[at];
+      return !guided || !task ? null : task.kind === 'go' ? task.spot : task.kind === 'talk' ? c.npcs.find((n) => n.id === task.npc)!.spot : null;
+    },
+    arrow: () => { const task = bulletin.tasks[at]; return guided && task?.kind === 'touch' ? host.where(task.wordId) : null; },
     talk(id) {
       const task = bulletin.tasks[at];
       if (task.kind !== 'talk') return false;
@@ -80,7 +86,7 @@ export function radioActivity(c: Ctx, day: string, host: Host): Activity {
       if (task.kind !== 'touch') return false;
       const word = c.words.find((w) => w.id === task.wordId)!;
       // a second guess says nothing about hearing, so only the first counts
-      if (!missed && firstToday(c.save.games, `radio:${word.id}`)) applyAttempt(c.save, { id: word.id, level: word.level, skill: canSpeak() ? 'listening' : 'reading', ok: task.wordId === id, hinted, given: c.words.find((w) => w.id === id)!.en, expected: word.en, where: 'radio' });
+      if (!missed && firstToday(c.save.games, `radio:${word.id}`)) applyAttempt(c.save, { id: word.id, level: word.level, skill: canSpeak() ? 'listening' : 'reading', ok: task.wordId === id, hinted: hinted || guided, given: c.words.find((w) => w.id === id)!.en, expected: word.en, where: 'radio' });
       if (task.wordId !== id) wrong();
       else advance();
       return true;

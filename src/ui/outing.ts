@@ -4,22 +4,31 @@
  */
 import type { Drill, Word } from '../content/types';
 import { PATTERNS } from '../content/patterns';
-import { drillChallenge } from '../learning/challenge';
+import { blank, drillChallenge } from '../learning/challenge';
+import { stage } from '../learning/srs';
 import { canSpeak, sfx } from '../audio/audio';
 import { h, modal, toast } from './dom';
 import { challengeFor, learnTogether, patternCard, record } from './challenge';
 import { speak, viMode, type Ctx } from './context';
 import type { Activity } from './activity';
 
-export type Task = { word: Word } | { drill: Drill };
-export const taskId = (t: Task) => ('word' in t ? t.word.id : t.drill.id);
+/** `word`: a thing to walk to. `drill` and `gap`: a sentence with a gap, its answers on the ground */
+export type Task = { word: Word } | { drill: Drill } | { gap: Word };
+export const taskId = (t: Task) => ('word' in t ? t.word.id : 'gap' in t ? t.gap.id : t.drill.id);
 
 /** longer answers cannot be read off the ground */
 const LABEL = 18;
-/** seconds of standing still that make a choice: running across an answer is not one */
-const DWELL = 500;
+/** milliseconds of standing still that make a choice: running across an answer is not one, however slow the machine */
+const DWELL = 400;
 
 export const fitsGround = (d: Drill) => [d.answer, ...d.wrong].every((a) => a.length <= LABEL);
+/** A word still being learned, with an example to put it back into. Better known ones are worth typing, in a panel. */
+export const fitsGap = (c: Ctx, w: Word) => w.en.length <= LABEL && !!blank(w.ex, w.en) && stage(c.save.cards, w.id) < 2;
+
+/** Sentences about words and about grammar take turns, so that no three in a row are alike. */
+export function takeTurns<T>(a: readonly T[], b: readonly T[]): T[] {
+  return Array.from({ length: Math.max(a.length, b.length) }, (_, i) => [a[i], b[i]]).flat().filter((x): x is T => x !== undefined);
+}
 
 export interface OutingHost {
   where(id: string): { x: number; z: number } | null;
@@ -37,7 +46,7 @@ export interface OutingHost {
 
 /** What has to be shown before going out: new words on one screen, then patterns never seen. False when closed early. */
 export async function prepare(c: Ctx, title: string, tasks: readonly Task[], intro?: Node): Promise<Set<string> | null> {
-  const words = tasks.flatMap((t) => ('word' in t && !c.save.cards[t.word.id] ? [t.word.id] : []));
+  const words = tasks.flatMap((t) => (!('drill' in t) && !c.save.cards[taskId(t)] ? [taskId(t)] : []));
   const drills = tasks.flatMap((t) => ('drill' in t && !c.save.cards[t.drill.id] && viMode(c) === 'show' && PATTERNS[t.drill.point] ? [t.drill] : []));
   const shown = new Set<string>();
   if (!intro && !words.length && !drills.length) return shown;
@@ -62,9 +71,21 @@ export function outingActivity(c: Ctx, npc: { id: string; name: string }, tasks:
   const queue = [...tasks];
   const total = queue.length;
   let misses = 0, read = !canSpeak(), peeked = false, ended = false, solved = false;
-  let labels: string[] = [], since = 0, at = -1;
+  let labels: string[] = [], since = 0, at = -1, was = { x: 0, z: 0 };
   const now = () => queue[0];
   const say = () => { const t = now(); if (t && 'word' in t) speak(c, t.word.en); };
+  /** the sentence of a task answered on the ground */
+  const sentence = (t: { drill: Drill } | { gap: Word }) => ('drill' in t
+    ? { gapped: t.drill.prompt, answer: t.drill.answer, clue: '', why: viMode(c) === 'english' ? t.drill.explainEn : t.drill.explainVi }
+    : { gapped: blank(t.gap.ex, t.gap.en)!, answer: t.gap.en, clue: `💬 ${t.gap.vi}`, why: `${t.gap.en} = ${t.gap.vi}` });
+  const whole = (s: { gapped: string; answer: string }) => s.gapped.replace(/_+/, s.answer);
+  const choices = (t: { drill: Drill } | { gap: Word }) => {
+    if ('drill' in t) return drillChallenge(t.drill).options!.map((o) => o.label);
+    // three words, not four: they have to be read off the ground
+    const all = challengeFor(c, t.gap.id, 'recall')!.options!.map((o) => o.label).filter((l) => l.length <= LABEL);
+    const drop = all.filter((l) => l !== t.gap.en)[2];
+    return all.filter((l) => l !== drop);
+  };
 
   const end = (done: boolean) => { if (ended) return; ended = true; host.lay(null); host.over(done); };
   const toPanel = () => { if (ended) return; ended = true; host.lay(null); host.inPanel(queue.map(taskId)); };
@@ -76,8 +97,8 @@ export function outingActivity(c: Ctx, npc: { id: string; name: string }, tasks:
     at = -1;
     const t = now();
     if (!t) return end(true);
-    if ('drill' in t) {
-      labels = drillChallenge(t.drill).options!.map((o) => o.label);
+    if (!('word' in t)) {
+      labels = choices(t);
       // no room here (a wall, the shore): the rest is asked in a panel
       if (!host.lay(labels)) return toPanel();
     } else setTimeout(() => { if (!ended && now() === t) say(); }, 500);
@@ -89,16 +110,16 @@ export function outingActivity(c: Ctx, npc: { id: string; name: string }, tasks:
   const note = (t: Task, ok: boolean, given: string) => {
     if (misses) return;
     const id = taskId(t), fresh = !c.save.cards[id];
-    const ch = challengeFor(c, id, 'word' in t ? 'listen' : undefined)!;
-    record(c, ch, { ok, given, hinted: peeked, skill: 'word' in t ? (read ? 'reading' : 'listening') : ch.skill }, fresh && ('word' in t || shown.has(id)));
+    const ch = challengeFor(c, id, 'word' in t ? 'listen' : 'gap' in t ? 'recall' : undefined)!;
+    record(c, ch, { ok, given, hinted: peeked, skill: 'word' in t ? (read ? 'reading' : 'listening') : ch.skill }, fresh && (!('drill' in t) || shown.has(id)));
   };
 
   const answer = (i: number) => {
     const t = now();
-    if (solved || !t || !('drill' in t)) return;
-    const ok = labels[i] === t.drill.answer;
+    if (solved || !t || 'word' in t) return;
+    const s = sentence(t), ok = labels[i] === s.answer;
     note(t, ok, labels[i] ?? '—');
-    if (ok) { solved = true; sfx.good(); speak(c, t.drill.prompt.replace(/_+/, t.drill.answer)); host.lay(null); }
+    if (ok) { solved = true; sfx.good(); speak(c, whole(s)); host.lay(null); }
     else {
       misses++;
       sfx.bad();
@@ -111,7 +132,7 @@ export function outingActivity(c: Ctx, npc: { id: string; name: string }, tasks:
 
   setTimeout(begin, 0);
   return {
-    asks: () => { const t = now(); return !t || ended ? null : 'word' in t ? { word: t.word.id } : { stone: solved ? -1 : labels.indexOf(t.drill.answer) }; },
+    asks: () => { const t = now(); return !t || ended ? null : 'word' in t ? { word: t.word.id } : { stone: solved ? -1 : labels.indexOf(sentence(t).answer) }; },
     panel: () => {
       const t = now();
       if (!t) return [];
@@ -121,10 +142,12 @@ export function outingActivity(c: Ctx, npc: { id: string; name: string }, tasks:
         h('div', {}, read ? `Tới chỗ: “${t.word.en}”` : 'Nghe rồi tới đúng vật.'),
         h('div', { class: 'row wrap' }, h('button', { class: 'speak', onclick: say }, '🔊 Nghe lại'),
           read ? '' : h('button', { class: 'ghost small', onclick: () => { read = peeked = true; host.redraw(); } }, '📄 Chữ'), ...leave)];
-      const why = viMode(c) === 'english' ? t.drill.explainEn : t.drill.explainVi;
+      const s = sentence(t);
       return [head,
-        h('div', { class: 'prompt' }, solved ? t.drill.prompt.replace(/_+/, t.drill.answer) : t.drill.prompt),
-        solved || misses ? h('small', { class: 'why' }, `${solved ? '✨' : '💡'} ${why}`) : h('small', {}, 'Chạy tới đáp án đúng rồi đứng lại.'),
+        h('div', { class: 'prompt' }, solved ? whole(s) : s.gapped),
+        s.clue && !solved ? h('small', {}, s.clue) : '',
+        // the meaning is on the panel already: after a miss on a word there is nothing more to give away
+        solved || (misses && !s.clue) ? h('small', { class: 'why' }, `${solved ? '✨' : '💡'} ${s.why}`) : h('small', {}, 'Chạy tới đáp án đúng rồi đứng lại.'),
         solved ? '' : h('small', { class: 'vi' }, labels.join(' · ')),
         h('div', { class: 'row wrap' }, solved ? h('button', { class: 'primary small', onclick: next }, 'Tiếp tục →')
           : misses ? '' : h('button', { class: 'ghost small', onclick: () => answer(-1) }, '🤷 Chưa nhớ'), ...(solved ? [] : leave))];
@@ -159,11 +182,13 @@ export function outingActivity(c: Ctx, npc: { id: string; name: string }, tasks:
       next();
       return true;
     },
-    tick() {
+    tick(x, z) {
       const t = now();
-      if (ended || solved || !t || !('drill' in t)) return;
+      if (ended || solved || !t || 'word' in t) return;
       const i = host.standing();
-      if (i !== at) { at = i; since = performance.now(); return; }
+      const moving = Math.hypot(x - was.x, z - was.z) > 0.02;
+      was = { x, z };
+      if (i !== at || moving) { at = i; since = performance.now(); return; }
       if (i >= 0 && performance.now() - since > DWELL) { at = -1; answer(i); }
     },
   };

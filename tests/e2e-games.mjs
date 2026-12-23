@@ -375,6 +375,13 @@ async function run(level) {
     await closeAll();
     await page.locator('.tracker').getByRole('button', { name: 'Thôi' }).click();
     await open();
+    // up to A1 what the guest said stays in sight, and a refused card goes away; above that neither
+    const cards = overlay().locator('button.option.quest'), gentle = await at(() => window.__t.levelIndex(window.__game.level()) <= 1);
+    check((await overlay().locator('.known').count()) === (gentle ? 1 : 0), 'the notes on the guest were shown to the wrong players');
+    const wrongCard = cards.filter({ hasNot: page.locator('span', { hasText: new RegExp(`^${visit[0].name}$`) }) }).first();
+    await wrongCard.click();
+    await wait();
+    check((await cards.count()) === (gentle ? 3 : 4), `${await cards.count()} cards left after a refusal`);
     await suggest(visit[0]);
     check((await reviews()) === once, `the same suggestion counted twice after quitting and restarting (${once} → ${await reviews()})`);
     for (const o of visit.slice(1)) await suggest(o);
@@ -397,6 +404,11 @@ async function run(level) {
       await fits('tracker');
     };
     await open();
+    // a player who cannot find a thing asks the way, and the arrow points right at it
+    check(/Ở khu/.test(await page.locator('.tracker').innerText()), 'the kitchen does not say which part of the island to look in');
+    await page.locator('.tracker').getByRole('button', { name: /Chỉ đường/ }).click();
+    await fits('guided');
+    check(await at((id) => { const g = window.__game, w = g.world.wordPositions().find((p) => p.id === id), t = g.world.target; return !!t && Math.hypot(t[0] - w.x, t[1] - w.z) < 0.1; }, dish.needs[0].word), 'the arrow does not point at the first ingredient');
     await touchThing(dish.needs[0].word);
     const once = await reviews();
     await closeAll();

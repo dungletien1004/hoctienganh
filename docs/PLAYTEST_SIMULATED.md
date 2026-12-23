@@ -302,9 +302,21 @@ Lan, Hùng, Tuấn, Vy chơi trước khi sửa lỗi trên; Mai chơi lại sau
 - Trên màn 360×640, đáp án luôn nằm trong màn hình (162/162 lần đo), 2 lần nằm dưới bảng nhỏ. Bảng nhỏ cũng liệt kê các đáp án.
 - Khách chuyến phà khó với người mất gốc: Lan 0/6, Hùng 2/6 lượt đúng ngay. Một phần do script đặt trò này ở mức A1–A2, cao hơn mức của họ.
 
-## Còn lại sau lượt sáu
+## Bốn việc còn lại sau lượt sáu: đã làm gì
 
-1. Người thật chơi (`docs/PLAYTEST_GUIDE.md`). Hai mươi trò và nửa giờ trên đảo nay đều có script chơi hết; phần còn lại chỉ người thật trả lời được.
-2. Kiểm trên điện thoại thật: đọc đáp án trên mặt đất, chạy tới và đứng vào bằng cần điều khiển.
-3. Từ trừu tượng từ B1 trở lên vẫn chỉ học trong bảng.
-4. Khách chuyến phà với người mất gốc.
+| # | Việc | Đã làm gì | Kết quả |
+|---|---|---|---|
+| 1 | Người thật chơi | Chủ dự án tự chơi thử (23/12) và gửi hai nhận xét: xem `docs/PLAYTEST_REAL.md`. Nhóm người học thật thì chưa | Hai lỗi thiết kế mà bảy lượt giả lập không thấy, đã sửa |
+| 2 | Điện thoại thật | Chưa thử máy thật. Thêm `npm run e2e:touch`: điện thoại giả lập, chạm thật vào cần điều khiển và mặt đất. Sửa hướng dẫn mở trên điện thoại (`npm run phone`) | Tìm ra đáp án nằm sau hàng rào hoặc dưới bảng nhỏ; sau khi sửa: 12/12 lần tới được đáp án |
+| 3 | Từ trừu tượng từ B1 | Từ không có vật trên đảo được trả lại vào câu ví dụ: câu có chỗ trống, ba từ nằm trên mặt đất, xen kẽ với ngữ pháp. Từ đã khá quen thì vẫn gõ trong bảng | `e2e`: 135–141 câu ngoài đảo khi chơi hết 34 nhiệm vụ (trước: 74) |
+| 4 | Khách chuyến phà với người mất gốc | Tới A1: điều khách đã nói luôn hiện, thẻ sai biến mất, ghép sai thì cho câu mẫu | `e2e:games` kiểm cả ba. Script không đọc gợi ý nên số đúng ngay của nó không đổi được |
+
+Chọn đáp án trên mặt đất nay đòi phải đứng yên: trước đó máy chậm có thể tính nhầm khi chỉ chạy ngang qua.
+
+Lượt bảy chưa trọn: Lan, Mai, Tuấn, Vy chơi hết; lần chạy của Hùng treo tới hết giờ khi máy đang rất bận, chạy lại (phần trên đảo và cả 20 trò) thì bình thường, chưa rõ vì sao treo. Script nay tự dừng và ghi lại trạng thái nếu đứng im.
+
+## Còn lại
+
+1. Nhóm người học thật (`docs/PLAYTEST_GUIDE.md`).
+2. Điện thoại thật.
+3. Rà các trò khác xem có chỗ "không biết đi đâu" như Bếp Nana không: script luôn biết đáp án ở đâu nên không bao giờ thấy loại lỗi này.

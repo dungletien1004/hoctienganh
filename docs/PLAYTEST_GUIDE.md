@@ -4,7 +4,8 @@ Soạn ngày 2026-12-23 cho chủ dự án. Đây là việc 10 trong `PLAYTEST_
 
 ## Cần chuẩn bị
 - 5 người mất gốc và 2 người khoảng B2. Mỗi người 30 phút chơi và 10 phút hỏi.
-- Bản chạy tại chỗ: `npm run build` rồi `npm run preview`, mở trên máy hoặc điện thoại của chính người chơi nếu cùng mạng. Không cần deploy.
+- Bản chạy tại chỗ, không cần deploy. Trên máy tính: `npm run build` rồi `npm run preview`. **Trên điện thoại cùng Wi-Fi: `npm run phone`**, rồi mở địa chỉ ở dòng "Network" mà lệnh in ra (dạng `http://192.168.x.x:4173`). Windows có thể hỏi cho phép Node qua tường lửa: chỉ chọn mạng riêng, và tắt lệnh khi xong buổi. Lệnh này chưa được thử với điện thoại thật.
+- Mở qua địa chỉ như vậy thì micro và chơi ngoại tuyến **không chạy** (trình duyệt đòi https); phần còn lại chạy bình thường. Muốn thử micro thì chơi ngay trên máy tính.
 - Bật tiếng. Người chơi nói ra điều mình nghĩ trong lúc chơi.
 - Một người ngồi cạnh chỉ ghi, không chỉ dẫn. Khi họ kẹt, đợi 30 giây rồi mới hỏi "bạn đang định làm gì?".
 - Sau buổi, xin file lưu: ⚙️ Cài đặt → xuất file lưu. Trong đó có số từ, số lỗi và mức trình độ.
