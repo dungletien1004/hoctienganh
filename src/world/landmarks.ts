@@ -3,7 +3,7 @@
  * World.mergeStatic can bake it; only the windmill sails move.
  */
 import * as THREE from 'three';
-import { ball, box, cone, cyl, glassMesh, group, house, mesh, stall } from './kit';
+import { ball, box, cone, cyl, glassMesh, group, house, mesh, sprite, stall } from './kit';
 import { bakeGeometry, bakedMesh } from './models';
 
 export interface Placed { obj: THREE.Object3D; x: number; z: number; rot?: number; /** [dx, dz, r] in local space */ solid?: [number, number, number][]; }
@@ -121,6 +121,64 @@ function bunting(half: number) {
 function flowerBed(color: number) {
   const g = group(mesh(box(2.4, 0.35, 1), WOOD, 0, 0.18, 0), mesh(box(2.2, 0.12, 0.8), 0x6b4a32, 0, 0.36, 0));
   for (let i = 0; i < 9; i++) g.add(mesh(ball(0.2, 0), i % 4 === 3 ? CREAM : color, -0.95 + i * 0.24, 0.55 + (i % 2) * 0.1, (i % 3 - 1) * 0.22, false));
+  return g;
+}
+
+/** where the game corner stands, just off the fountain square */
+export const ARCADE: [number, number] = [11, 9.4];
+
+/** The game corner: a striped booth with a giant die on the roof, a turning prize wheel, cards and lamps. Faces +z. */
+function arcade() {
+  const PURPLE = 0x7a4fb5, TEAL = 0x2fae9a, PINK = 0xff6f91;
+  const g = group(
+    // plank floor, counter and back wall
+    mesh(box(5.4, 0.18, 3.8), WOOD, 0, 0.09, 0.2, false), mesh(box(3.6, 1.05, 0.8), PURPLE, 0, 0.7, 1.1), mesh(box(3.9, 0.16, 1.05), CREAM, 0, 1.3, 1.1),
+    mesh(box(4.6, 3, 0.25), 0x4a3670, 0, 1.6, -1.35),
+  );
+  for (const x of [-2.3, 2.3]) for (const z of [-1.35, 1.45]) g.add(mesh(cyl(0.13, 0.16, 3.5, 6), CREAM, x, 1.75, z), mesh(ball(0.2, 0), GOLD, x, 3.95, z));
+  // striped awning with a scalloped edge
+  for (let i = 0; i < 8; i++) {
+    const x = -2.45 + i * 0.7, c = i % 2 ? GOLD : PURPLE;
+    g.add(at(mesh(box(0.7, 0.14, 3.6), c, x, 3.72, 0.1), 0.13), at(mesh(cone(0.36, 0.55, 3), c, x, 3.2, 1.9, false), Math.PI, 0, 0, 1, 1, 0.25));
+  }
+  // the sign anyone can read without words: a great die, tipped so three faces show
+  const die = group(mesh(box(1.7, 1.7, 1.7), CREAM, 0, 0, 0));
+  const pips = (spots: [number, number][], place: (u: number, v: number) => [number, number, number], color: number) =>
+    spots.forEach(([u, v]) => die.add(mesh(ball(0.17, 0), color, ...place(u * 0.48, v * 0.48), false)));
+  pips([[-1, -1], [-1, 1], [0, 0], [1, -1], [1, 1]], (u, v) => [u, v, 0.83], RED);
+  pips([[-1, -1], [0, 0], [1, 1]], (u, v) => [0.83, v, -u], PURPLE);
+  pips([[-1, 1], [1, -1]], (u, v) => [u, 0.83, v], TEAL);
+  die.position.set(0, 5.35, 0);
+  die.rotation.set(0.12, -0.55, 0.2);
+  g.add(die, mesh(cyl(0.16, 0.2, 0.8, 6), DARKWOOD, 0, 4.2, 0));
+  // cards on the counter and two big ones on the wall
+  for (const [i, c] of [RED, BLUE, GOLD, TEAL].entries()) g.add(at(mesh(box(0.45, 0.05, 0.65), c, -1.2 + i * 0.6, 1.41, 1.15, false), 0, (i - 1.5) * 0.2));
+  for (const [x, c, tilt] of [[1.1, RED, -0.12], [1.75, BLUE, 0.16]] as const) {
+    g.add(at(mesh(box(0.75, 1.05, 0.08), CREAM, x, 2.3, -1.18, false), 0, 0, tilt), at(mesh(box(0.3, 0.3, 0.06), c, x, 2.3, -1.12, false), 0, 0, tilt + Math.PI / 4));
+  }
+  // prize wheel
+  const slices: THREE.Mesh[] = [];
+  const colours = [RED, GOLD, BLUE, CREAM, PINK, TEAL, GOLD, PURPLE];
+  colours.forEach((c, i) => {
+    const slice = new THREE.Mesh(new THREE.CircleGeometry(0.85, 3, (i * Math.PI) / 4, Math.PI / 4));
+    slice.material = mesh(box(0.01, 0.01, 0.01), c, 0, 0, 0).material;
+    slice.updateMatrixWorld(true);
+    slices.push(slice);
+  });
+  slices.push(at(mesh(cyl(0.16, 0.16, 0.16, 8), DARKWOOD, 0, 0, 0.06), Math.PI / 2));
+  for (const m of slices) m.updateMatrixWorld(true);
+  const wheel = group(bakedMesh(bakeGeometry(slices)));
+  wheel.name = 'spin';
+  wheel.position.set(-3.5, 2, 1.75);
+  g.add(wheel, mesh(box(0.2, 2, 0.16), DARKWOOD, -3.5, 1, 1.6), mesh(box(1.3, 0.16, 0.7), DARKWOOD, -3.5, 0.08, 1.6), mesh(cone(0.18, 0.38, 3), DARKWOOD, -3.5, 3.02, 1.8, false));
+  // lamps: unlit, so they stay bright and get a halo at night
+  for (const x of [-2.3, -0.8, 0.8, 2.3]) g.add(glow(ball(0.2, 0), 0xffd27a, x, 3.05, 1.72));
+  // a pennant pole on the far side from the wheel, strung to the roof
+  g.add(mesh(cyl(0.09, 0.12, 4.4, 6), DARKWOOD, 3.4, 2.2, 1.6), flag(PINK, 3.4, 3.4, 1.6), glow(ball(0.22, 0), 0xffd27a, 3.4, 4.55, 1.6));
+  for (let k = 1; k < 5; k++) g.add(at(mesh(cone(0.18, 0.42, 3), colours[k], 3.4 - k * 0.22, 3.9 - Math.sin((k / 5) * Math.PI) * 0.35, 1.62, false), Math.PI, 0, 0, 1, 1, 0.25));
+  const name = sprite('🎲 Games', { size: 4.2 });
+  name.position.y = 7.3;
+  g.add(name);
   return g;
 }
 
@@ -436,6 +494,7 @@ export function landmarks(): Placed[] {
     placed(warehouse(), 19, 64, -0.7, [[-2, 0, 2.8], [2, 0, 2.8]]),
     // village
     placed(chapel(), 9.5, -1, -0.35, [[-2.4, 0.6, 1.8], [1.2, -0.4, 2.8]]),
+    placed(arcade(), ARCADE[0], ARCADE[1], -0.6, [[-1.4, 0, 1.6], [1.4, 0, 1.6], [-3.5, 1.6, 0.6]]),
     placed(bunting(6.2), 0, 17, 0, [[-6.2, -6.2, 0.2], [6.2, -6.2, 0.2], [6.2, 6.2, 0.2], [-6.2, 6.2, 0.2]]),
     placed(flowerBed(0xff7aa2), -5, 22.5, 0.7), placed(flowerBed(0xffd24a), 5, 22.5, -0.7),
     placed(flowerBed(0xb38cff), -5, 11.5, -0.7), placed(flowerBed(0xff9b45), 5, 11.5, 0.7),

@@ -1,0 +1,55 @@
+/** "Chợ phiên mặc cả": who sells what, and what is said over the price. */
+import type { Line } from './types';
+
+export interface Good { word: string; one: string; two: string; vi: string }
+export interface Seller { npc: string; name: string; stall: string; goods: Good[] }
+
+const g = (word: string, one: string, two: string, vi: string): Good => ({ word, one, two, vi });
+
+export const SELLERS: Seller[] = [
+  {
+    npc: 'n_suri', name: 'Suri', stall: 'Fish stall',
+    goods: [
+      g('w_fish', 'one fish', 'two fish', 'con cá'),
+      g('w_rice', 'a bag of rice', 'two bags of rice', 'túi gạo'),
+      g('w_noodles', 'a bowl of noodles', 'two bowls of noodles', 'bát mì'),
+      g('w_soup', 'a bowl of soup', 'two bowls of soup', 'bát súp'),
+    ],
+  },
+  {
+    npc: 'n_nana', name: 'Nana Bo', stall: 'Cake stall',
+    goods: [
+      g('w_bread', 'a loaf of bread', 'two loaves of bread', 'ổ bánh mì'),
+      g('w_cake', 'one cake', 'two cakes', 'cái bánh ngọt'),
+      g('w_milk', 'a bottle of milk', 'two bottles of milk', 'chai sữa'),
+      g('w_cookie', 'one cookie', 'two cookies', 'cái bánh quy'),
+    ],
+  },
+  {
+    npc: 'n_rosa', name: 'Rosa', stall: 'Farm stall',
+    goods: [
+      g('w_apple', 'one apple', 'two apples', 'quả táo'),
+      g('w_egg', 'one egg', 'two eggs', 'quả trứng'),
+      g('w_carrot', 'one carrot', 'two carrots', 'củ cà rốt'),
+      g('w_tomato', 'one tomato', 'two tomatoes', 'quả cà chua'),
+    ],
+  },
+];
+
+/** Sentences get longer with the level; `n` arrives already written out as words. */
+export const offerLine = (tier: number, n: string): Line =>
+  tier === 0 ? { en: `${cap(n)} coins, please?`, vi: 'Ngần này xu được không ạ?' }
+  : tier === 1 ? { en: `Can I have it for ${n} coins?`, vi: 'Bán cho cháu giá này được không?' }
+  : tier === 2 ? { en: `That is too expensive. How about ${n} coins?`, vi: 'Đắt quá. Giá này được không ạ?' }
+  : { en: `I would take it if you could make it ${n} coins.`, vi: 'Nếu bớt còn giá này thì cháu lấy.' };
+
+export const acceptLine = (tier: number, n: string): Line =>
+  tier < 3 ? { en: `OK. ${cap(n)} coins.`, vi: 'Được, giá đó nhé.' }
+  : { en: `All right, since you asked so nicely: ${n} coins.`, vi: 'Thôi được, cháu nói khéo quá.' };
+
+export const counterLine = (tier: number, n: string): Line =>
+  tier < 2 ? { en: `No, sorry. ${cap(n)} coins.`, vi: 'Không được. Giá mới đây.' }
+  : tier === 2 ? { en: `That is too low. How about ${n} coins?`, vi: 'Thấp quá. Giá này nhé?' }
+  : { en: `I cannot go that low, but I could do ${n} coins.`, vi: 'Thấp thế không bán được, nhưng bớt còn chừng này thì được.' };
+
+const cap = (s: string) => s[0].toUpperCase() + s.slice(1);

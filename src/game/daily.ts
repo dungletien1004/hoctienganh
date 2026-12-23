@@ -3,7 +3,7 @@ import { GROUP_PUZZLES, type GroupPuzzle } from '../content/daily';
 import { LEVELS, type Level, type Word } from '../content/types';
 import { levelIndex } from '../learning/proficiency';
 
-export type GameId = 'secret' | 'order' | 'dictation' | 'pairs' | 'groups' | 'radio' | 'mystery';
+export type GameId = 'secret' | 'order' | 'dictation' | 'pairs' | 'groups' | 'radio' | 'mystery' | 'market' | 'guest';
 export const GAME_PAY = 15;
 export const ALL_DONE_BONUS = 25;
 

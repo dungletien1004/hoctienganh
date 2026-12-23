@@ -556,6 +556,7 @@ async function interact() {
   if (target.kind === 'word' && activity?.touch?.(target.id)) return;
   if (target.kind === 'npc' && activity?.talk?.(target.id)) return void world.waveNpc(target.id);
   if (target.kind === 'garden') return garden(ctx);
+  if (target.kind === 'arcade') return dailyBoard(ctx, beginActivity);
   if (target.kind === 'page') return readPage(ctx, PAGES.find((p) => p.id === target.id)!);
   if (target.kind === 'boss') return void (await bossFight(target.id as ZoneId));
   if (target.kind === 'word') return void (await wordOrb(target.id));
@@ -797,6 +798,7 @@ function frame(now: number) {
     if (near) {
       const label = near.kind === 'npc' ? `💬 Nói chuyện với ${npcById(near.id).name}`
         : near.kind === 'garden' ? '🌱 Vào Vườn từ'
+        : near.kind === 'arcade' ? '🎲 Góc trò chơi'
         : near.kind === 'boss' ? '⚔️ Đấu Sương Chúa'
         : near.kind === 'page' ? '📄 Nhặt trang sách'
         : hunt ? '🎯 Chọn vật này'

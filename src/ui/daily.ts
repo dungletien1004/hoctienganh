@@ -11,6 +11,9 @@ import { level, speak, type Ctx } from './context';
 import type { Activity, Host } from './activity';
 import { radioActivity } from './radio';
 import { mysteryActivity, neighbours } from './mystery';
+import { marketGame } from './market';
+import { guestActivity } from './guest';
+import { openZones } from '../game/rules';
 
 interface Game {
   id: GameId; name: string; hint: string; needsVoice?: boolean;
@@ -234,7 +237,15 @@ const mystery: Game = {
   start: mysteryActivity,
 };
 
-export const GAMES: readonly Game[] = [mystery, radio, secret, pairs, order, dictation, groups];
+const market: Game = { id: 'market', name: '🛍️ Chợ phiên', hint: 'Mua đủ danh sách: nghe giá và trả giá', play: marketGame };
+
+const guest: Game = {
+  id: 'guest', name: '🛳️ Khách chuyến phà', hint: 'Hỏi khách thích gì rồi gợi ý đúng ba thứ',
+  locked: (c) => (openZones(c.save).has('village') ? '' : '🔒 Cần mở khu Làng'),
+  start: guestActivity,
+};
+
+export const GAMES: readonly Game[] = [guest, mystery, radio, secret, pairs, order, dictation, groups, market];
 
 const today = (c: Ctx) => {
   const day = dayKey();

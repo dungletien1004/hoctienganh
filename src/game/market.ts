@@ -1,0 +1,56 @@
+/** Market day: a list to buy with a purse that is only big enough if the player haggles. */
+import { SELLERS, type Good, type Seller } from '../content/market';
+import { seeded, shuffled } from './daily';
+
+export const MAX_OFFERS = 3;
+
+export interface Stall {
+  seller: Seller;
+  good: Good;
+  qty: 1 | 2;
+  /** the first price asked, and the lowest the seller will ever take */
+  ask: number;
+  floor: number;
+  /** three things the player may offer: one too low, one fair, one barely a discount */
+  offers: number[];
+  /** what "How much is it?" may have sounded like */
+  choices: number[];
+}
+
+export interface Market { purse: number; stalls: Stall[] }
+
+const ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve',
+  'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+
+export const inWords = (n: number): string => (n < 20 ? ONES[n] : TENS[Math.floor(n / 10)] + (n % 10 ? `-${ONES[n % 10]}` : ''));
+
+/** thirteen/thirty: the pair that only stress tells apart */
+const twin = (n: number) => (n >= 13 && n <= 19 ? (n - 10) * 10 : n >= 30 && n <= 90 && n % 10 === 0 ? n / 10 + 10 : null);
+
+/** `level` is an index into LEVELS. The same day and level give the same market. */
+export function makeMarket(day: string, level: number): Market {
+  const rand = seeded(`market:${day}`);
+  const int = (from: number, to: number) => from + Math.floor(rand() * (to - from + 1));
+  const count = level >= 2 ? 4 : 3;
+  const shelf = shuffled(SELLERS.flatMap((seller) => seller.goods.map((good) => ({ seller, good }))), rand);
+  const stalls = shelf.slice(0, count).map(({ seller, good }): Stall => {
+    const margin = level === 0 ? int(3, 4) : int(3, 6);
+    const ask = level === 0 ? int(margin + 3, 12) : level === 1 ? int(margin + 6, 20) : int(margin + 11, 50);
+    const floor = ask - margin;
+    const offers = [Math.max(2, floor - 3), floor + Math.floor(margin / 2), ask - 1];
+    const near = shuffled([ask - 2, ask - 1, ask + 1, ask + 2], rand);
+    const pair = twin(ask);
+    const choices = shuffled([...new Set([ask, ...(pair ? [pair] : []), ...near])].slice(0, 3), rand);
+    return { seller, good, qty: level >= 1 && rand() < 0.5 ? 2 : 1, ask, floor, offers, choices };
+  });
+  // half of all the room to haggle: paying the asking price everywhere runs out
+  const slack = Math.ceil(stalls.reduce((a, s) => a + s.ask - s.floor, 0) / 2);
+  return { stalls, purse: stalls.reduce((a, s) => a + s.floor, 0) + slack };
+}
+
+/** A fair offer is taken as it is; a low one only brings the price part of the way down. */
+export function haggle(stall: Stall, price: number, offer: number): { deal: boolean; price: number } {
+  if (offer >= stall.floor) return { deal: true, price: Math.min(offer, price) };
+  return { deal: false, price: stall.floor + Math.floor((price - stall.floor) / 2) };
+}

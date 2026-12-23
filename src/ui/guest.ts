@@ -1,0 +1,167 @@
+/** The ferry guest: ask what they like, suggest three things, walk to the place. */
+import { AXES, KIND_VI, KINDS, type Kind, type Option } from '../content/guest';
+import type { Line, SpotId } from '../content/types';
+import { fits, makeVisit, suggestion, wrongAxis } from '../game/guest';
+import { seeded, shuffled, tokens } from '../game/daily';
+import { applyAttempt, openZones } from '../game/rules';
+import { levelIndex } from '../learning/proficiency';
+import { SPOT_POS, zoneAt } from '../world/layout';
+import { sfx } from '../audio/audio';
+import { h, modal, toast, type Modal } from './dom';
+import { level, lineEl, speak, viMode, type Ctx } from './context';
+import type { Activity, Host } from './activity';
+
+const QUESTIONS = 5;
+
+export function guestActivity(c: Ctx, day: string, host: Host): Activity {
+  const lv = levelIndex(level(c));
+  const open = openZones(c.save);
+  const spots = (Object.keys(SPOT_POS) as SpotId[]).filter((s) => { const z = zoneAt(...SPOT_POS[s]); return !z || open.has(z); });
+  const visit = makeVisit(day, spots);
+  const hintAxis = AXES[visit.hint.kind][visit.hint.axis];
+  const hello: Line[] = [
+    { en: `Hello! I’m ${visit.name}, from ${visit.from}.`, vi: `Chào bạn! Mình là ${visit.name}, đến từ ${visit.from}.` },
+    hintAxis.hint[Number(visit.wants[visit.hint.kind][visit.hint.axis])],
+  ];
+  const heard: { q: string; a: Line }[] = [];
+  const chosen: Partial<Record<Kind, Option>> = {};
+  const tried = new Set<Kind>();
+  let view: 'ask' | 'suggest' = 'ask';
+  let met = false, hinted = false, reply: Line | null = null;
+  let m: Modal | null = null;
+
+  const target = () => (KINDS.every((k) => chosen[k]) ? chosen.place! : null);
+  const word = (id?: string) => c.words.find((w) => w.id === id);
+  const line = (l: Line) => lineEl(c, l, () => { hinted = true; });
+  const tell = (l: Line) => { reply = l; speak(c, l.en); };
+
+  const ask = (kind: Kind, axis: 0 | 1) => {
+    const a = AXES[kind][axis];
+    const a2 = lv >= 2 ? 1 : 0;
+    const q = a.ask[a2];
+    const answer = a.answer[a2][Number(visit.wants[kind][axis])];
+    heard.push({ q, a: answer });
+    speak(c, answer.en);
+    draw();
+  };
+
+  const right = (o: Option) => {
+    chosen[o.kind] = o;
+    sfx.good();
+    tell({ en: 'Oh, lovely! Thank you.', vi: 'Ôi, hay quá! Cảm ơn bạn.' });
+    if (!target()) return draw();
+    m?.close();
+    host.redraw();
+    toast(`🛳️ Dẫn ${visit.name} tới ${o.kind === 'place' ? o.vi : target()!.vi} nhé!`, 4000);
+  };
+
+  /** The suggestion has to be said: put the sentence together. */
+  const say = (o: Option, box: HTMLElement) => {
+    const sentence = suggestion(o, lv);
+    const words = tokens(sentence);
+    let bank = shuffled(words, seeded(`${day}:${sentence}`));
+    if (bank.join(' ') === sentence) bank = [...bank.slice(1), bank[0]];
+    const picks: number[] = [];
+    let slipped = false;
+    const paint = (note = '') => box.replaceChildren(
+      h('div', { class: 'instruction' }, `${o.name}: ghép câu để nói với ${visit.name}.`),
+      h('div', { class: 'built' }, picks.map((k) => bank[k]).join(' ')),
+      h('div', { class: 'row chips' }, ...bank.map((w, k) => h('button', { class: 'ghost', disabled: picks.includes(k), onclick: () => {
+        picks.push(k);
+        if (picks.length < bank.length) return paint();
+        const given = picks.map((i) => bank[i]).join(' ');
+        const ok = given === sentence;
+        const target = word(o.wordId);
+        if (target && !slipped) applyAttempt(c.save, { id: target.id, level: target.level, skill: 'grammar', ok, hinted: false, given, expected: sentence });
+        if (ok) { speak(c, sentence); return right(o); }
+        slipped = true;
+        sfx.bad();
+        picks.length = 0;
+        paint('Câu chưa đúng thứ tự, thử lại nhé.');
+      } }, w))),
+      h('div', { class: 'feedback', 'aria-live': 'polite' }, note));
+    // the cards make way, so the pieces fit on a small screen
+    m?.body.querySelectorAll('button.option').forEach((b) => b.remove());
+    paint();
+    box.scrollIntoView({ block: 'nearest' });
+  };
+
+  const suggest = (o: Option) => {
+    const ok = fits(o, visit.wants[o.kind]);
+    const want = visit.choices[o.kind].find((x) => fits(x, visit.wants[o.kind]))!;
+    const w = word(want.wordId);
+    // only the first pick says whether the answers were understood
+    if (w && !tried.has(o.kind)) applyAttempt(c.save, { id: w.id, level: w.level, skill: 'reading', ok, hinted: hinted || viMode(c) === 'show', given: o.name, expected: want.name });
+    tried.add(o.kind);
+    if (ok) {
+      reply = null; // an earlier complaint must not sit above the right pick
+      draw();
+      return say(o, m!.body.querySelector<HTMLElement>('.say')!);
+    }
+    sfx.bad();
+    tell(AXES[o.kind][wrongAxis(o, visit.wants[o.kind])].complain[Number(!visit.wants[o.kind][wrongAxis(o, visit.wants[o.kind])])]);
+    draw();
+  };
+
+  const card = (o: Option) => AXES[o.kind].map((a, i) => a.card[Number(o.at[i])]);
+
+  const draw = () => {
+    if (!m) return;
+    const tab = (id: typeof view, text: string) => h('button', { class: view === id ? 'primary' : 'ghost', 'aria-pressed': String(view === id), onclick: () => { view = id; reply = null; draw(); } }, text);
+    const body: HTMLElement[] = [...hello.map(line), h('div', { class: 'row' }, tab('ask', '❓ Hỏi'), tab('suggest', '💡 Gợi ý'))];
+    if (view === 'ask') {
+      const left = QUESTIONS - heard.length;
+      body.push(
+        ...heard.map((x) => h('div', {}, h('small', {}, `You: ${x.q}`), line(x.a))),
+        h('p', { class: 'vi' }, left ? `Còn ${left} câu hỏi.` : 'Hết câu hỏi rồi, gợi ý thôi.'),
+        ...KINDS.flatMap((kind) => AXES[kind].map((a, i) => {
+          const q = a.ask[lv >= 2 ? 1 : 0];
+          return h('button', { class: 'option', disabled: !left || heard.some((x) => x.q === q), onclick: () => ask(kind, i as 0 | 1) }, q);
+        })),
+      );
+    } else {
+      const kind = KINDS.find((k) => !chosen[k])!;
+      const box = h('div', { class: 'say' });
+      body.push(
+        ...(reply ? [line(reply)] : []),
+        h('p', {}, h('b', {}, `${KINDS.indexOf(kind) + 1}/3 · ${KIND_VI[kind]}?`)),
+        ...visit.choices[kind].map((o) => h('button', { class: 'option quest', onclick: () => suggest(o) },
+          h('span', {}, o.name), h('small', {}, card(o).map((x) => x.en).join(' · ')),
+          viMode(c) === 'show' ? h('small', { class: 'vi' }, `${o.vi}: ${card(o).map((x) => x.vi.replace(/\.$/, '')).join(', ')}`) : '')),
+        box,
+      );
+    }
+    m.body.replaceChildren(...body);
+  };
+
+  const meet = () => {
+    if (!met) { met = true; speak(c, hello.map((l) => l.en).join(' ')); host.redraw(); }
+    m = modal(`🛳️ ${visit.name}`);
+    draw();
+  };
+
+  toast('🛳️ Phà vừa cập bến! Đến gặp Captain Marlo để đón khách.', 4000);
+  return {
+    panel: () => [
+      h('b', {}, '🛳️ Khách chuyến phà'),
+      h('small', {}, target() ? `Dẫn ${visit.name} tới ${target()!.vi}.` : met ? `Gặp lại Captain Marlo để nói chuyện với ${visit.name}.` : 'Đến gặp Captain Marlo đón khách.'),
+      h('div', { class: 'row' }, h('button', { class: 'ghost small', onclick: host.quit }, 'Thôi')),
+    ],
+    marker: () => target()?.spot ?? 'dock',
+    talk(id) {
+      if (id !== 'n_marlo') return false;
+      if (target()) toast(`🛳️ ${visit.name} đang chờ bạn dẫn đường tới ${target()!.vi}.`);
+      else meet();
+      return true;
+    },
+    tick(x, z) {
+      const to = target();
+      if (!to) return;
+      const [tx, tz] = SPOT_POS[to.spot!];
+      if (Math.hypot(x - tx, z - tz) > 6.5) return;
+      const thanks = `This is perfect. Thank you for showing me ${to.name}!`;
+      speak(c, thanks);
+      host.end(`🛳️ ${visit.name}: “${thanks}”`);
+    },
+  };
+}

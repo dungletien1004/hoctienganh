@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as kit from './kit';
 import { bakeGeometry, bakedMesh, setModelGrey, wordModel, pageModel } from './models';
-import { landmarks } from './landmarks';
+import { ARCADE, landmarks } from './landmarks';
 import { buildGround, buildHalos, buildSea, buildSky, roadDistance, buildRain } from './scenery';
 import { createLife } from './life';
 import { makeCharacter, makePet, makeWisp, type Character } from './characters';
@@ -12,7 +12,7 @@ import { createFinale } from './finale';
 import { clamp, lerp, mulberry32 } from '../core/util';
 import { ZONES, type Npc, type SpotId, type Word, type ZoneId } from '../content/types';
 
-export interface Near { kind: 'npc' | 'word' | 'garden' | 'boss' | 'page'; id: string; }
+export interface Near { kind: 'npc' | 'word' | 'garden' | 'arcade' | 'boss' | 'page'; id: string; }
 export interface MoveInput { x: number; y: number; }
 
 interface WordObj { word: Word; node: THREE.Group; model: THREE.Group | null; icon: THREE.Sprite; label: THREE.Sprite | null; awake: boolean; x: number; z: number; }
@@ -660,6 +660,7 @@ export class World {
     // a grey word the player is standing closer to wins over a neighbour a few steps off
     if (npc && !(word && !word.awake && d(word.x, word.z) < d(npc.x, npc.z))) return { kind: 'npc', id: npc.npc.id };
     if (word) return { kind: 'word', id: word.word.id };
+    if (d(...ARCADE) < 4.8) return { kind: 'arcade', id: 'arcade' };
     for (const [id, b] of this.bosses) if (d(b.position.x, b.position.z) < 5.5) return { kind: 'boss', id };
     for (const [id, p] of this.pages) if (p.visible && d(p.position.x, p.position.z) < 2.6) return { kind: 'page', id };
     if (d(...SPOT_POS.garden) < 8) return { kind: 'garden', id: 'garden' };

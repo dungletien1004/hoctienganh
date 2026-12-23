@@ -534,3 +534,27 @@ Xếp theo tác động/công sức, việc đầu đáng làm nhất.
 | 8 | **Cắt chuỗi thẻ trong nhiệm vụ, cho làm trong thế giới.** "Grey Boxes" khoảng 14 màn liền, vừa xem thẻ "blue" là hỏi "blue". "Wren's Honey Cake" và "The Quiet Café" cũng nhiều phút đứng yên đọc bảng. Xen một việc đi/chạm vật sau 2 từ; hỏi lại từ sau đó vài màn. | Cao | Cao |
 
 Đã ổn so với các lần trước: được đi ngay trong phút đầu, nhiệm vụ đầu xong sau khoảng 1,5 phút, lúc quay lại biết ngay có gì để làm.
+
+## Lần 9 — Góc trò chơi và bản đồ mới (kiểm ở `244d9a3`, 2026-12-23)
+
+Bản chụp `git archive 244d9a3`, server riêng, tắt toàn bộ âm thanh. Kịch bản chạy 7 trò ở 360×640 và 1280×800, người mới và đã mở hết (B1); lời giải lấy từ dữ liệu game, nên **độ khó và độ vui chỉ là đánh giá của tôi**. Không có lỗi JavaScript, không thấy nút nào tràn ngang. Bản đồ đẹp, đọc được trên cả hai cỡ; khu khoá ghi rõ cần bao nhiêu từ.
+
+### Lỗi thật
+
+**L9-1. Đóng rồi mở lại là "cày" được trình độ (nặng) [chạy].** Trò chưa xong thì mở lại vẫn đúng câu đó. "Nghe rồi gõ": thấy "Câu đúng: …", đóng bảng, mở lại, gõ y hệt → ghi *nghe đúng*, +2 xu; lặp 3 lần được 3 bằng chứng đúng cho một câu. `skillLevel` chỉ cần 8 mẫu đạt 75%, nên vài phút là được công nhận trình độ. "Ghép câu" cùng kiểu (`src/ui/daily.ts:108,139`, đọc mã). "Chữ bí mật" mở lại được đủ 6 lượt [chạy]; "Bốn giỏ" được lại 4 lần sai [mã]. Sửa: lưu tiến độ ván trong ngày (câu đang làm, lượt còn lại), hoặc đã hiện đáp án thì câu đó không ghi bằng chứng nữa.
+
+**L9-2. Vụ mất đồ: đoán được mà không cần điều tra (vừa) [chạy].** Vừa nghe Pip là bốn nút buộc tội đã hiện; được đoán 2/4 nên đoán bừa trúng 50% (kịch bản đoán ngay người đầu và trúng, +40 xu vì là trò cuối). Ở B1 Pip không đưa manh mối nào. Đoán sai hết vẫn hiện "🎉 Xong rồi!" và trả đủ xu; bấm "Thôi" rồi vào lại thì được đoán lại. Sửa: chỉ cho buộc tội khi sổ có đủ manh mối; thua thì màn khác, trả ít hơn.
+
+**L9-3. Đài Tiếng Vọng: tiếng Việt lẫn mạo từ Anh (thấp) [chạy].** "Đầu tiên, đi tới **the fish stall**", "đi tới **the café**. À xin lỗi…" (`src/game/radio.ts:28-31`). Cần tên tiếng Việt cho địa điểm.
+
+**L9-4. Bốn giỏ, câu đố ghép từ: nhãn lặp (thấp) [chạy].** "sun + ___ · sun + ___", "book + ___ (book + ___)". `en` và `vi` giống nhau (`src/content/daily.ts`, `src/ui/daily.ts:212,229`). Cho nghĩa Việt thật (sunflower = hoa hướng dương…).
+
+**L9-5. Tải lại trang giữa Đài/Vụ án thì mất ván, không báo (thấp) [chạy với Đài].** Trên điện thoại, trình duyệt tự nạp lại tab là chuyện thường.
+
+### Khó hiểu hoặc chán, xếp theo tác động/công sức
+
+1. **Người mới không học được gì từ "Bốn giỏ":** 16 từ chưa dạy, chạm chỉ nghe, không có nghĩa; thua thì đáp án là một khối chữ đậm kín màn hình kèm 🎉. Cho xem nghĩa sau mỗi giỏ, đáp án thành 4 thẻ, bỏ 🎉 khi thua. Thêm "gần đúng, còn 1 từ lạ".
+2. **Kết quả trò nào cũng một kiểu** (🎉 + một dòng). "Đúng 4/5" không cho xem lại câu sai; "Lật cặp: 12 lượt" không biết tốt hay dở, không có kỷ lục.
+3. **Vụ mất đồ không chỉ đường:** sau khi nghe Pip, mũi tên tắt, người chơi không biết nghi phạm đứng đâu trên đảo. Đánh dấu họ trên bản đồ mới.
+4. **Dòng nhân chứng** "Suri và Mr. Quill và Captain Marlo" → dùng dấu phẩy.
+5. **"Chữ bí mật" nhận mọi chuỗi** ("abc"), nên dò chữ cái dễ hơn nghĩ ra từ. Người mới gặp từ 3 chữ và được gợi ý nghĩa thì gần như chắc trúng; có thể chấp nhận, nhưng nên hiện bàn chữ cái đã loại.

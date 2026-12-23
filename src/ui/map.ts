@@ -7,6 +7,7 @@ import { ZONES, type ZoneId } from '../content/types';
 import { openZones } from '../game/rules';
 import { mulberry32 } from '../core/util';
 import { ISLAND_RADIUS, SPOT_POS, ZONE_INFO, zoneAt } from '../world/layout';
+import { ARCADE } from '../world/landmarks';
 import { coastRadius, groundZoneAt, roadDistance, roadWarp, ROADS } from '../world/scenery';
 import { h, modal } from './dom';
 import type { Ctx } from './context';
@@ -224,6 +225,18 @@ const falls: Draw = (g) => {
   for (const x of [-0.5, 0.6]) line(g, '#fff', 0.4, x, -4, x, 0.6);
   for (const x of [-1.6, 0, 1.6]) disc(g, '#f4fdff', x, 1.6, 0.9, 0.2);
 };
+/** the game corner: striped booth under a great die */
+const gameBooth: Draw = (g) => {
+  rect(g, '#4a3670', -4, -4, 8, 4.2);
+  rect(g, '#fff6e5', -3.4, -1.8, 6.8, 2);
+  for (let i = 0; i < 6; i++) rect(g, i % 2 ? '#f2c14e' : '#7a4fb5', -4.8 + i * 1.6, -5.6, 1.6, 2);
+  g.save();
+  g.translate(0, -8.4);
+  g.rotate(0.2);
+  rect(g, '#fffaf0', -2.4, -2.4, 4.8, 4.8);
+  for (const [x, y] of [[-1.2, -1.2], [1.2, -1.2], [0, 0], [-1.2, 1.2], [1.2, 1.2]]) disc(g, '#d9483f', x, y, 0.55, 0.15);
+  g.restore();
+};
 const warehouse: Draw = (g) => { house('#d98a4f', '#2f6fa8', 9)(g); };
 const crane: Draw = (g) => {
   line(g, '#6b4226', 1.1, -1.2, 0, 0, -10, 1.2, 0);
@@ -289,6 +302,7 @@ const MARKS: Mark[] = [
   { p: at('cafe', -3, -1), draw: house('#f3d9b1', '#8a5a9e', 8), name: 'Café', rank: 5 }, { p: at('red_house', -2, 4), draw: house('#f0a08a', '#b8433a') },
   { p: at('blue_house', 3, -1), draw: house('#bcd9ee', '#3f6fa8') }, { p: [-15.5, 2], draw: house('#fbe3a2', '#e8743b', 6) }, { p: [13, 34], draw: house('#d9ecc2', '#c4573f', 6) },
   { p: at('market_stall', 1, -1), draw: stall('#e8544a'), name: 'Market', rank: 4 }, { p: at('well', 0, -1), draw: well, tall: 5, name: 'Well', rank: 2 },
+  { p: ARCADE, draw: gameBooth, tall: 12, name: 'Games', rank: 8 },
   // farm
   { p: [-55.5, 31], draw: windmill, tall: 15, name: 'Windmill', rank: 6 }, { p: at('barn', -2, -1), draw: barn, name: 'Barn', rank: 7 }, { p: [-60, 8], draw: silo },
   { p: at('apple_tree', 0, -1), draw: (g) => { round('#5f9e47')(g); for (const [x, y] of [[-1, -3], [0.9, -4], [0.8, -2.2]]) disc(g, '#e8484a', x, y, 0.55, 0.2); }, name: 'Apple Tree', rank: 2 },
