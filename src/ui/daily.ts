@@ -1,0 +1,225 @@
+/** The game corner: short games that change every day. */
+import type { Skill, Word } from '../content/types';
+import { dayKey } from '../core/util';
+import { applyAttempt, reviewQueue } from '../game/rules';
+import {
+  ALL_DONE_BONUS, GAME_PAY, dictationRound, markGuess, orderRound, pairsRound, plain, secretWord, seeded, shuffled, tokens, type GameId,
+} from '../game/daily';
+import { canSpeak, sfx } from '../audio/audio';
+import { h, modal, toast, type Modal } from './dom';
+import { level, speak, type Ctx } from './context';
+
+interface Game { id: GameId; name: string; hint: string; needsVoice?: boolean; play(c: Ctx, m: Modal, day: string, done: (line: string) => void): void }
+
+const attempt = (c: Ctx, w: Word, skill: Skill, ok: boolean, given: string, expected: string, hinted = false) =>
+  applyAttempt(c.save, { id: w.id, level: w.level, skill, ok, hinted, given, expected });
+
+const feedbackEl = () => h('div', { class: 'feedback', 'aria-live': 'polite' });
+
+const typed = (label: string, onSend: (value: string) => void) => {
+  const input = h('input', { type: 'text', 'aria-label': label, placeholder: label, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
+  const send = () => { const v = input.value.trim(); if (v) onSend(v); };
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') send(); });
+  return { input, row: h('div', { class: 'row' }, input, h('button', { class: 'primary', onclick: send }, 'Gửi')) };
+};
+
+const secret: Game = {
+  id: 'secret', name: '🔐 Chữ bí mật', hint: 'Đoán từ trong 6 lượt nhờ màu các chữ cái',
+  play(c, m, day, done) {
+    const w = secretWord(c.words, level(c), day);
+    const n = w.en.length;
+    let left = 6;
+    const board = h('div', { class: 'guesses' });
+    const note = feedbackEl();
+    const say = () => { note.textContent = `Từ có ${n} chữ cái. Còn ${left} lượt.${left <= 3 ? ` Gợi ý: ${w.vi}.` : ''}`; };
+    const { input, row } = typed('Gõ một từ tiếng Anh', (value) => {
+      const guess = value.toLowerCase();
+      if (!/^[a-z]+$/.test(guess) || guess.length !== n) { note.textContent = `Cần đúng ${n} chữ cái (a–z).`; return; }
+      input.value = '';
+      left--;
+      board.append(h('div', { class: 'guess' }, ...markGuess(guess, w.en).map((mark, i) =>
+        h('span', { class: `tile ${mark}`, 'aria-label': `${guess[i]}: ${mark === 'hit' ? 'đúng chỗ' : mark === 'near' ? 'sai chỗ' : 'không có'}` }, guess[i]))));
+      const won = guess === w.en;
+      if (!won && left) return say();
+      // a lucky or unlucky guess says little; only an unaided solve counts, and lightly
+      if (won) attempt(c, w, 'writing', true, guess, w.en, true);
+      won ? sfx.good() : sfx.bad();
+      speak(c, w.en);
+      done(`${won ? 'Đoán ra rồi!' : 'Lần này chưa ra.'} ${w.icon} ${w.en} = ${w.vi}. “${w.ex}”`);
+    });
+    m.body.replaceChildren(h('div', { class: 'instruction' }, '🟩 đúng chữ đúng chỗ · 🟨 có nhưng sai chỗ · ⬜ không có'), board, note, row);
+    say();
+    input.focus();
+  },
+};
+
+/** One question at a time, five questions, a score at the end. */
+function series(words: Word[], m: Modal, ask: (w: Word, i: number, next: (ok: boolean) => void) => HTMLElement[], done: (line: string) => void) {
+  let i = 0, right = 0;
+  const show = () => {
+    if (i >= words.length) return done(`Đúng ${right}/${words.length} câu.`);
+    const at = i;
+    m.body.replaceChildren(h('div', { class: 'instruction' }, `Câu ${at + 1}/${words.length}`), ...ask(words[at], at, (ok) => {
+      if (at !== i) return;
+      if (ok) right++;
+      i++;
+      show();
+    }));
+  };
+  show();
+}
+
+const order: Game = {
+  id: 'order', name: '🧩 Ghép câu', hint: 'Xếp lại năm câu bị Sương xáo tung',
+  play(c, m, day, done) {
+    series(orderRound(c.words, level(c), day), m, (w, i, next) => {
+      const answer = tokens(w.ex);
+      const rand = seeded(`${day}:${i}`);
+      let bank = shuffled(answer, rand);
+      if (bank.join(' ') === answer.join(' ')) bank = [...bank.slice(1), bank[0]];
+      const chosen: number[] = [];
+      let tries = 0, settled = false;
+      const line = h('div', { class: 'built' });
+      const chips = h('div', { class: 'row chips' });
+      const note = feedbackEl();
+      const draw = () => {
+        line.replaceChildren(...chosen.map((k) => h('button', { class: 'ghost', onclick: () => { if (!settled) { chosen.splice(chosen.indexOf(k), 1); draw(); } } }, bank[k])));
+        chips.replaceChildren(...bank.map((word, k) => h('button', { class: 'ghost', disabled: chosen.includes(k), onclick: () => {
+          if (settled) return;
+          chosen.push(k);
+          draw();
+          if (chosen.length === bank.length) check();
+        } }, word)));
+      };
+      const check = () => {
+        const given = chosen.map((k) => bank[k]).join(' ');
+        const ok = plain(given) === plain(w.ex);
+        tries++;
+        if (tries === 1) attempt(c, w, 'grammar', ok, given, w.ex);
+        if (!ok && tries < 2) {
+          sfx.bad();
+          note.textContent = 'Chưa đúng thứ tự. Chạm một từ để gỡ ra, hoặc xếp lại.';
+          chosen.length = 0;
+          return draw();
+        }
+        settled = true;
+        ok ? sfx.good() : sfx.bad();
+        speak(c, w.ex);
+        note.replaceChildren(h('div', {}, `${ok ? '✓' : 'Đáp án:'} ${w.ex}`), h('div', { class: 'vi' }, w.exVi),
+          h('button', { class: 'primary', onclick: () => next(ok) }, 'Tiếp'));
+      };
+      draw();
+      return [h('div', { class: 'vi' }, w.exVi), line, chips, note];
+    }, done);
+  },
+};
+
+const dictation: Game = {
+  id: 'dictation', name: '🎧 Nghe rồi gõ', hint: 'Năm câu từ đài tiếng vọng, gõ lại điều bạn nghe', needsVoice: true,
+  play(c, m, day, done) {
+    series(dictationRound(c.words, level(c), day), m, (w, _i, next) => {
+      const note = feedbackEl();
+      let answered = false;
+      const { input, row } = typed('Gõ câu bạn nghe', (value) => {
+        if (answered) return;
+        answered = true;
+        const ok = plain(value) === plain(w.ex);
+        attempt(c, w, 'listening', ok, value, w.ex);
+        ok ? sfx.good() : sfx.bad();
+        note.replaceChildren(h('div', {}, `${ok ? '✓' : 'Câu đúng:'} ${w.ex}`), h('div', { class: 'vi' }, w.exVi),
+          h('button', { class: 'primary', onclick: () => next(ok) }, 'Tiếp'));
+      });
+      speak(c, w.ex);
+      setTimeout(() => input.focus(), 0);
+      return [h('div', { class: 'row' },
+        h('button', { class: 'speak huge', 'aria-label': 'Nghe lại', onclick: () => speak(c, w.ex) }, '🔊'),
+        h('button', { class: 'ghost', onclick: () => speak(c, tokens(w.ex).join(', ')) }, '🐢 Từng từ')), row, note];
+    }, done);
+  },
+};
+
+const pairs: Game = {
+  id: 'pairs', name: '🃏 Lật cặp', hint: 'Tìm sáu cặp từ và nghĩa, càng ít lượt càng hay',
+  play(c, m, day, done) {
+    const words = pairsRound(c.words, level(c), day, reviewQueue(c.save, new Set(c.words.map((w) => w.id)), 6));
+    const cards = shuffled(words.flatMap((w) => [{ w, text: w.en, en: true }, { w, text: w.vi, en: false }]), seeded(`board:${day}`));
+    let open: number[] = [], turns = 0, locked = false;
+    const solved = new Set<string>();
+    const note = feedbackEl();
+    const grid = h('div', { class: 'cards' });
+    const draw = () => grid.replaceChildren(...cards.map((card, k) => {
+      const up = open.includes(k) || solved.has(card.w.id);
+      return h('button', { class: `card${solved.has(card.w.id) ? ' solved' : ''}`, disabled: up, 'aria-label': up ? card.text : `Thẻ ${k + 1}`, onclick: () => {
+        if (locked) return;
+        open.push(k);
+        if (card.en) speak(c, card.text);
+        if (open.length === 2) {
+          turns++;
+          const [a, b] = open.map((j) => cards[j]);
+          if (a.w.id === b.w.id) {
+            solved.add(a.w.id);
+            open = [];
+            sfx.good();
+          } else {
+            locked = true;
+            setTimeout(() => { open = []; locked = false; draw(); }, 900);
+          }
+        }
+        note.textContent = `Lượt: ${turns}`;
+        draw();
+        if (solved.size === words.length) done(`Xong sau ${turns} lượt.`);
+      } }, up ? card.text : '❔');
+    }));
+    draw();
+    m.body.replaceChildren(grid, note);
+  },
+};
+
+export const GAMES: readonly Game[] = [secret, pairs, order, dictation];
+
+const today = (c: Ctx) => {
+  const day = dayKey();
+  if (c.save.games.day !== day) c.save.games = { ...c.save.games, day, done: [] };
+  return day;
+};
+
+export const gamesLeft = (c: Ctx) => {
+  today(c);
+  return GAMES.filter((g) => !c.save.games.done.includes(g.id) && (!g.needsVoice || canSpeak())).length;
+};
+
+function finish(c: Ctx, id: GameId): number {
+  today(c);
+  if (c.save.games.done.includes(id)) return 0;
+  if (!c.save.games.done.length) c.save.games.stamps++;
+  c.save.games.done.push(id);
+  let pay = GAME_PAY;
+  if (!gamesLeft(c)) pay += ALL_DONE_BONUS;
+  c.save.coins += pay;
+  c.save.xp += 10;
+  sfx.coin();
+  return pay;
+}
+
+export function dailyBoard(c: Ctx) {
+  const day = today(c);
+  const m = modal('🎲 Góc trò chơi hôm nay', { wide: true });
+  const menu = () => {
+    m.body.replaceChildren(
+      h('p', {}, gamesLeft(c) ? 'Mỗi ngày một ván mới. Chơi trò nào cũng được, bỏ lỡ cũng không mất gì.' : 'Bạn đã chơi hết hôm nay. Mai có ván mới!'),
+      ...GAMES.map((g) => {
+        const played = c.save.games.done.includes(g.id);
+        const mute = g.needsVoice && !canSpeak();
+        return h('button', { class: 'option quest', disabled: played || mute, onclick: () => g.play(c, m, day, (line) => {
+          const pay = finish(c, g.id);
+          c.commit();
+          if (pay) toast(`🎲 +${pay} 🪙`);
+          m.body.replaceChildren(h('div', { class: 'big-icon' }, '🎉'), h('p', { class: 'prompt' }, line),
+            h('button', { class: 'primary', onclick: menu }, 'Trò khác'));
+        }) }, h('span', {}, `${played ? '✅ ' : ''}${g.name}`), h('small', {}, mute ? 'Máy này không có giọng đọc' : g.hint));
+      }),
+      h('p', { class: 'vi' }, `📮 Số ngày đã ghé: ${c.save.games.stamps}`),
+    );
+  };
+  menu();
+}

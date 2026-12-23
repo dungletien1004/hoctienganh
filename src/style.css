@@ -159,3 +159,15 @@ label.check { grid-template-columns: auto 1fr; gap: 10px; align-items: start; fo
   .tracker.placing button.ghost { padding: 2px 8px; }
   .tracker.placing > b, .tracker.placing > small { display: none; }
 }
+
+.guesses { display: grid; gap: 6px; justify-items: center; }
+.guess { display: flex; gap: 6px; }
+.tile { width: 40px; height: 40px; border-radius: 8px; display: grid; place-items: center; font-weight: 800; text-transform: uppercase; color: #fff; background: #8d93a1; }
+.tile.hit { background: #2f8f4e; }
+.tile.near { background: #b7860b; }
+.built { min-height: 44px; display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 2px dashed #c9b99a; padding: 4px 0; }
+.chips { flex-wrap: wrap; }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.card { min-height: 64px; border-radius: 12px; border: 2px solid #3d5a80; background: #eef3fb; font: inherit; font-weight: 700; color: #22324a; cursor: pointer; overflow-wrap: anywhere; }
+.card.solved { background: #dff3e2; border-color: #2f8f4e; }
+@media (min-width: 640px) { .cards { grid-template-columns: repeat(4, 1fr); } }

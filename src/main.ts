@@ -1,3 +1,4 @@
+import { dailyBoard, gamesLeft } from './ui/daily';
 import { LETTER_AFTER } from './content/letter';
 import { blank } from './learning/challenge';
 import './style.css';
@@ -69,6 +70,7 @@ menus.append(
   menuButton('📒', 'Sổ tay', () => notebook(ctx)),
   menuButton('🗺️', 'Bản đồ', () => map(ctx, [world.pos.x, world.pos.z], world.target, travel)),
   menuButton('🌱', 'Vườn', () => garden(ctx)),
+  menuButton('🎲', 'Trò chơi', () => dailyBoard(ctx)),
   menuButton('💼', 'Việc làm', () => jobBoard(ctx, startErrands, startHunt, startPlacing)),
   menuButton('👂', 'Tai thính', () => earGame(ctx)),
   menuButton('📅', 'Hôm nay', () => daily(ctx)),
@@ -467,6 +469,7 @@ function ending() {
   m.body.append(
     h('p', { class: 'prompt' }, '“The island can speak again.”'),
     h('ul', { class: 'recap' },
+      gamesLeft(ctx) ? h('li', {}, `🎲 ${gamesLeft(ctx)} trò chơi mới hôm nay`) : '',
       h('li', {}, `🎨 ${words} từ đã trở lại`),
       h('li', {}, `📜 ${save.questsDone.length} nhiệm vụ đã hoàn thành`),
       h('li', {}, `📄 ${save.pages.length} trang sách đã đọc`),

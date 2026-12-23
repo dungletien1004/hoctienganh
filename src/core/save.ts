@@ -44,6 +44,8 @@ export interface SaveData {
   shifts: number;
   daily: { day: string; reviews: number; awakened: number; wisps: number; claimed: boolean; jobs: number };
   streak: { last: string; days: number };
+  /** daily games finished on `day`, and how many days had at least one */
+  games: { day: string; done: string[]; stamps: number };
   settings: { music: number; sfx: number; voiceRate: number; viHints: 'auto' | 'always' | 'never'; quality: 'high' | 'low'; mic: boolean; bigText: boolean };
   playSeconds: number;
 }
@@ -77,6 +79,7 @@ export function newSave(): SaveData {
     shifts: 0,
     daily: { day: dayKey(), reviews: 0, awakened: 0, wisps: 0, claimed: false, jobs: 0 },
     streak: { last: '', days: 0 },
+    games: { day: '', done: [], stamps: 0 },
     settings: { music: 0.35, sfx: 0.7, voiceRate: 0.9, viHints: 'auto', quality: 'high', mic: false, bigText: false },
     playSeconds: 0,
   };
@@ -95,6 +98,7 @@ export function migrate(raw: unknown): SaveData | null {
     evidence: { ...base.evidence, ...r.evidence },
     daily: { ...base.daily, ...r.daily },
     streak: { ...base.streak, ...r.streak },
+    games: { ...base.games, ...r.games },
     settings: { ...base.settings, ...r.settings },
   };
   // a damaged or hand-edited file must not leave a field the game cannot read
