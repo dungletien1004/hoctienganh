@@ -11,6 +11,9 @@ import { level, speak, speakButton, viMode, type Ctx } from './context';
 import { h, onEnter, type Modal } from './dom';
 import { attempt, easy, feedbackEl, lvOf, roundFor, tell, typed, type Done } from './round';
 
+/** everyday words of three to six letters that the island does not teach but a player may well guess */
+const COMMON = ('able about above add after again age ago air all almost alone along also always and angry animal any arm art ask aunt autumn away back bad ball band bank base bath beach bean bear beat bed been before began behind below best better big bike bill bird bit bite black block blood blow blue board body bone born both bottle bottom bowl bread break bridge bright bring broke brown build burn bus busy but buy cake call came camera camp candle card care carry case catch cause chair chance change cheap check child city class clean clear climb close cloud club coast coat coffee cold come cook cool copy corner cost cough count course cover crazy cross crowd cry cup cut dad dance danger dark date dead deal dear death deep desk did die dinner dirty dish does done door down draw dream dress drive drop dry during each early earth east easy edge eight either else empty end enjoy enter even ever every exam eye face fact fail fall family famous far fast fat father fear feel feet few field fight fill film find fine finger finish fire first five fix flat floor fly follow food foot forest forget form four free fresh from front fruit full fun funny game gave get gift girl give glad glass goal goat gold gone great green grew ground group grow guess guest guide had hair half hall hand happen hard has hat hate have head health hear heart heat heavy help her here high hill him his hit hobby hold hole home hope hot hotel hour how huge hurry hurt ice idea ill inside into iron island its job join joke jump just keep kept key kid kill kind king knee knew knife know lady land large last late laugh law lazy learn leave left leg lemon less let level life lift like line lion lip list listen live local lock long look lose lost lot loud love low luck lucky lunch mad made main make many march mark market may maybe meal mean meat meet men metal middle might mile milk mind mine minute mirror miss mix mobile model modern moment money monkey month moon more most mother mouse mouth move movie much museum must name near nearly neck need never new news next nice night nine none noise north nose note notice now number nurse off offer office often oil old once only onion open orange order other our out over own page pain paint pair paper parent park part party pass past path pay pen people pepper person phone photo pick piece pilot pink place plan plane plate play please plus point police pool poor post potato pound power press pretty price print prize public pull push put queen quick quiet quite race radio rain read ready real really red rest rice rich ride right ring river road rock roof room round rule run sad safe said salad salt same sand save saw say school score sea seat second see seem seen sell send sent seven shape share sharp she ship shirt shoe shop short should shout show shower shut sick side sign simple since sing sister sit six size skin skirt sky sleep slow smart smell smile smoke snow social sock soft some song soon sorry sort sound south space speak speed spell spend spoon sport spring stage stair stand star start state stay steal step still stone stop store storm story street strong such sugar suit summer sun sure sweet swim table take talk tall taste taxi tea teach team tell ten test text than that their them then there these they thin thing think third this those three throw ticket tidy tie time tired title today tooth top total touch tour tower town toy trade train travel treat tree trip truck true trust try turn twelve twenty twice two type uncle under unit until use useful usual very video view village visit voice wait wake walk wall want war warm was wash watch water wave way weak wear week weight well went were west wet what wheel when where which while white who whole why wide wife wild will win wind window wine winter wish with without woman wood word wore work world worry worse worst worth would write wrong yard year yellow yes yet young your zero zoo').split(' ');
+
 const asMissed = (w: Word): Missed => ({ en: w.en, vi: w.vi });
 
 // ---------- the secret word ----------
@@ -30,7 +33,7 @@ export function secretGame(c: Ctx, m: Modal, day: string, done: Done) {
   // the letters below are the keyboard on a phone; its own one would cover them
   if (matchMedia('(pointer: coarse)').matches) input.inputMode = 'none';
   const left = () => turns - guesses.length;
-  const known = new Set(c.words.map((x) => x.en));
+  const known = new Set([...c.words.map((x) => x.en), ...COMMON]);
 
   const draw = () => {
     const seen = lettersSeen(guesses, w.en);
@@ -54,7 +57,7 @@ export function secretGame(c: Ctx, m: Modal, day: string, done: Done) {
     // the island knows few words, so a stranger is only asked about, never refused
     if (!replaying && guess !== w.en && !known.has(guess) && doubted !== guess) {
       doubted = guess;
-      note.textContent = `Mình không biết từ “${guess}”. Nếu bạn chắc đó là từ tiếng Anh thì bấm Gửi lần nữa. Chưa mất lượt.`;
+      note.textContent = `Sổ của mình chưa có từ “${guess}”. Bạn thấy đúng là từ tiếng Anh thì bấm Gửi lần nữa. Chưa mất lượt.`;
       return input.focus();
     }
     input.value = '';

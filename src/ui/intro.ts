@@ -90,7 +90,7 @@ export function placementTest(c: Ctx): Promise<void> {
             h('div', { class: 'row' },
               h('button', { class: 'ghost', onclick: () => unsure(null) }, '🤷 Không biết'),
               h('button', { class: 'ghost small', onclick: () => { c.save.placed = result(p); finish(); } }, 'Dừng ở đây')));
-          const r = await Promise.race([ask(c, ch, wrap), new Promise<null>((done) => (unsure = done))]);
+          const r = await Promise.race([ask(c, ch, wrap, { skip: true }), new Promise<null>((done) => (unsure = done))]);
           if (c.save.placed) return;
           p = answer(p, !!r?.ok);
         }

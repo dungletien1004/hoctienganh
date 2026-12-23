@@ -140,6 +140,7 @@ export function outingActivity(c: Ctx, npc: { id: string; name: string }, tasks:
 
   setTimeout(begin, 0);
   return {
+    helped: () => { peeked = true; },
     asks: () => { const t = now(); return !t || ended ? null : 'word' in t ? { word: t.word.id } : { stone: solved ? -1 : labels.indexOf(sentence(t).answer) }; },
     panel: () => {
       const t = now();

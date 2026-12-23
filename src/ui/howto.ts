@@ -1,7 +1,9 @@
 /** Before a round: what the game is about, one worked example, how hard it should be. The full rules come before the first go, then on request. */
 import { ABOUT, easeOf, setEase, type Ease, type GameId } from '../game/daily';
 import { h, modal, type Child } from './dom';
-import type { Ctx } from './context';
+import { level, type Ctx } from './context';
+import { levelIndex } from '../learning/proficiency';
+import { LEVEL_NAMES } from './panels';
 import { momoPicture } from './momo';
 
 interface How {
@@ -68,7 +70,8 @@ export function easeRow(c: Ctx, id: GameId): HTMLElement {
   const box = h('div', { class: 'ease' });
   const draw = () => box.replaceChildren(
     h('div', { class: 'ease-row', role: 'group', 'aria-label': 'Độ khó' }, ...EASE.map(([e, name]) => h('button', { class: `ease-btn${easeOf(id) === e ? ' on' : ''}`, 'aria-pressed': String(easeOf(id) === e), onclick: () => { setEase(c.save.games, id, e); draw(); } }, name))),
-    h('small', { class: 'hint' }, EASE.find(([e]) => e === easeOf(id))![2]));
+    // said on the list as well: the two must not contradict each other
+    h('small', { class: 'hint' }, easeOf(id) === 0 && levelIndex(ABOUT[id].from) > levelIndex(level(c)) ? `Trò này hợp từ mức ${LEVEL_NAMES[ABOUT[id].from]}, hơi cao so với bạn. Chọn 🌱 Dễ để có thêm trợ giúp.` : EASE.find(([e]) => e === easeOf(id))![2]));
   draw();
   return box;
 }

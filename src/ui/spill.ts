@@ -16,7 +16,7 @@ export interface Ground {
 
 /** `name` is whoever's cart tipped over. `over(coins)` is called once, 0 when the player walks off or gives up. */
 export function spillActivity(c: Ctx, name: string, spill: Spill, ground: Ground, start: [number, number], over: (coins: number) => void): Activity {
-  let hinted = false, shown = !canSpeak(), tries = 0, standing = -1, ended = false;
+  let hinted = false, shown = !canSpeak(), tries = 0, standing: number | null = null, ended = false;
   const end = (coins: number) => { if (ended) return; ended = true; ground.takeDrop(null); over(coins); };
   const say = () => speak(c, spill.say);
   const vi = (text: string) => (viMode(c) === 'english' ? '' : ` (${text})`);
@@ -33,6 +33,8 @@ export function spillActivity(c: Ctx, name: string, spill: Spill, ground: Ground
       if (ended) return;
       if (Math.hypot(x - start[0], z - start[1]) > 34) return end(0);
       const at = ground.dropAt();
+      // where the player happens to stand when it all falls down is not an answer
+      if (standing === null) { standing = at; return; }
       if (at === standing) return;
       standing = at;
       if (at < 0) return;

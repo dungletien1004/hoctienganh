@@ -27,6 +27,8 @@ export interface Activity {
   arrow?(): { x: number; z: number } | null;
   /** where to go next, for someone who has been lost for a while: main.ts turns the arrow on by itself */
   help?(): { spot: SpotId } | { x: number; z: number } | null;
+  /** the arrow has just come on by itself: the answer being looked for counts as helped */
+  helped?(): void;
   /** return true when the meeting belongs to this game */
   talk?(npcId: string): boolean;
   touch?(wordId: string): boolean;

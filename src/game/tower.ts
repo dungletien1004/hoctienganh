@@ -87,7 +87,9 @@ export function doors(s: SaveData, climb: Climb, shelf: Shelf, base: Level, rand
     const room: Room = shelf.voice && rand() < 0.5 ? 'ear' : 'meaning';
     if (word) out.push({ room, level: word.level, climb: 1, id: word.id, kind: KIND[room] });
   }
-  for (const [lv, climbBy] of out.length ? [[hard, 2]] as const : [[plain, 1], [hard, 2]] as const) {
+  // the harder door of a beginner's first floors is another kind of question, not a level they have never seen
+  const up = gentle(base) && climb.height < SAFE_FLOORS ? plain : hard;
+  for (const [lv, climbBy] of out.length ? [[up, 2]] as const : [[plain, 1], [up, 2]] as const) {
     const order = rooms.filter((r) => !out.some((d) => d.room === r)).map((r) => ({ r, k: rand() })).sort((a, b) => a.k - b.k).map((x) => x.r);
     for (const room of order) {
       const id = furnish(s, climb, shelf, room, lv, rand);

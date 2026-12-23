@@ -106,7 +106,7 @@ export function youChose(c: Ctx, given: string, typed = false): string {
 /** `kind` and `skill` are how it was really answered: the player may choose to type instead. */
 export interface Answer { ok: boolean; given: string; hinted: boolean; kind?: Challenge['kind']; skill?: Challenge['skill'] }
 
-export function ask(c: Ctx, ch: Challenge, body: HTMLElement, opts: { grade?: boolean } = {}): Promise<Answer | null> {
+export function ask(c: Ctx, ch: Challenge, body: HTMLElement, opts: { grade?: boolean; /** the caller has its own way past the question */ skip?: boolean } = {}): Promise<Answer | null> {
   return new Promise((resolve) => {
     let hinted = false;
     let answered = false;
@@ -222,7 +222,7 @@ export function ask(c: Ctx, ch: Challenge, body: HTMLElement, opts: { grade?: bo
     } else options();
 
     // admitting it beats a lucky guess: it counts as a miss and shows the answer
-    const forgot = opts.grade !== false && ch.kind !== 'speak' ? h('button', { class: 'ghost small forgot', onclick: () => { forgot!.remove(); submit(FORGOT); } }, '🤷 Chưa nhớ') : null;
+    const forgot = opts.grade !== false && !opts.skip && ch.kind !== 'speak' ? h('button', { class: 'ghost small forgot', onclick: () => { forgot!.remove(); submit(FORGOT); } }, '🤷 Chưa nhớ') : null;
     const box = h('div', { class: 'challenge' }, ...head, area, forgot ?? '', feedback);
     // development only: lets the simulated players in tests/playtest.mjs know what a right answer is
     if (import.meta.env.DEV) Object.assign(box.dataset, { answer: ch.answer, level: ch.level, kind: ch.kind });

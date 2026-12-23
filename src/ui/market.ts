@@ -130,8 +130,8 @@ export function marketGame(c: Ctx, m: Modal, day: string, done: Done) {
         sfx.coin();
         next(true);
       } }, `I will take ${s.qty === 2 ? 'them' : 'it'}. (${now} 🪙)`, g.of(`Mua luôn, giá ${now} xu.`)),
-      now > money ? h('p', { class: 'hint' }, 'Túi chưa đủ. Trả giá thấp hơn, hoặc bỏ món này.') : null,
-      offers.length ? h('p', { class: 'hint' }, `Hoặc trả giá thấp hơn. Còn ${turns} lần trả giá; thấp quá thì người bán không chịu.`) : null,
+      now > money ? h('p', { class: 'hint' }, offers.length ? 'Túi chưa đủ. Trả giá thấp hơn, hoặc bỏ món này.' : 'Túi chưa đủ và người bán không bớt nữa. Đành bỏ món này.') : null,
+      offers.length ? h('p', { class: 'hint' }, `Hoặc trả giá thấp hơn. ${Math.min(turns, offers.length) === 1 ? 'Đây là lần trả giá cuối' : `Còn ${Math.min(turns, offers.length)} lần trả giá`}; thấp quá thì người bán không chịu.`) : null,
       ...offers.map((n) => {
         const line = offerLine(tier, inWords(n));
         return h('button', { class: 'option two-line', onclick: () => {

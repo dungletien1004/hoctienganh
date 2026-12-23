@@ -42,6 +42,8 @@ const STARTERS = new Set(['i', 'my', 'it', 'the', 'we', 'he', 'she', 'they', 'yo
 /** the plain form and the past of common verbs, where the two differ and neither is another word: "had say", "can went" */
 const BARE = new Set(['say', 'go', 'eat', 'see', 'take', 'give', 'write', 'speak', 'know', 'make', 'buy', 'think', 'tell', 'forget', 'begin', 'choose', 'bring', 'teach', 'lose', 'meet', 'feel', 'become']);
 const PAST = new Set(['said', 'went', 'ate', 'saw', 'took', 'gave', 'wrote', 'spoke', 'knew', 'made', 'bought', 'thought', 'told', 'forgot', 'began', 'chose', 'brought', 'taught', 'met', 'became']);
+/** things that come one by one: "I have dog" wants its little word */
+const ONE = new Set('dog cat bird horse cow pig rabbit duck house car bike boat book pen pencil bag box hat shirt dress phone computer table chair bed door window key cup ball toy brother sister friend teacher garden tree flower apple banana orange egg sandwich ticket letter camera'.split(' '));
 /** "does she have", "make him do" */
 const ASKS = ['does', 'did', 'do', 'can', 'could', 'will', 'would', 'should', 'may', 'might', 'must', 'let', 'make', 'made', 'help', 'that', 'not', 'if', 'insist', 'suggest'];
 
@@ -56,6 +58,9 @@ export function clash(answer: string): string | null {
     if (w[i] === next && !['that', 'had', 'very', 'really', 'no'].includes(next)) return `${w[i]} ${next}`;
     if (['we', 'they', 'you'].includes(w[i]) && ['was', 'is', 'has', 'does'].includes(next) && !['of', 'and', 'with', 'to'].includes(w[i - 1])) return `${w[i]} ${next}`;
     if (['he', 'she', 'it'].includes(w[i]) && ['are', 'have', 'do'].includes(next) && !ASKS.includes(w[i - 1])) return `${w[i]} ${next}`;
+    if (['he', 'she', 'it'].includes(w[i]) && BARE.has(next) && !ASKS.includes(w[i - 1]) && !(ASKS.includes(w[i - 2]) || w[i - 1] === 'and')) return `${w[i]} ${next}`;
+    if (['have', 'has', 'had', 'want', 'wants', 'need', 'needs', 'see', 'saw', 'buy', 'bought', 'like'].includes(w[i]) && ONE.has(next) && [undefined, 'and', 'in', 'at', 'on', 'because', 'but', 'every', 'with'].includes(w[i + 2])) return `${w[i]} ${next}`;
+    if (w[i] === 'to' && ['have', 'has', 'had', 'want', 'wants', 'wanted', 'need', 'going', 'like', 'love', 'tried'].includes(w[i - 1]) && (PAST.has(next) || (/[^e]ed$/.test(next) && next.length > 4))) return `to ${next}`;
     if (['have', 'has', 'had'].includes(w[i]) && BARE.has(next)) return `${w[i]} ${next}`;
     if (['can', 'will', 'would', 'should', 'could', 'must'].includes(w[i]) && PAST.has(next)) return `${w[i]} ${next}`;
     if (['am', 'is', 'are', 'was', 'were'].includes(w[i]) && BARE.has(next)) return `${w[i]} ${next}`;

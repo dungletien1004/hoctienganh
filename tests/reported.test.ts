@@ -23,3 +23,17 @@ describe('second round', () => {
     expect(isNear(x + 1, z - 8, 'lighthouse')).toBe(true);
   });
 });
+
+describe('second round, the everyday player', () => {
+  it('names the slip in a diary sentence', () => {
+    for (const bad of ['I have to finished my homework', 'she go market yesterday', 'I want to went home']) expect(clash(bad), bad).not.toBeNull();
+    for (const good of ['I have to feed the cat', 'I like to read', 'I need to speed up', 'can she go now', 'I saw him and she saw me']) expect(clash(good), good).toBeNull();
+  });
+});
+
+describe('second round, the beginner', () => {
+  it('asks for the little word before one thing', () => {
+    expect(clash('I have dog.')).toBe('have dog');
+    for (const good of ['I have a dog', 'I like book shops', 'I want water', 'I have car keys']) expect(clash(good), good).toBeNull();
+  });
+});

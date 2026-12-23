@@ -529,6 +529,8 @@ async function run(level) {
     await fits('nobody answers');
     // up to A1 the first wrong call costs nothing
     if (level === 'PreA1') { check((await misses()) === 0, 'the first wrong call of a beginner cost a try'); await closeAll(); await call(); }
+    // and one call from close by is free for everybody: here that is so when the two places are neighbours
+    if (!(await misses())) { await closeAll(); await call(); }
     await closeAll();
     check((await misses()) === 1, `a call in the wrong place cost ${await misses()} tries`);
     await tracker().getByRole('button', { name: 'Thôi' }).click();

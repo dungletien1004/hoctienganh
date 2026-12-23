@@ -42,11 +42,15 @@ function boardTexture(text: string, fixed: boolean) {
     rows = lines(x, text, W - 56);
     if (rows.length <= 3) break;
   }
-  const top = H / 2 - ((rows.length - 1) * size * 1.15) / 2 + (fixed ? 0 : 10);
+  const top = H / 2 - ((rows.length - 1) * size * 1.15) / 2 + (fixed ? 0 : 20);
   rows.forEach((row, i) => x.fillText(row, W / 2, top + i * size * 1.15));
   if (!fixed) {
-    x.font = '34px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
-    x.fillText('⚠️', W / 2, 34);
+    // somebody who does not know the right sentence must not take this one for it
+    x.fillStyle = '#b3352b';
+    x.fillRect(12, 12, W - 24, 38);
+    x.fillStyle = '#fff';
+    x.font = '700 26px system-ui, sans-serif';
+    x.fillText('✗ CÂU SAI, SỬA GIÚP', W / 2, 32);
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;

@@ -43,7 +43,7 @@ export function makeLost(day: string, level: number, spots: readonly SpotId[]): 
 }
 
 /** big buildings: their back door is further from the spot in front of them */
-const WIDE: Partial<Record<SpotId, number>> = { lighthouse: 4, library: 4, town_hall: 5, barn: 4, clock_tower: 3, cafe: 3 };
+const WIDE: Partial<Record<SpotId, number>> = { apple_tree: 2, lighthouse: 4, library: 4, town_hall: 5, barn: 4, clock_tower: 3, cafe: 3 };
 export const isNear = (x: number, z: number, spot: SpotId) => Math.hypot(x - SPOT_POS[spot][0], z - SPOT_POS[spot][1]) <= CALL_RANGE + (WIDE[spot] ?? 0);
 
 /** How a wrong call went: which place this is, if it is one, and whether the right one is far. */

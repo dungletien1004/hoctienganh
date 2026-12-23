@@ -32,6 +32,9 @@ async function newcomer(name, opts, press) {
   if (!(await page.locator('.overlay').innerText()).includes('khi chia tay')) bad('a wrong first answer was not explained');
   await hit(/^Hello/);
   await hit(/^Tiếp/);
+  // sent off to the boat, a new player talks to the captain once more: he says it again
+  await hit(/Nói chuyện với Captain Marlo/);
+  if (!(await page.locator('#toasts').innerText()).includes('Go to the boat')) bad('talking again in the middle of the errand led nowhere');
   await hit(/Tới đó/, 8000);
   for (let i = 0; i < 40 && !(await page.locator('.overlay .prompt').filter({ hasText: 'Chào hòn đảo' }).count()); i++) {
     const step = await page.evaluate(() => {

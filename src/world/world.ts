@@ -40,7 +40,8 @@ const REAL: Record<string, { at: SpotId; dx?: number; dz?: number; reach: number
   w_tower: { at: 'clock_tower', dz: -3, reach: 5.2, top: 8 },
 };
 
-const DAY_SECONDS = 480;
+/** a whole day and night; long enough that the first quests are done in daylight */
+const DAY_SECONDS = 900;
 const SPEED = 9;
 
 
@@ -1340,16 +1341,40 @@ export class World {
   layAnswers(labels: readonly string[] | null): boolean {
     this.liftAnswer(null);
     if (!labels) return true;
+    // on a narrow screen, turn to where there is room for all of them to be seen at once
+    const eye = this.camera.position.clone(), yaw = this.camYaw;
+    for (const turn of [0, 0.7, -0.7, 1.4, -1.4, 2.2, -2.2, Math.PI]) {
+      this.camYaw = yaw + turn;
+      this.updateCamera(1);
+      const spots = this.answerSpots(labels.length, true);
+      if (!spots) continue;
+      // the picture glides there by itself from where it was
+      this.camera.position.copy(eye);
+      return this.putAnswers(labels, spots);
+    }
+    this.camYaw = yaw;
+    this.camera.position.copy(eye);
+    this.updateCamera(0);
+    const spots = this.answerSpots(labels.length, false);
+    return !!spots && this.putAnswers(labels, spots);
+  }
+
+  private answerSpots(n: number, inView: boolean) {
     // answers have to be read: places on the open part of the screen come first
     this.camera.updateMatrixWorld();
     const p = new THREE.Vector3();
-    const seen = (x: number, z: number) => { p.set(x, 1.5, z).project(this.camera); return p.z < 1 && Math.abs(p.x) < 0.72 && p.y < (this.camera.aspect < 1 ? 0.2 : 0.42) && p.y > -0.6 && roomy(x, z) && open(x, z); };
+    const seen = (x: number, z: number) => { p.set(x, 1.5, z).project(this.camera); return p.z < 1 && Math.abs(p.x) < 0.72 && p.y < (this.camera.aspect < 1 ? 0.2 : 0.42) && p.y > -0.6 && clearOfThumbs(x, z) && roomy(x, z) && open(x, z); };
+    // not under the round pad or the button at the bottom: a tap there would never reach the ground
+    const clearOfThumbs = (x: number, z: number) => this.camera.aspect >= 1 || p.set(x, 0.1, z).project(this.camera).y > -0.46;
     // the whole ring has to be free, not only its middle
-    const roomy = (x: number, z: number) => this.colliders.every((c) => Math.hypot(x - c.x, z - c.z) > c.r + 1.7);
+    const roomy = (x: number, z: number) => this.colliders.every((c) => Math.hypot(x - c.x, z - c.z) > c.r + 1.7) && this.words.every((w) => Math.hypot(x - w.x, z - w.z) > 2.4);
     // nobody should have to work out a way round a fence to give an answer
     const open = (x: number, z: number) => [0.2, 0.35, 0.5, 0.65, 0.8].every((t) => !this.blocked(this.pos.x + (x - this.pos.x) * t, this.pos.z + (z - this.pos.z) * t));
-    const free = this.freeGround(labels.length, 4, seen) ?? this.freeGround(labels.length, 4, (x, z) => roomy(x, z) && open(x, z)) ?? this.freeGround(labels.length, 4, open) ?? this.freeGround(labels.length, 4);
-    if (!free) return false;
+    if (inView) return this.freeGround(n, 4, seen);
+    return this.freeGround(n, 4, (x, z) => roomy(x, z) && open(x, z)) ?? this.freeGround(n, 4, open) ?? this.freeGround(n, 4);
+  }
+
+  private putAnswers(labels: readonly string[], free: [number, number][]) {
     this.answers = labels.map((text, i) => {
       const ring = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.5, 28), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.9, depthWrite: false }));
       ring.rotation.x = -Math.PI / 2;

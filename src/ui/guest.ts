@@ -155,7 +155,7 @@ export function guestActivity(c: Ctx, day: string, host: Host): Activity {
             : h('button', { class: 'option ask', onclick: () => { speak(c, answer(kind, axis).en); draw(); } }, h('span', {}, `❓ ${t.ask}`), viMode(c) === 'show' ? h('small', { class: 'vi' }, t.askVi) : '');
         }),
         // with nothing to go on, a suggestion would be a blind guess
-        h('div', { class: 'row' }, knows(kind, 0) || knows(kind, 1) ? go('suggest', '💡 Gợi ý cho khách', all ? 'primary' : 'ghost') : h('small', { class: 'hint' }, 'Hỏi ít nhất một câu rồi mới gợi ý.')),
+        h('div', { class: 'row' }, knows(kind, 0) || knows(kind, 1) ? go('suggest', '💡 Gợi ý cho khách', all ? 'primary' : 'ghost') : h('small', { class: 'hint' }, 'Hỏi đủ hai câu cho chắc. Hỏi một câu là gợi ý được, nhưng dễ bị lắc đầu.')),
       );
     } else {
       const known = [...(visit.hint.kind === kind ? [hello[1]] : []), ...heard.filter((x) => x.kind === kind).map((x) => x.a)];

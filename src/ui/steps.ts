@@ -6,7 +6,7 @@ import { normalize } from '../learning/challenge';
 import { otherOrders } from '../learning/orders';
 import { plain } from '../game/daily';
 import { sfx } from '../audio/audio';
-import { h, modal, type Modal } from './dom';
+import { h, modal, toast, type Modal } from './dom';
 import { level, lineEl, speak, speakButton, viMode, type Ctx } from './context';
 import { stretch } from '../game/ramp';
 
@@ -80,7 +80,7 @@ export function serve(c: Ctx, key: string, step: Of<'serve'>, lv: Level): Promis
         }
         sfx.coin();
         tips += 5;
-        if (++n < step.orders.length) next();
+        if (++n < step.orders.length) { toast('😊 Đúng món! Khách cảm ơn bạn.', 1800); next(); }
         // paid once, for the whole round: leaving and coming back does not serve the first guests again for money
         else { c.save.coins += tips; m.body.replaceChildren(h('div', { class: 'big-icon' }, '🎉'), h('p', { class: 'prompt' }, `Tất cả khách đều hài lòng! +${tips} 🪙`)); win(); }
       };

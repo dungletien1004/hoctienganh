@@ -67,7 +67,7 @@ export function lostActivity(c: Ctx, day: string, host: Host): Activity {
 
   const describe = () => {
     const m = hear(`🌫️ ${lost.name} gọi từ trong Sương`, lost.lines,
-      h('p', { class: 'hint' }, `Đi tới chỗ giống lời tả rồi bấm 📣 Gọi. Bạn còn được gọi sai ${left()} lần.`));
+      h('p', { class: 'hint' }, `Đi tới chỗ giống lời tả rồi bấm 📣 Gọi. Bạn còn được gọi sai ${left()} lần; chọn nhầm nơi bạn ấy muốn tới cũng tính một lần.`));
     m.body.append(h('button', { class: 'primary', onclick: m.close }, 'Đi tìm →'));
   };
 
@@ -99,7 +99,8 @@ export function lostActivity(c: Ctx, day: string, host: Host): Activity {
       const { here: place, far } = judgeCall(here.x, here.z, lost.at), [key] = lost.lines;
       missed.push({ ...key, why: `Bạn gọi ở ${place ? both(place) : 'chỗ không có gì khớp'}. Đúng là ${both(lost.at)}.` });
       // up to A1 the first wrong call is for learning how the game goes
-      const free = lv <= 1 && firstToday(c.save.games, 'lost:free');
+      // close by is close: "near the café" can be read more than one way
+      const free = (lv <= 1 && firstToday(c.save.games, 'lost:free')) || (far === 'near' && firstToday(c.save.games, 'lost:close'));
       if (free) sfx.bad();
       if (!free && !miss()) return;
       // the next step down: from the second miss a beginner is told which part of the island to go to
@@ -110,7 +111,7 @@ export function lostActivity(c: Ctx, day: string, host: Host): Activity {
           h('div', {}, h('small', {}, `🌫️ ${lost.name} nói`), lineEl(c, key, () => { read = true; })),
           h('div', {}, h('small', {}, '📍 Còn bạn'), h('div', {}, place ? `Bạn đang ở ${both(place)}. Ở đây không có điều đó.` : 'Quanh chỗ bạn đứng không có điều đó.'))),
         h('p', {}, `🧭 ${way}`),
-        h('small', { class: 'hint' }, free ? 'Lần gọi đầu không mất tim.' : `Còn ${left()} lần gọi.`),
+        h('small', { class: 'hint' }, free ? 'Lần này không mất lượt.' : `Còn ${left()} lần gọi.`),
         h('button', { class: 'primary', onclick: m.close }, 'Đi tìm tiếp →'));
       speak(c, key.en);
       host.redraw();

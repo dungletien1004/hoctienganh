@@ -63,7 +63,7 @@ export function lampGame(c: Ctx, m: Modal, day: string, done: Done) {
     const lines = r.claims.map((x) => h('li', {}, lineEl(c, sentence(r, x), () => { hinted = true; }, true)));
     const note = h('div', { class: 'feedback', 'aria-live': 'polite' });
     // a start that is already right would give the round away
-    const scene = afternoon(r.happenings, [12, 0, TICKS - 1].find((x) => !r.ok.includes(x))!, () => lines.forEach((li) => { li.className = ''; }));
+    const scene = afternoon(r.happenings, [12, 0, TICKS - 1].find((x) => !r.ok.includes(x))!, () => { lines.forEach((li) => { li.className = ''; }); if (!settled) note.replaceChildren(); });
     tell(m, r.ok[0]);
 
     const light = () => {
