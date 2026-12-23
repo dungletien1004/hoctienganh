@@ -1,6 +1,6 @@
 /** The part of a talk that is about the person: how close you are, and what they have told you. */
 import type { Story } from '../content/stories';
-import { friendship, storiesOf } from '../game/friends';
+import { friendship, storiesOf, takeKeepsake } from '../game/friends';
 import { applyAttempt } from '../game/rules';
 import { shuffle } from '../core/util';
 import { sfx } from '../audio/audio';
@@ -35,7 +35,12 @@ function tell(c: Ctx, s: Story, name: string) {
         c.save.friends.read.push(s.id);
         c.save.coins += 15;
         c.save.xp += 20;
-        toast(`💛 ${name} vui vì có bạn lắng nghe · +15 🪙`);
+        const gift = takeKeepsake(c.save, s.npc);
+        if (gift) {
+          const word = c.words.find((w) => w.id === gift.word)!;
+          sfx.awaken();
+          m.body.append(h('div', { class: 'keepsake' }, h('div', { class: 'big-icon' }, `🎁 ${word.icon}`), lineEl(c, { en: `“${gift.say}”`, vi: `${name} tặng bạn: ${word.vi}. Nó đang đứng ở sân nhà bạn cạnh bến cảng.` })));
+        } else toast(`💛 ${name} vui vì có bạn lắng nghe · +15 🪙`);
       }
       c.commit();
     } }, text);

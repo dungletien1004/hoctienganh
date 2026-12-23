@@ -14,6 +14,7 @@ Bắt đầu 2026-12-23. Hướng đi: trò sâu, mỗi cư dân có lý do đ�
 - [x] Momo làm theo lời (ý số 4): tự dựng câu lệnh, Momo làm đúng từng chữ (bản đầu là sân vẽ, chưa làm trong cảnh 3D)
 - [x] Người đưa lời (ý số 9): nghe rồi thuật lại, A1–B2
 - [x] Nói sao cho phải: chọn câu hợp tình huống trong ba câu đều đúng ngữ pháp, trả lời được bằng micro, A2–C1, 8 cảnh
+- [x] Sự kiện bất ngờ: xe ai đó đổ đồ, nghe tả rồi chạy tới đúng món (vài phút một lần, không chen vào lúc đang làm nhiệm vụ)
 - [x] Sửa đánh giá lần 12: cốt truyện cho người vào ở B1, đề không lặp trong tuần, hàng theo tuần, quà ghé đảo
 - [ ] Đánh giá khắt khe toàn sản phẩm (phiên reviewer, `PLAYTEST_REPORT.md`)
 

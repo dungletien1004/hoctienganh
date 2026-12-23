@@ -5,6 +5,8 @@ import { mkdirSync } from 'node:fs';
 
 const url = process.env.E2E_URL ?? 'http://localhost:5173/';
 mkdirSync('test-results', { recursive: true });
+// a hung run must end by itself: killing it from outside can leave the browser behind on Windows
+setTimeout(() => { console.log('  FAIL gave up: the run took too long'); process.exit(1); }, (process.env.ONLY ? 1.5 : 12) * 60_000).unref();
 const browser = await chromium.launch({ channel: process.env.E2E_CHANNEL ?? 'msedge', args: ['--mute-audio', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const failures = [];
 let checks = 0;
@@ -694,6 +696,46 @@ async function run(level) {
     }
     check(await overlay().getByText('rất phải phép').count() === 1, 'the best replies did not win');
     await finished('tact', 'Nói sao cho phải');
+  });
+
+  await play('friends', 'Tình bạn', async () => {
+    const last = await at(async () => {
+      const { STORIES } = await import('/src/content/stories.ts'), s = window.__game.save, mine = STORIES.filter((x) => x.npc === 'n_nana');
+      s.friends.games.n_nana = 9;
+      s.friends.read.push(mine[0].id, mine[1].id);
+      window.__game.commit();
+      return { title: mine[2].title.en, right: mine[2].options[mine[2].answer] };
+    });
+    await meet('n_nana');
+    await fits('talk');
+    await overlay().getByRole('button', { name: last.title }).click();
+    await fits('story');
+    await overlay().getByRole('button', { name: last.right, exact: true }).click();
+    await fits('keepsake');
+    check(await overlay().locator('.keepsake').count() === 1, 'a true friend gave nothing');
+    check(await at(() => window.__game.save.yard.includes('w_recipe') && window.__game.world.yard.has('w_recipe')), 'the keepsake is not standing in the yard');
+    await closeAll();
+    await pays();
+  });
+
+  await play('spill', 'Xe đổ đồ', async () => {
+    await closeAll();
+    const spill = async () => { await at(() => { const [x, z] = window.__game.SPOT_POS.fountain; window.__game.world.teleport(x + 9, z + 3); window.__said.length = 0; window.__game.startSpill('Pip'); }); await wait(300); };
+    const drops = () => at(() => window.__game.world.dropPositions());
+    await spill();
+    check((await drops()).length === 4, 'four things should roll out');
+    await fits('event');
+    const coins = (await state()).coins;
+    // walk onto each in turn: the wrong ones are named and taken away, the right one ends it
+    for (const d of await drops()) {
+      if (!(await drops()).length) break;
+      await at(({ x, z }) => window.__game.world.teleport(x, z), d);
+      await wait(350);
+    }
+    check(!(await drops()).length, 'the event did not end');
+    check((await state()).coins > coins, 'no thanks for the right thing');
+    check(!(await page.locator('.tracker').innerText()).includes('đánh rơi'), 'the event stayed on the tracker');
+    await pays();
   });
 
   await play('tower', 'Tháp Sương', async () => {

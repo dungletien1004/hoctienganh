@@ -1,3 +1,4 @@
+import type { Drop } from '../game/spill';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as kit from './kit';
@@ -1142,6 +1143,49 @@ export class World {
 
   /** Show the thing the player is taking somewhere, floating above their head. */
   private rings: THREE.Mesh[] = [];
+  private drops: { mesh: THREE.Mesh; i: number }[] = [];
+
+  /** Things rolling out around the player onto open ground; false if there is no room for all of them. */
+  spill(list: readonly Drop[]): boolean {
+    this.takeDrop(null);
+    const free: [number, number][] = [];
+    // ahead of the player, where a narrow screen shows them all; wider only when that ground is taken
+    for (let k = 0; k < 90 && free.length < list.length; k++) {
+      const a = this.camYaw + Math.PI + (Math.random() - 0.5) * (0.9 + k * 0.05), r = 3.5 + Math.random() * (5.5 + k * 0.05);
+      const x = this.pos.x + Math.sin(a) * r, z = this.pos.z + Math.cos(a) * r;
+      if (!this.blocked(x, z) && zoneAt(x, z) && free.every(([fx, fz]) => Math.hypot(fx - x, fz - z) > 3.1)) free.push([x, z]);
+    }
+    if (free.length < list.length) return false;
+    const paint = { red: 0xd9513f, blue: 0x3f7fd0, green: 0x3f9a57, yellow: 0xf0c02e };
+    this.drops = list.map((d, i) => {
+      const s = d.big ? 1.3 : 0.65;
+      const mesh = new THREE.Mesh(d.kind === 'box' ? new THREE.BoxGeometry(s * 1.3, s * 1.3, s * 1.3) : new THREE.IcosahedronGeometry(s * 0.8, 2), new THREE.MeshLambertMaterial({ color: paint[d.colour] }));
+      mesh.position.set(free[i][0], s * 0.75, free[i][1]);
+      mesh.castShadow = true;
+      const ring = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.4, 28), new THREE.MeshBasicMaterial({ color: 0xfff2b0, transparent: true, opacity: 0.9, depthWrite: false }));
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.12 - mesh.position.y;
+      mesh.add(ring);
+      this.scene.add(mesh);
+      return { mesh, i };
+    });
+    return true;
+  }
+
+  dropAt(): number {
+    return this.drops.find((d) => Math.hypot(d.mesh.position.x - this.pos.x, d.mesh.position.z - this.pos.z) < 1.5)?.i ?? -1;
+  }
+
+  takeDrop(i: number | null) {
+    for (const d of this.drops.filter((x) => i === null || x.i === i)) {
+      this.scene.remove(d.mesh);
+      d.mesh.traverse((o) => { const m = o as THREE.Mesh; m.geometry.dispose(); (m.material as THREE.Material).dispose(); });
+    }
+    this.drops = this.drops.filter((x) => i !== null && x.i !== i);
+  }
+
+  dropPositions() { return this.drops.map((d) => ({ i: d.i, x: d.mesh.position.x, z: d.mesh.position.z })); }
+
   private ringCentre: [number, number] | null = null;
 
   /** Four unlabelled rings around a spot: the words, not the screen, say which one. */

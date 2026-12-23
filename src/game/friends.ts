@@ -31,3 +31,25 @@ export function storiesOf(s: SaveData, npc: string, quests: readonly Quest[]): {
 }
 
 export const hasNews = (s: SaveData, npc: string, quests: readonly Quest[]) => storiesOf(s, npc, quests).open.some((x) => !s.friends.read.includes(x.id));
+
+/** What a true friend gives for the yard by the harbor, and what they say with it. */
+export const KEEPSAKE: Record<string, { word: string; say: string }> = {
+  n_marlo: { word: 'w_compass', say: 'So you can always find your way back.' },
+  n_pip: { word: 'w_map', say: 'I drew the secret places on it. Don’t tell!' },
+  n_suri: { word: 'w_bucket', say: 'It has carried ten thousand fish. Now it is yours.' },
+  n_nana: { word: 'w_recipe', say: 'Nobody else has this recipe, dear.' },
+  n_rosa: { word: 'w_seed', say: 'Water it. Even when nobody is looking.' },
+  n_fern: { word: 'w_owl', say: 'I carved it myself. It only watches.' },
+  n_quill: { word: 'w_book', say: 'You may write in this one. I shall try not to look.' },
+  n_odile: { word: 'w_statue', say: 'A small thank-you from the town. It is not in the budget.' },
+  n_bram: { word: 'w_clock', say: 'It runs two minutes slow, like the rest of us.' },
+  n_ione: { word: 'w_lantern', say: 'If the big light ever goes out, light this.' },
+};
+
+/** Handed over once all three stories have been heard; null if not yet, or already standing in the yard. */
+export function takeKeepsake(s: SaveData, npc: string): { word: string; say: string } | null {
+  const all = STORIES.filter((x) => x.npc === npc), gift = KEEPSAKE[npc];
+  if (!all.every((x) => s.friends.read.includes(x.id)) || s.yard.includes(gift.word)) return null;
+  s.yard.push(gift.word);
+  return gift;
+}

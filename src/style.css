@@ -226,3 +226,4 @@ label.check { grid-template-columns: auto 1fr; gap: 10px; align-items: start; fo
 .tact-face { font-size: 46px; line-height: 1; }
 .tact-head .bar i { transition: width .5s; }
 .option.dim { opacity: .75; border-color: #b7860b; }
+.keepsake { background: #fff3d6; border-radius: 14px; padding: 8px 12px; display: grid; justify-items: center; }

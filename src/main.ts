@@ -1,4 +1,5 @@
 import { dailyBoard, finish, gameCard, gamesOf, picksOf } from './ui/daily';
+import { newSpill, spillActivity } from './ui/spill';
 import { giveGifts } from './game/shelf';
 import { friendEl } from './ui/friends';
 import { hasNews } from './game/friends';
@@ -99,8 +100,10 @@ function travel(zone: ZoneId) {
   world.teleport(z.x + 2, z.z + z.r * 0.45);
 }
 
+const drawYard = () => world.setYard(save.yard, (id) => WORDS.find((w) => w.id === id)!.en);
+
 function applyLook() {
-  world.setYard(save.yard, (id) => WORDS.find((w) => w.id === id)!.en);
+  drawYard();
   world.setPlayerLook(save.look);
   const pet = WEARABLE.find((s) => s.slot === 'pet' && save.owned.includes(`wear:${s.id}`));
   world.setPetColor(pet?.value ?? '#45c4b0');
@@ -125,6 +128,7 @@ let activity: Activity | null = null;
 
 function beginActivity(id: GameId, make?: (host: Host) => Activity) {
   if (!make) return id === 'tower' ? towerGame(ctx) : raceGame(ctx, world);
+  world.takeDrop(null);
   endHunt();
   errands = [];
   if (placing) stopPlacing();
@@ -325,6 +329,7 @@ function commit() {
   }
   persist(save);
   if (!started) return;
+  drawYard();
   world.setBosses(bossZones());
   world.setPages(PAGES, new Set(save.pages));
   const open = openZones(save);
@@ -773,8 +778,36 @@ hud.append(bark);
 const lastBark = new Map<string, number>();
 let barkTimer = 0;
 
+let nextSpill = 0;
+/** Every few minutes, when nothing else is going on, somebody nearby needs a quick hand. */
+function chance(now: number) {
+  if (!nextSpill) nextSpill = now + 150_000;
+  if (now < nextSpill || world.frozen || busy || activity || hunt || placing || errands.length || save.quest || !save.questsDone.length) return;
+  const close = world.npcPositions().filter((n) => Math.hypot(n.x - world.pos.x, n.z - world.pos.z) < 16)[0];
+  if (!close) return;
+  nextSpill = now + 240_000 + Math.random() * 180_000;
+  startSpill(npcById(close.id).name);
+}
+
+function startSpill(name: string) {
+  bark.hidden = true;
+  const spill = newSpill(ctx);
+  if (!world.spill(spill.drops)) return;
+  world.graceWisps(40);
+  activity = spillActivity(ctx, name, spill, world, [world.pos.x, world.pos.z], (coins) => {
+    activity = null;
+    save.coins += coins;
+    if (coins) world.burst(world.pos.x, 1.5, world.pos.z);
+    commit();
+    drawTracker();
+  });
+  drawTracker();
+}
+tracker.addEventListener('redraw', () => drawTracker());
+
 function chatter(now: number) {
-  if (world.frozen || !bark.hidden) return;
+  // small talk must not cover what a game is asking the player to listen to
+  if (world.frozen || !bark.hidden || activity) return;
   const close = world.npcPositions().find((n) => Math.hypot(n.x - world.pos.x, n.z - world.pos.z) < 7 && now - (lastBark.get(n.id) ?? -1e9) > 45000);
   const set = close && CHATTER.find((c) => c.npc === close.id);
   if (!close || !set) return;
@@ -837,6 +870,7 @@ function frame(now: number) {
     checkErrand();
     checkPlacing();
     if (activity && !busy) activity.tick?.(world.pos.x, world.pos.z);
+    chance(now);
     chatter(now);
     soundscape(now);
     if (!document.hidden) save.playSeconds += dt;
@@ -925,4 +959,4 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
     .then(() => navigator.serviceWorker.ready)
     .then((r) => r.active?.postMessage({ cache: [location.href, ...performance.getEntriesByType('resource').map((e) => e.name)] }));
 }
-if (import.meta.env.DEV) Object.assign(window, { __game: { world, save, commit, runQuest, bossFight, startErrands, hunt: () => hunt, busy: () => busy, QUESTS, WORDS, SPOT_POS } });
+if (import.meta.env.DEV) Object.assign(window, { __game: { world, save, commit, runQuest, bossFight, startErrands, startSpill, hunt: () => hunt, busy: () => busy, QUESTS, WORDS, SPOT_POS } });

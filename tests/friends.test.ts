@@ -3,7 +3,9 @@ import { NPCS } from '../src/content/npcs';
 import { QUESTS } from '../src/content/quests';
 import { STORIES } from '../src/content/stories';
 import { migrate, newSave } from '../src/core/save';
-import { HOST, STORY_AT, hasNews, friendship, storiesOf } from '../src/game/friends';
+import { WORDS } from '../src/content/words';
+import { wordModel } from '../src/world/models';
+import { HOST, KEEPSAKE, STORY_AT, hasNews, takeKeepsake, friendship, storiesOf } from '../src/game/friends';
 
 describe('friendship with the islanders', () => {
   it('gives everyone three stories and somebody to play with', () => {
@@ -30,6 +32,20 @@ describe('friendship with the islanders', () => {
     expect(friendship(s, 'n_nana', QUESTS)).toBe(9);
     expect(storiesOf(s, 'n_nana', QUESTS).next).toBeNull();
     expect(storiesOf(s, 'n_pip', QUESTS).open).toHaveLength(0);
+  });
+
+  it('gives one keepsake, made to stand in the yard, after the last story', () => {
+    for (const n of NPCS) {
+      const s = newSave(), ids = STORIES.filter((x) => x.npc === n.id).map((x) => x.id);
+      s.friends.read.push(...ids.slice(0, 2));
+      expect(takeKeepsake(s, n.id)).toBeNull();
+      s.friends.read.push(ids[2]);
+      expect(takeKeepsake(s, n.id)?.word).toBe(KEEPSAKE[n.id].word);
+      expect(takeKeepsake(s, n.id)).toBeNull();
+      expect(WORDS.some((w) => w.id === KEEPSAKE[n.id].word)).toBe(true);
+      expect(wordModel(KEEPSAKE[n.id].word)).not.toBeNull();
+    }
+    expect(new Set(Object.values(KEEPSAKE).map((k) => k.word)).size).toBe(NPCS.length);
   });
 
   it('reads saves from before friendships existed', () => {

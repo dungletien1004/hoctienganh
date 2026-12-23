@@ -5,6 +5,8 @@ import { readFileSync, mkdirSync } from 'node:fs';
 
 const url = process.env.E2E_URL ?? 'http://localhost:5173/';
 mkdirSync('test-results', { recursive: true });
+// a hung run must end by itself: killing it from outside can leave the browser behind on Windows
+setTimeout(() => { console.log('  FAIL gave up: the run took too long'); process.exit(1); }, 10 * 60_000).unref();
 const browser = await chromium.launch({ channel: process.env.E2E_CHANNEL ?? 'msedge', args: ['--mute-audio', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 // Tests must be silent. --mute-audio does not reach OS text-to-speech, so stub speech as well.
