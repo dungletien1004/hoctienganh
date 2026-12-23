@@ -1,3 +1,4 @@
+import { firstToday } from '../game/daily';
 /** Market day in the game corner: find the goods, hear the price, haggle. */
 import { acceptLine, counterLine, offerLine } from '../content/market';
 import type { Line, Word } from '../content/types';
@@ -17,7 +18,7 @@ export function marketGame(c: Ctx, m: Modal, day: string, done: (line: string) =
   const word = (id: string) => c.words.find((w) => w.id === id)!;
   const wanted = (s: Stall) => (s.qty === 2 ? s.good.two : s.good.one);
   const note = (w: Word, skill: 'reading' | 'listening', ok: boolean, given: string, expected: string, hinted: boolean) =>
-    applyAttempt(c.save, { id: w.id, level: w.level, skill, ok, hinted, given, expected });
+    void (firstToday(c.save.games, `market:${skill}:${w.id}`) && applyAttempt(c.save, { id: w.id, level: w.level, skill, ok, hinted, given, expected }));
 
   const screen = (...children: (Node | string | null)[]) => m.body.replaceChildren(
     h('div', { class: 'instruction' }, `👛 ${money} 🪙`),

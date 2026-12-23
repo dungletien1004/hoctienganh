@@ -19,8 +19,13 @@ export interface Reach {
 const OPENER: Line = { en: 'Good morning, island! Here is today’s news.', vi: 'Chào buổi sáng, đảo ơi! Đây là bản tin hôm nay.' };
 const LINKS = [['First', 'Đầu tiên'], ['Then', 'Sau đó'], ['After that', 'Tiếp theo'], ['Finally', 'Cuối cùng']];
 
+const PLACE_VI: Partial<Record<SpotId, string>> = {
+  library: 'thư viện', well: 'cái giếng', fountain: 'đài phun nước', cafe: 'quán cà phê', barn: 'nhà kho', campfire: 'đống lửa trại',
+  old_bridge: 'cây cầu cũ', clock_tower: 'tháp đồng hồ', lighthouse: 'ngọn hải đăng', fish_stall: 'sạp cá', dock: 'bến thuyền', apple_tree: 'cây táo',
+};
+
 const act = (t: Task): [string, string] =>
-  t.kind === 'go' ? [`go to ${t.name}`, `đi tới ${t.name}`]
+  t.kind === 'go' ? [`go to ${t.name}`, `đi tới ${PLACE_VI[t.spot] ?? t.name}`]
   : t.kind === 'talk' ? [`say hello to ${t.name}`, `chào ${t.name}`]
   : [`find the ${t.name}`, `tìm “${t.name}”`];
 

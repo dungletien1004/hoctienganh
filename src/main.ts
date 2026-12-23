@@ -124,11 +124,11 @@ function beginActivity(id: GameId, make: (host: Host) => Activity) {
   activity = make({
     redraw: () => drawTracker(),
     quit: over,
-    end: (line) => {
+    end: (line, won = true) => {
       over();
-      const pay = finish(ctx, id);
+      const pay = finish(ctx, id, won);
       commit();
-      const m = modal('🎉 Xong rồi!');
+      const m = modal(won ? '🎉 Xong rồi!' : '🕵️ Hết lượt rồi');
       m.body.append(h('p', { class: 'prompt' }, line), pay ? h('p', {}, `🎲 +${pay} 🪙`) : '', h('button', { class: 'primary', onclick: m.close }, 'Tuyệt'));
     },
   });

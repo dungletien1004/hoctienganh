@@ -16,6 +16,7 @@ export interface Activity {
 export interface Host {
   redraw(): void;
   /** the game is over: reward it and take it off the tracker */
-  end(line: string): void;
+  /** `won` false pays only a little for having tried */
+  end(line: string, won?: boolean): void;
   quit(): void;
 }

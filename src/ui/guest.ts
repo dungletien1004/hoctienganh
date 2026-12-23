@@ -1,3 +1,4 @@
+import { firstToday } from '../game/daily';
 /** The ferry guest: ask what they like, suggest three things, walk to the place. */
 import { AXES, KIND_VI, KINDS, type Kind, type Option } from '../content/guest';
 import type { Line, SpotId } from '../content/types';
@@ -72,7 +73,7 @@ export function guestActivity(c: Ctx, day: string, host: Host): Activity {
         const given = picks.map((i) => bank[i]).join(' ');
         const ok = given === sentence;
         const target = word(o.wordId);
-        if (target && !slipped) applyAttempt(c.save, { id: target.id, level: target.level, skill: 'grammar', ok, hinted: false, given, expected: sentence });
+        if (target && !slipped && firstToday(c.save.games, `guest:grammar:${target.id}`)) applyAttempt(c.save, { id: target.id, level: target.level, skill: 'grammar', ok, hinted: false, given, expected: sentence });
         if (ok) { speak(c, sentence); return right(o); }
         slipped = true;
         sfx.bad();
@@ -91,7 +92,7 @@ export function guestActivity(c: Ctx, day: string, host: Host): Activity {
     const want = visit.choices[o.kind].find((x) => fits(x, visit.wants[o.kind]))!;
     const w = word(want.wordId);
     // only the first pick says whether the answers were understood
-    if (w && !tried.has(o.kind)) applyAttempt(c.save, { id: w.id, level: w.level, skill: 'reading', ok, hinted: hinted || viMode(c) === 'show', given: o.name, expected: want.name });
+    if (w && !tried.has(o.kind) && firstToday(c.save.games, `guest:reading:${w.id}`)) applyAttempt(c.save, { id: w.id, level: w.level, skill: 'reading', ok, hinted: hinted || viMode(c) === 'show', given: o.name, expected: want.name });
     tried.add(o.kind);
     if (ok) {
       reply = null; // an earlier complaint must not sit above the right pick

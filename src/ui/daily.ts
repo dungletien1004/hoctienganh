@@ -1,9 +1,10 @@
+import { levelIndex } from '../learning/proficiency';
 /** The game corner: short games that change every day. */
 import type { Skill, Word } from '../content/types';
 import { dayKey } from '../core/util';
 import { applyAttempt, reviewQueue } from '../game/rules';
 import {
-  ALL_DONE_BONUS, GAME_PAY, dictationRound, groupRound, markGuess, orderRound, pairsRound, plain, secretWord, seeded, shuffled, tokens, type GameId,
+  ALL_DONE_BONUS, GAME_PAY, dictationRound, firstToday, groupRound, markGuess, orderRound, pairsRound, plain, secretWord, seeded, shuffled, tokens, type GameId,
 } from '../game/daily';
 import { canSpeak, sfx } from '../audio/audio';
 import { h, modal, toast, type Modal } from './dom';
@@ -25,7 +26,7 @@ interface Game {
 }
 
 const attempt = (c: Ctx, w: Word, skill: Skill, ok: boolean, given: string, expected: string, hinted = false) =>
-  applyAttempt(c.save, { id: w.id, level: w.level, skill, ok, hinted, given, expected });
+  void (firstToday(c.save.games, `${skill}:${w.id}`) && applyAttempt(c.save, { id: w.id, level: w.level, skill, ok, hinted, given, expected }));
 
 const feedbackEl = () => h('div', { class: 'feedback', 'aria-live': 'polite' });
 
@@ -45,11 +46,13 @@ const secret: Game = {
     const board = h('div', { class: 'guesses' });
     const note = feedbackEl();
     const say = () => { note.textContent = `Từ có ${n} chữ cái. Còn ${left} lượt.${left <= 3 ? ` Gợi ý: ${w.vi}.` : ''}`; };
-    const { input, row } = typed('Gõ một từ tiếng Anh', (value) => {
+    let replaying = false;
+    const submit = (value: string) => {
       const guess = value.toLowerCase();
       if (!/^[a-z]+$/.test(guess) || guess.length !== n) { note.textContent = `Cần đúng ${n} chữ cái (a–z).`; return; }
       input.value = '';
       left--;
+      if (!replaying) { c.save.games.tried.push(`guess:${guess}`); c.commit(); }
       board.append(h('div', { class: 'guess' }, ...markGuess(guess, w.en).map((mark, i) =>
         h('span', { class: `tile ${mark}`, 'aria-label': `${guess[i]}: ${mark === 'hit' ? 'đúng chỗ' : mark === 'near' ? 'sai chỗ' : 'không có'}` }, guess[i]))));
       const won = guess === w.en;
@@ -59,10 +62,14 @@ const secret: Game = {
       won ? sfx.good() : sfx.bad();
       speak(c, w.en);
       done(`${won ? 'Đoán ra rồi!' : 'Lần này chưa ra.'} ${w.icon} ${w.en} = ${w.vi}. “${w.ex}”`);
-    });
+    };
+    const { input, row } = typed('Gõ một từ tiếng Anh', submit);
     m.body.replaceChildren(h('div', { class: 'instruction' }, '🟩 đúng chữ đúng chỗ · 🟨 có nhưng sai chỗ · ⬜ không có'), board, note, row);
     say();
     input.focus();
+    replaying = true;
+    for (const t of c.save.games.tried.filter((t) => t.startsWith('guess:'))) submit(t.slice(6));
+    replaying = false;
   },
 };
 
@@ -195,10 +202,12 @@ const groups: Game = {
     let left = shuffled(puzzle.groups.flatMap((g) => g.words), seeded(`baskets:${day}`));
     let mistakes = 0;
     const picked = new Set<string>();
+    // a beginner cannot group words they have never met
+    const meaning = (word: string) => (levelIndex(level(c)) <= 1 ? c.words.find((w) => w.en === word)?.vi ?? '' : '');
     const solved: typeof puzzle.groups = [];
     const note = feedbackEl();
     const area = h('div', {});
-    const end = () => done(`${mistakes < 4 ? 'Đủ bốn giỏ!' : 'Đáp án:'} ${puzzle.groups.map((g) => `${g.en} (${g.vi}): ${g.words.join(', ')}`).join(' · ')}`);
+    const end = () => done(`${mistakes < 4 ? 'Đủ bốn giỏ!' : 'Đáp án:'} ${puzzle.groups.map((g) => `${g.en === g.vi ? g.en : `${g.en} (${g.vi})`}: ${g.words.join(', ')}`).join(' · ')}`);
     const check = () => {
       const hit = puzzle.groups.find((g) => g.words.every((w) => picked.has(w)));
       picked.clear();
@@ -217,13 +226,13 @@ const groups: Game = {
       draw();
     };
     const draw = () => area.replaceChildren(
-      ...solved.map((g) => h('div', { class: 'basket' }, h('b', {}, `${g.en} · ${g.vi}`), h('div', {}, g.words.join(', ')))),
+      ...solved.map((g) => h('div', { class: 'basket' }, h('b', {}, g.en === g.vi ? g.en : `${g.en} · ${g.vi}`), h('div', {}, g.words.join(', ')))),
       h('div', { class: 'cards four' }, ...left.map((word) => h('button', { class: `card${picked.has(word) ? ' picked' : ''}`, 'aria-pressed': String(picked.has(word)), onclick: () => {
         if (picked.has(word)) picked.delete(word);
         else { picked.add(word); speak(c, word); }
         if (picked.size === 4) return check();
         draw();
-      } }, word))),
+      } }, word, meaning(word) ? h('small', { class: 'vi' }, meaning(word)) : ''))),
     );
     draw();
     m.body.replaceChildren(h('div', { class: 'instruction' }, 'Chọn 4 từ cùng một họ.'), area, note);
@@ -249,7 +258,7 @@ export const GAMES: readonly Game[] = [guest, mystery, radio, secret, pairs, ord
 
 const today = (c: Ctx) => {
   const day = dayKey();
-  if (c.save.games.day !== day) c.save.games = { ...c.save.games, day, done: [] };
+  if (c.save.games.day !== day) c.save.games = { ...c.save.games, day, done: [], tried: [] };
   return day;
 };
 
@@ -258,12 +267,12 @@ export const gamesLeft = (c: Ctx) => {
   return GAMES.filter((g) => !c.save.games.done.includes(g.id) && (!g.needsVoice || canSpeak()) && !g.locked?.(c)).length;
 };
 
-export function finish(c: Ctx, id: GameId): number {
+export function finish(c: Ctx, id: GameId, won = true): number {
   today(c);
   if (c.save.games.done.includes(id)) return 0;
   if (!c.save.games.done.length) c.save.games.stamps++;
   c.save.games.done.push(id);
-  let pay = GAME_PAY;
+  let pay = won ? GAME_PAY : 5;
   if (!gamesLeft(c)) pay += ALL_DONE_BONUS;
   c.save.coins += pay;
   c.save.xp += 10;

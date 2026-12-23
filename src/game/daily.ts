@@ -86,5 +86,12 @@ export function groupRound(lv: Level, day: string): GroupPuzzle {
   return GROUP_PUZZLES[0];
 }
 
+/** True the first time today an item is answered: reopening a game must not count the same answer again. */
+export function firstToday(games: { tried: string[] }, key: string): boolean {
+  if (games.tried.includes(key)) return false;
+  games.tried.push(key);
+  return true;
+}
+
 /** Loose match for typed sentences: case, punctuation and spacing do not count. */
 export const plain = (s: string) => s.toLowerCase().replace(/[’‘]/g, "'").replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim();
