@@ -515,3 +515,22 @@ Chưa kiểm: micro thật (phần nhả micro chỉ đọc mã ở lần này),
 5. **Kiểm tra người học dùng được tiếng Anh:** thêm vài tình huống phải tự viết hoặc nói câu trọn vẹn ở A2 trở lên (đã có "Chỉ đường" và kể lại, nhưng kể lại không kiểm gì).
 
 Việc nhỏ đi kèm: L7-2, L7-3.
+
+## Lần 8 — chơi thử tìm chỗ kém vui (kiểm ở `5b1d144`, 2026-12-23)
+
+Bản chụp `git archive 5b1d144`, server riêng, tắt toàn bộ âm thanh. Kịch bản chơi như người mới (bấm thật, đi bằng cách chạm đất, có lúc trả lời sai) 18 phút ở mỗi cỡ 360×640 và 1280×800, rồi mở lại file lưu với đồng hồ cộng 26 giờ. Tôi xem một phần ảnh chụp. Chưa đủ 30 phút liền, chưa phải người thật, và "vui/chán" là đánh giá của tôi. Không xét phần trò chơi hằng ngày đang làm. Không có lỗi JavaScript.
+
+Xếp theo tác động/công sức, việc đầu đáng làm nhất.
+
+| # | Việc | Tác động | Công |
+|---|---|---|---|
+| 1 | **Có màn kết cho mỗi lượt ôn và trận Sương.** "Ôn 5 mục" lúc quay lại hỏi 8 câu (tính cả hỏi lại) rồi bảng tự đóng, không nói đúng mấy câu, được gì. `practice` đã đếm `right/total` (`src/ui/challenge.ts:227-228`) nhưng đóng luôn. Thêm thẻ kết: đúng x/y, cây đã tưới, xu, nút "đi tiếp". | Cao | Thấp |
+| 2 | **Cho phần thưởng nhiệm vụ hiện ra.** `finishQuest` bắn pháo (`world.burst`) *trước* hội thoại kết nên bị bảng che; sau hội thoại chỉ còn một dòng toast (`src/main.ts:448-459`). Chuyển pháo và âm thanh xuống sau hội thoại, thêm thẻ lớn ✅ xu/XP và "tiếp theo: …". | Cao | Thấp |
+| 3 | **Đếm chuỗi trả lời đúng trong lượt ôn/nhiệm vụ.** Câu đúng nào cũng cùng một "✨ Chính xác!" và một tiếng; chuỗi 🔥 chỉ có khi đánh thức từ. Hiện "Đúng 3 liền!" ở bảng phản hồi, âm cao dần. | Vừa–cao | Thấp |
+| 4 | **Bong bóng xám thua NPC đứng gần.** Lượt điện thoại: nhiệm vụ "Đánh thức thêm 5 từ", nhân vật đứng ở bong bóng cạnh sạp cá, mũi tên vàng chỉ đúng chỗ, nhưng nút là "Nói chuyện với Suri"; kịch bản kẹt khoảng 10 phút (người thật sẽ đi vòng, nhưng sẽ bối rối). `near()` luôn ưu tiên NPC trong 3,4 đơn vị (`src/world/world.ts:656-660`). Ưu tiên từ *còn xám* khi nó gần hơn NPC, như đã làm khi săn tiếng vọng (`src/main.ts:754-758`). | Vừa | Thấp |
+| 5 | **Sửa số "cây khát".** Ngày hôm sau Vườn ghi "Đang có 19 cây, **22 cây khát nước**" (điện thoại: 9 cây, 12 khát). `due` gồm cả câu ngữ pháp, "cây" chỉ đếm từ (`src/ui/panels.ts:198-202`; huy hiệu 💧 ở `src/main.ts:292` cũng vậy). Tách "22 mục đến hạn" hoặc chỉ đếm từ. | Vừa | Thấp |
+| 6 | **Đừng hỏi lại ngay câu vừa sai.** Khi nó là mục cuối, "I would like ___ water" hiện 2–3 lần liền nhau, lần sau chỉ cần nhớ đáp án vừa thấy. Chen một mục đã biết vào giữa. | Vừa | Thấp |
+| 7 | **Màu trở lại sau từng từ.** Đánh thức 3 từ: xem 3 thẻ rồi mới được hỏi, khoảng 40 giây mới có màu đầu tiên. Bức tường "thêm 5 từ" đến lúc khoảng phút thứ 7–8 và mất hơn 2 phút toàn thẻ. Đổi thành thẻ → hỏi → màu nổ ra, từng từ một (hoặc 2 từ, có hỏi xen). | Cao | Vừa |
+| 8 | **Cắt chuỗi thẻ trong nhiệm vụ, cho làm trong thế giới.** "Grey Boxes" khoảng 14 màn liền, vừa xem thẻ "blue" là hỏi "blue". "Wren's Honey Cake" và "The Quiet Café" cũng nhiều phút đứng yên đọc bảng. Xen một việc đi/chạm vật sau 2 từ; hỏi lại từ sau đó vài màn. | Cao | Cao |
+
+Đã ổn so với các lần trước: được đi ngay trong phút đầu, nhiệm vụ đầu xong sau khoảng 1,5 phút, lúc quay lại biết ngay có gì để làm.

@@ -45,7 +45,7 @@ export function cafeShift(level: number, rnd: () => number = Math.random, orders
   };
 }
 
-const PLACES: [SpotId, string, string][] = [
+export const PLACES: [SpotId, string, string][] = [
   ['library', 'the library', 'the place where you can borrow books'],
   ['well', 'the well', 'the place where people get water from under the ground'],
   ['fountain', 'the fountain', 'the place in the square where water jumps into the air'],

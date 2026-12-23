@@ -1,4 +1,6 @@
-import { dailyBoard, gamesLeft } from './ui/daily';
+import { dailyBoard, finish, gamesLeft } from './ui/daily';
+import type { Activity, Host } from './ui/activity';
+import type { GameId } from './game/daily';
 import { LETTER_AFTER } from './content/letter';
 import { blank } from './learning/challenge';
 import './style.css';
@@ -30,7 +32,8 @@ import { CHATTER } from './content/chatter';
 import { readPage } from './ui/pages';
 import type { Errand } from './game/jobs';
 import { dayKey, shuffle } from './core/util';
-import { daily, garden, LEVEL_NAMES, map, notebook, settings, shop, SHOP } from './ui/panels';
+import { daily, garden, LEVEL_NAMES, notebook, settings, shop, SHOP } from './ui/panels';
+import { map } from './ui/map';
 import { creator, placementTest, titleScreen } from './ui/intro';
 
 const stored = load();
@@ -68,9 +71,9 @@ more.classList.add('more');
 menus.addEventListener('click', (e) => { if ((e.target as Element).closest('button') !== more) menus.classList.remove('open'); });
 menus.append(
   menuButton('📒', 'Sổ tay', () => notebook(ctx)),
-  menuButton('🗺️', 'Bản đồ', () => map(ctx, [world.pos.x, world.pos.z], world.target, travel)),
+  menuButton('🗺️', 'Bản đồ', () => map(ctx, [world.pos.x, world.pos.z], world.target, travel, world['heading'])),
   menuButton('🌱', 'Vườn', () => garden(ctx)),
-  menuButton('🎲', 'Trò chơi', () => dailyBoard(ctx)),
+  menuButton('🎲', 'Trò chơi', () => dailyBoard(ctx, beginActivity)),
   menuButton('💼', 'Việc làm', () => jobBoard(ctx, startErrands, startHunt, startPlacing)),
   menuButton('👂', 'Tai thính', () => earGame(ctx)),
   menuButton('📅', 'Hôm nay', () => daily(ctx)),
@@ -110,6 +113,27 @@ function nextMain(): Quest | null {
 }
 
 let errands: Errand[] = [];
+/** a daily game being walked through the island */
+let activity: Activity | null = null;
+
+function beginActivity(id: GameId, make: (host: Host) => Activity) {
+  endHunt();
+  errands = [];
+  if (placing) stopPlacing();
+  const over = () => { activity = null; drawTracker(); };
+  activity = make({
+    redraw: () => drawTracker(),
+    quit: over,
+    end: (line) => {
+      over();
+      const pay = finish(ctx, id);
+      commit();
+      const m = modal('🎉 Xong rồi!');
+      m.body.append(h('p', { class: 'prompt' }, line), pay ? h('p', {}, `🎲 +${pay} 🪙`) : '', h('button', { class: 'primary', onclick: m.close }, 'Tuyệt'));
+    },
+  });
+  drawTracker();
+}
 let errandHinted = false;
 
 // ---------- echo hunt ----------
@@ -318,6 +342,12 @@ function drawTracker() {
   const quest = activeQuest();
   const walking = quest?.steps[save.quest!.step];
   world.setCarry(placing ? placing.queue[0].thing : walking?.type === 'find' ? walking.carry ?? null : null);
+  if (activity) {
+    const spot = activity.marker?.();
+    world.setMarker(spot ? { spot } : null);
+    tracker.replaceChildren(...activity.panel().filter((n): n is Node | string => !!n));
+    return;
+  }
   if (placing) {
     const p = placing.queue[0];
     world.setMarker({ spot: p.spot });
@@ -521,6 +551,8 @@ async function interact() {
   if (!near || busy) return;
   const target = near;
   if (hunt && target.kind === 'word') return huntPick(target.id);
+  if (target.kind === 'word' && activity?.touch?.(target.id)) return;
+  if (target.kind === 'npc' && activity?.talk?.(target.id)) return void world.waveNpc(target.id);
   if (target.kind === 'garden') return garden(ctx);
   if (target.kind === 'page') return readPage(ctx, PAGES.find((p) => p.id === target.id)!);
   if (target.kind === 'boss') return void (await bossFight(target.id as ZoneId));
@@ -772,6 +804,7 @@ function frame(now: number) {
     checkFind();
     checkErrand();
     checkPlacing();
+    if (activity && !busy) activity.tick?.(world.pos.x, world.pos.z);
     chatter(now);
     soundscape(now);
     if (!document.hidden) save.playSeconds += dt;

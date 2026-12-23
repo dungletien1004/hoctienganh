@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WORDS } from '../src/content/words';
-import { dictationRound, markGuess, orderRound, pairsRound, plain, secretWord } from '../src/game/daily';
+import { dictationRound, groupRound, markGuess, orderRound, pairsRound, plain, secretWord } from '../src/game/daily';
 
 describe('daily games', () => {
   it('marks a repeated letter only as often as the answer holds it', () => {
@@ -25,5 +25,11 @@ describe('daily games', () => {
 
   it('ignores case and punctuation in typed sentences', () => {
     expect(plain('I’m  happy!')).toBe(plain("i'm happy"));
+  });
+});
+
+describe('four baskets', () => {
+  it('has a puzzle for every level', () => {
+    for (const lv of ['PreA1', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const) expect(groupRound(lv, '2026-12-23').groups).toHaveLength(4);
   });
 });

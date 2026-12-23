@@ -24,11 +24,19 @@ export function coastRadius(angle: number) {
 
 // ---------- paths ----------
 
-const ROADS: [ZoneId, ZoneId][] = [['harbor', 'village'], ['village', 'farm'], ['village', 'forest'], ['village', 'town'], ['town', 'lighthouse'], ['forest', 'lighthouse']];
+export const ROADS: [ZoneId, ZoneId][] = [['harbor', 'village'], ['village', 'farm'], ['village', 'forest'], ['village', 'town'], ['town', 'lighthouse'], ['forest', 'lighthouse']];
+
+/** The bend given to road lines; the map (ui/map.ts) uses it to draw the same curves. */
+export const roadWarp = (x: number, z: number): [number, number] =>
+  [x + (noise(x * 0.09, z * 0.09) - 0.5) * 3.4, z + (noise(x * 0.09 + 31, z * 0.09) - 0.5) * 3.4];
+
+/** The area whose colour the ground takes here: the zone circles with a ragged border. */
+export const groundZoneAt = (x: number, z: number) =>
+  zoneAt(x + (noise(x * 0.16, z * 0.16) - 0.5) * 6, z + (noise(x * 0.16 + 57, z * 0.16) - 0.5) * 6);
 
 /** Distance to the nearest road, with a gentle wobble so roads are not ruler-straight. */
 export function roadDistance(x: number, z: number) {
-  const wx = x + (noise(x * 0.09, z * 0.09) - 0.5) * 3.4, wz = z + (noise(x * 0.09 + 31, z * 0.09) - 0.5) * 3.4;
+  const [wx, wz] = roadWarp(x, z);
   let best = Infinity;
   for (const [a, b] of ROADS) {
     const A = ZONE_INFO[a], B = ZONE_INFO[b];
@@ -52,8 +60,7 @@ const GROUND: Record<ZoneId, [number, number]> = {
 
 function colourAt(x: number, z: number, out: THREE.Color, tmp: THREE.Color): ZoneId | null {
   // wobble the zone borders so areas blend like real ground
-  const wx = x + (noise(x * 0.16, z * 0.16) - 0.5) * 6, wz = z + (noise(x * 0.16 + 57, z * 0.16) - 0.5) * 6;
-  const zone = zoneAt(wx, wz);
+  const zone = groundZoneAt(x, z);
   const patch = noise(x * 0.13 + 3, z * 0.13 + 3), grain = noise(x * 0.8, z * 0.8);
   const [a, b] = zone ? GROUND[zone] : [0x7dbb4e, 0x62a344];
   out.set(a).lerp(tmp.set(b), clamp((patch - 0.35) * 2.6, 0, 1));

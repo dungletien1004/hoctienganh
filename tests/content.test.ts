@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CHATTER } from '../src/content/chatter';
+import { GROUP_PUZZLES } from '../src/content/daily';
 import { GAPS_AFTER, LETTER_AFTER } from '../src/content/letter';
 import { DRILLS } from '../src/content/drills';
 import { PAGES } from '../src/content/pages';
@@ -293,5 +294,28 @@ describe('letter after the ending', () => {
       expect(en.match(new RegExp(`\\b${word}\\b`, 'g')), `"${word}" in: ${en}`).toHaveLength(1);
       expect(duplicates([word, ...wrong]), en).toEqual([]);
     });
+  });
+});
+
+describe('daily group puzzles', () => {
+  it('has unique ids and about 30 puzzles covering every level', () => {
+    expect(duplicates(GROUP_PUZZLES.map((p) => p.id))).toEqual([]);
+    expect(GROUP_PUZZLES.length).toBeGreaterThanOrEqual(30);
+    for (const level of LEVELS) expect(GROUP_PUZZLES.some((p) => p.level === level), level).toBe(true);
+  });
+
+  it('has 4 named groups of 4 different single lowercase words in each puzzle', () => {
+    for (const p of GROUP_PUZZLES) {
+      expect(LEVELS, p.id).toContain(p.level);
+      expect(p.groups, p.id).toHaveLength(4);
+      expect(duplicates(p.groups.map((g) => g.en)), p.id).toEqual([]);
+      for (const g of p.groups) {
+        expect(g.en, p.id).toBeTruthy();
+        expect(g.vi, p.id).toBeTruthy();
+        expect(g.words, `${p.id} ${g.en}`).toHaveLength(4);
+        for (const word of g.words) expect(word, p.id).toMatch(/^[a-z]+$/);
+      }
+      expect(duplicates(p.groups.flatMap((g) => g.words)), p.id).toEqual([]);
+    }
   });
 });

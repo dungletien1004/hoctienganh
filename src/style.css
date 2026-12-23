@@ -171,3 +171,7 @@ label.check { grid-template-columns: auto 1fr; gap: 10px; align-items: start; fo
 .card { min-height: 64px; border-radius: 12px; border: 2px solid #3d5a80; background: #eef3fb; font: inherit; font-weight: 700; color: #22324a; cursor: pointer; overflow-wrap: anywhere; }
 .card.solved { background: #dff3e2; border-color: #2f8f4e; }
 @media (min-width: 640px) { .cards { grid-template-columns: repeat(4, 1fr); } }
+.cards.four { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.cards.four .card { min-height: 52px; font-size: 14px; padding: 2px; }
+.card.picked { background: #ffe3a6; border-color: #b7860b; }
+.basket { background: #dff3e2; border-radius: 12px; padding: 6px 10px; margin-bottom: 6px; text-align: center; }

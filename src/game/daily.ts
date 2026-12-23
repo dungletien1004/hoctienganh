@@ -1,8 +1,9 @@
 /** The daily games: what today's round holds. Same day and level give the same round. */
-import type { Level, Word } from '../content/types';
+import { GROUP_PUZZLES, type GroupPuzzle } from '../content/daily';
+import { LEVELS, type Level, type Word } from '../content/types';
 import { levelIndex } from '../learning/proficiency';
 
-export type GameId = 'secret' | 'order' | 'dictation' | 'pairs' | 'groups';
+export type GameId = 'secret' | 'order' | 'dictation' | 'pairs' | 'groups' | 'radio' | 'mystery';
 export const GAME_PAY = 15;
 export const ALL_DONE_BONUS = 25;
 
@@ -74,6 +75,15 @@ export function pairsRound(words: readonly Word[], lv: Level, day: string, due: 
   const rest = shuffled(pool(words, lv, (w) => !due.includes(w.id), 6), rand);
   const seen = new Set<string>();
   return [...known, ...rest].filter((w) => !seen.has(w.vi) && !!seen.add(w.vi)).slice(0, 6);
+}
+
+/** One puzzle a day from the player's level, or the nearest level below that has any. */
+export function groupRound(lv: Level, day: string): GroupPuzzle {
+  for (let i = Math.max(0, levelIndex(lv)); i >= 0; i--) {
+    const list = GROUP_PUZZLES.filter((p) => p.level === LEVELS[i]);
+    if (list.length) return shuffled(list, seeded(`groups:${day}`))[0];
+  }
+  return GROUP_PUZZLES[0];
 }
 
 /** Loose match for typed sentences: case, punctuation and spacing do not count. */

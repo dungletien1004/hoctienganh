@@ -96,3 +96,139 @@ Theo `main` tại `cf15d7f`. "Xong truyện" = `save.questsDone.includes('q_last
 - **Kiểm chứng:** test nội dung: đáp án có trong lựa chọn; unit: cùng ngày không mở hai câu.
 
 **Gợi ý thứ tự:** E1 → E2 (tạo nhịp ngày), rồi E3. E4, E5 khi còn giờ. E5 hết sau 14 ngày nên không thay được E1, E2.
+
+## Trò chơi hằng ngày
+
+Viết 2026-12-23, đối chiếu `main` tại `5b1d144`. Công sức, điểm và độ vui đều là ước đoán **[GĐ]**, chưa thử với người chơi. **[S]** = chỉ đọc tóm tắt công cụ tìm kiếm.
+
+### Nghiên cứu nói gì (và không nói gì)
+- Không tìm thấy nghiên cứu nào đo riêng hiệu quả của "câu đố mỗi ngày một lần" tới việc học tiếng. Phân tích gộp về công nghệ học từ vựng L2 cho tác động vừa ([Yu & Trainin, d ≈ 0,64](https://resolve.cambridge.org/core/services/aop-cambridge-core/content/view/08A549A6CFD1078406E6A4F8AFE28184/S0958344021000239a.pdf/a-meta-analysis-examining-technology-assisted-l2-vocabulary-learning.pdf)) [S], không phải bằng chứng cho riêng trò nào dưới đây.
+- Vì sao trò mỗi ngày giữ chân: ván ngắn, mỗi ngày một đề (khan hiếm), dễ kể lại với người khác. Đây là ý kiến chuyên gia về trò đoán chữ phổ biến, chưa phải thí nghiệm ([Northeastern](https://news.northeastern.edu/2022/01/21/what-makes-wordle-so-g-r-e-a-t/)) [S]. Chơi mãi một kiểu cũng nhanh chán ([Penn Today](https://penntoday.upenn.edu/news/wordle-case-pure-play-cait-lamberton)) [S].
+- Chuỗi ngày: chuỗi còn nguyên làm người ta tiếp tục, chuỗi **bị hiện là đã đứt** làm giảm động lực; cho sửa chuỗi thì đỡ ([Silverman & Barasch 2023](https://www.colorado.edu/business/faculty-research/2023/04/19/or-track-how-broken-streaks-affect-consumer-decisions)) [S]. Người ta có thể coi giữ chuỗi quan trọng hơn việc đang làm. Nghiên cứu về hành vi tiêu dùng, không phải học tiếng. Bằng chứng "chuỗi gây lo âu" tìm được chủ yếu là báo chí, yếu.
+
+### Luật chung cho Góc trò chơi
+- Không chuỗi có thể đứt, không đếm giờ, không thông báo, không hình phạt khi nghỉ. Giữ `streak.days` như "số ngày đã ghé" (chỉ tăng).
+- Đề sinh từ `dayKey()`; lỡ ngày nào thì thôi, không dồn. Thưởng chỉ lần đầu trong ngày, chơi lại để luyện thì thoải mái.
+- Mỗi ngày làm nổi **một** trò, các trò khác vẫn mở. Một ván 1–3 phút. Luôn có nút bỏ qua và xem đáp án.
+- Đề lấy từ từ đã học (ưu tiên đến hạn); người mới chưa đủ từ thì dùng từ khu đầu. Kết quả đi qua `applyAttempt`: nhận diện không tính như tự viết ra; đúng sau gợi ý ghi `hinted`.
+- Chia sẻ (nếu làm): chỉ chép vào clipboard một dòng biểu tượng không lộ đáp án, không bảng xếp hạng.
+
+### Đề xuất
+Thứ tự theo (học × vui) / công sức; thang 1–5.
+
+| # | Trò | Học | Vui | Công | Điểm |
+|---|---|---|---|---|---|
+| T1 | Đồ vật đố bạn | 5 | 5 | 2 | 12,5 |
+| T2 | Chữ giấu trong đèn | 3 | 5 | 2 | 7,5 |
+| T3 | Cầu ván | 4 | 3 | 2 | 6,0 |
+| T4 | Thư trong chai | 5 | 3 | 2 | 7,5 |
+| T5 | Bốn giỏ chợ | 3 | 4 | 2 | 6,0 |
+| T6 | Lưới đôi | 2 | 4 | 1 | 8,0 |
+| T7 | Gói hàng lạc chỗ | 5 | 5 | 3 | 8,3 |
+| T8 | Momo nói nhầm | 4 | 4 | 3 | 5,3 |
+| T9 | Một câu cho hôm nay | 5 | 3 | 3 | 5,0 |
+
+Theo điểm: T1, T7, T6, T2, T4, T3, T5, T8, T9. T2–T6 đang được phiên chính làm, nên việc **mới** đáng làm tiếp là T1 rồi T7.
+
+**T1. Đồ vật đố bạn** (mới)
+- Luật: 3 manh mối tiếng Anh, mở dần ("It is yellow." → "It is long." → "Monkeys like it."); chạy tới đúng vật trong làng rồi chạm. Đoán sớm được nhiều xu hơn, sai chỉ mở thêm manh mối. 3 vật/ngày.
+- Học: nghe–đọc hiểu câu miêu tả, nối nghĩa với vật.
+- 3D: dùng cơ chế chạm vật của Săn tiếng vọng; vật đúng nhảy lên. Cần viết manh mối tay cho khoảng 40 vật và kiểm không vật nào khớp hai bộ.
+
+**T2. Chữ giấu trong đèn** (đoán từ 4–5 chữ)
+- Luật: 6 lượt; mỗi chữ cái là một chiếc đèn: sáng (đúng chỗ), nhấp nháy (có nhưng sai chỗ), tắt. Sau lượt 3 cho xem hình hoặc nghĩa.
+- Học: chính tả, cụm chữ tiếng Anh. Đoán xong hỏi nghĩa 1 câu; chỉ câu đó mới ghi bằng chứng nhớ.
+- 3D: đèn treo trên hải đăng, giải xong đèn lớn quét đảo.
+
+**T3. Cầu ván** (ghép câu)
+- Luật: mỗi từ là một tấm ván, xếp đúng trật tự để qua suối; có 1 ván thừa từ A1. Sai thì ván lung lay ở chỗ đầu tiên sai.
+- Học: trật tự từ, mạo từ, -s. Hiện luật ngắn từ `patterns.ts` sau khi sai.
+- 3D: Pip bước qua cầu khi câu đúng.
+
+**T4. Thư trong chai** (nghe rồi gõ)
+- Luật: nghe một câu, gõ lại; nghe lại và nghe chậm tuỳ ý. Chỗ sai được gạch chân để sửa một lần.
+- Học: tách âm thành chữ, âm cuối. Máy không có giọng đọc thì ẩn trò này.
+- 3D: chai dạt vào bãi cát, mở ra là một mẩu chuyện nối tiếp.
+
+**T5. Bốn giỏ chợ** (16 từ, 4 nhóm)
+- Luật: chọn 4 từ cùng nhóm; sai 4 lần thì hiện đáp án. Người mới: nhóm theo chủ đề, hiện hình, không bẫy. Từ A2 mới có nhóm theo dạng từ (đều thêm -es, đều có âm /iː/).
+- Học: nghĩa và quan hệ giữa từ (chỉ ghi nhận diện).
+- 3D: quả/đồ vào 4 giỏ ở quầy Nana Bo.
+
+**T6. Lưới đôi** (lật cặp)
+- Luật: 6–8 cặp từ ↔ hình hoặc âm ↔ chữ; không đồng hồ.
+- Học: ít (trí nhớ vị trí chiếm phần lớn); hợp làm trò nghỉ tay. Cặp âm ↔ chữ có ích hơn chữ ↔ hình.
+- 3D: phơi lưới ở bến, mỗi cặp đúng gỡ được một con cá.
+
+**T7. Gói hàng lạc chỗ** (mới)
+- Luật: gió thổi 3 gói hàng; đọc/nghe mô tả ("It is under the bench, next to the well.") để tìm, rồi trả lại đúng chỗ theo lệnh.
+- Học: giới từ, nghe lệnh, hỏi "Where is it?".
+- 3D: dùng `game/place.ts` và `setCarry` đã có; đây là trò tận dụng thế giới 3D nhiều nhất.
+
+**T8. Momo nói nhầm** (mới)
+- Luật: Momo tả một góc làng bằng 4 câu, đúng 1 câu sai sự thật hoặc sai ngữ pháp. Đi tới nhìn, chọn câu sai, chọn cách sửa.
+- Học: đọc kỹ, số nhiều, màu, vị trí.
+- 3D: phải quan sát cảnh thật; dùng lại kiểu màn sửa biển hiệu. Cần soạn đề tay.
+
+**T9. Một câu cho hôm nay** (mới)
+- Luật: một cư dân hỏi một câu về chính bạn ("What did you eat?"); ghép mảnh hoặc gõ. Không chấm đúng–sai cả ý, chỉ soát khung câu và gợi câu mẫu.
+- Học: tự tạo câu, thứ trắc nghiệm không cho được.
+- 3D: câu trả lời lưu vào "Nhật ký đảo" đọc lại được. Lưu trên máy.
+
+**Lưu ý khi đặt tên:** T2 và T5 dùng cơ chế giống những trò đố phổ biến. Dùng tên, màu, hình và đề của riêng Echo Isle như trên; không nhắc tên trò khác trong game. Đây không phải ý kiến pháp lý.
+
+## Trò có chiều sâu (bổ sung 2026-12-23)
+
+Mỗi ván nhắm 3–8 phút. Thời lượng, độ vui và công sức là ước đoán **[GĐ]**. Công: **S** logic thuần + 1 bảng; **M** thêm luồng trong thế giới 3D và nội dung vừa; **L** nhiều nội dung tay. Khác T1–T9 ở chỗ có hội thoại, di chuyển và nhiều bước. "Ngày" = `seeded('<trò>:' + dayKey())` trong `game/daily.ts`.
+
+| # | Trò | Vòng chơi và luật | Kỹ năng theo CEFR | Cần soạn | Công | Khác nhau mỗi ngày |
+|---|---|---|---|---|---|---|
+| D1 | Vụ mất đồ | Hỏi dân đảo, loại trừ, chỉ ra người lấy. Đoán sai được thử lại 1 lần | PreA1–A1 has/is; A2 quá khứ; B1 phủ định, before/after; B2 lời kể gián tiếp | Mẫu câu hỏi, lời khai, 8 đồ vật | M | Thủ phạm, đồ, manh mối sinh từ seed |
+| D2 | Đài Tiếng Vọng | Nghe bản tin, đi làm 2–5 việc theo đúng thứ tự | PreA1 go to; A1 then; A2 đính chính; B1 if/unless; B2 bản tin dài | Khung câu bản tin | S–M | Tổ hợp nơi, vật, người |
+| D3 | Khách chuyến phà | Một khách mới: hỏi sở thích, dẫn đi, gợi ý đúng 3 thứ | A1 Do you like…?; A2 would like; B1 giải thích vì sao; B2 xử lý phàn nàn | 20 khách mẫu, nhãn cho nơi/món | M | Sở thích trộn ngẫu nhiên |
+| D4 | Chợ phiên mặc cả | Ngân sách cố định, mua đủ danh sách; trả giá tối đa 3 lượt mỗi quầy | A1 số, How much; A2 so sánh; B1 lý do, điều kiện | Câu trả giá và phản ứng của 3 người bán | M | Danh sách, giá, độ dễ tính |
+| D5 | Bếp Nana | Nghe công thức, lấy nguyên liệu trong làng, làm đúng thứ tự | A1 mệnh lệnh; A2 some/any, lượng; B1 before/until | 12 công thức | M | Công thức, 1 nguyên liệu bị thay |
+| D6 | Người đưa lời | Nhớ lời A, chạy sang nói lại cho B | A2 He wants…; B1 He said that…; B2 câu hỏi gián tiếp | 30 lời nhắn kèm đáp án chấp nhận | M | Cặp người và lời nhắn |
+| D7 | Lạc trong Sương | Một người lạc tả cảnh quanh họ; tìm ra rồi chỉ đường về | A1 there is, màu; A2 next to, past; B1 nhiều chặng | Đặc điểm của 24 địa điểm | M | Điểm lạc, điểm về |
+| D8 | Thợ ảnh đảo | Được đặt "a yellow duck next to the pond"; đi tới, xoay máy, bấm chụp | A1 màu, danh từ; A2 giới từ; B1 đang làm gì | 40 đề; kiểm khung hình bằng phép chiếu camera | M–L | Đề và đối tượng |
+| D9 | Họp hội đồng làng | Chọn phe, nêu 3 lý lẽ; Mayor Odile phản bác, chọn câu đáp | B1–C1 because, however, although | 20 đề, mỗi đề khoảng 12 câu | L | Đề xoay vòng (hết sau 20 ngày) |
+| D10 | Chuyện bên lửa | Ghép truyện từ thẻ, Fern hỏi "What happened next?" | A2 quá khứ; B1 liên từ; B2 giả định | Thẻ mở, giữa, kết | M | Bộ thẻ rút ngẫu nhiên |
+
+**Làm trước: D2 → D1 → D3.** D2 rẻ nhất vì tận dụng đi tới nơi, chạm vật, nói chuyện. D1 cho chiều sâu suy luận. D3 bắt người chơi hỏi và gợi ý, tức tự tạo câu.
+
+### Chung cho D1–D3 (đọc trước khi code)
+- Thêm id vào `GameId`; đánh dấu xong bằng `save.games`, thưởng một lần/ngày. Đề dở không lưu: tải lại thì sinh lại y hệt từ seed. Trình độ đổi giữa ngày có thể đổi đề, chấp nhận được.
+- Sinh đề là hàm thuần, ví dụ `makeCase(day, level, openSpots)`, trong `game/<tên>.ts`; câu chữ ở `content/`. Chỉ dùng nơi và người đã mở khoá.
+- `applyAttempt` chỉ gọi với **id từ vựng có thật** (id lạ sẽ thành thẻ và lọt vào đếm thành tựu). Hiểu cả câu không gắn được từ nào thì không ghi. Đã bấm "Dịch" hoặc "Chữ" thì `hinted`.
+- Không đồng hồ, không mạng. Luôn có "Bỏ vụ này".
+- Đang chơi thì khoá `hunt`, giao hàng, đặt đồ (một hoạt động một lúc). `interact()` ưu tiên trò đang chạy trước nhiệm vụ.
+
+### D2. Đài Tiếng Vọng
+- **Mở:** nút "📻" trong Góc trò chơi. Đài đọc cả bản tin; "Nghe lại" không giới hạn; "Chữ" hiện văn bản (tính gợi ý).
+- **Dữ liệu:** `type Task = {kind:'go', spot} | {kind:'talk', npc} | {kind:'touch', wordId}`; `interface Bulletin {lines: Line[]; tasks: Task[]; decoy?: SpotId}`.
+- **Số việc:** PreA1 2, A1 3, A2 3 + một đính chính ("not the well, the fountain"), B1+ 4 + một điều kiện ("If Suri is at the harbor, …"). Sự thật của điều kiện nằm trong chính bản tin, không phụ thuộc thời tiết trong game.
+- **Khung câu:** mở ("Good morning, island!"), nối (First / Then / After that / Finally), `go`: "go to {spot}", `talk`: "say hello to {npc}", `touch`: "find the {word}". `touch` chỉ chọn từ đã thức và có vật 3D.
+- **Chấm:** tới trong vùng của `spot` (như `checkErrand`), bấm nói chuyện với `npc`, chạm vật (như `huntPick`). Làm đúng việc kế thì qua. Chạm người/vật sai: đài nhắc lại câu đó, việc đó mất "sạch". Đi ngang chỗ khác không tính sai.
+- **Ghi bằng chứng:** chỉ `touch` (`listening`, sạch hoặc `hinted`).
+- **Không có giọng đọc:** hiện chữ, ghi skill `reading`.
+- **Kiểm chứng:** cùng ngày và level ra cùng bản tin; không lặp nơi liền nhau; mọi đích đã mở; e2e dịch chuyển qua đủ việc (tắt âm).
+
+### D1. Vụ mất đồ
+- **Cốt:** "Someone took {item}!" 4 nghi phạm trong số dân đảo. Mỗi người có 3 thuộc tính sinh theo ngày: **ở đâu** (quán cà phê, bến, vườn, thư viện), **mang gì** (bag, box, basket, map), **đang làm gì** (reading, cooking, fishing, sleeping). Không dựa vào ngoại hình.
+- **Vòng:** (1) Pip nêu vụ việc. (2) Đi hỏi 3 nhân chứng (không phải nghi phạm), mỗi người cho 1 manh mối về thủ phạm. (3) Hỏi nghi phạm: "Where are you?" / "What do you have?" (từ A2 dùng quá khứ, ghép câu hỏi bằng mảnh). Câu trả lời vào sổ vụ án bằng **tiếng Anh**. (4) Tố cáo với Pip: "It was {name}."
+- **Dữ liệu:** `interface Suspect {npc; place; thing; doing}`; `type Clue = {attr:'place'|'thing'|'doing'; value; negated: boolean}`; `interface Case {item; suspects: Suspect[]; culprit; witnesses: {npc; clue}[]}`.
+- **Sinh:** chọn thủ phạm; tạo 3 manh mối đúng với họ; chỉ nhận đề khi mỗi manh mối loại ít nhất 1 người khác và cả 3 cùng nhau chỉ còn đúng 1 người; không đạt thì rút lại bằng cùng dòng ngẫu nhiên.
+- **Đủ người:** lúc đầu chỉ tới được Marlo, Pip, Suri (thêm Nana Bo khi mở làng, 5 từ; nông trại 14 từ). Chưa mở làng thì ẩn D1. Tới được dưới 6 người thì chơi bản nhỏ: nghi phạm là Marlo, Suri, Nana, còn Pip đưa luôn 2 manh mối, không cần nhân chứng.
+- **Theo cấp:** PreA1 3 nghi phạm, 2 manh mối, dùng `place` và `thing`; A1 đủ 3 thuộc tính; A2 quá khứ; B1 có manh mối phủ định ("The thief wasn't at the dock."); B2 nhân chứng thuật lời ("Rosa said she saw a basket.").
+- **Đoán sai:** Pip đọc đúng manh mối mà người bị tố không khớp; được tố thêm 1 lần; sau đó giải luôn. Kẻ "trộm" có lý do hiền lành ("I wanted to fix it.") để giữ giọng ấm.
+- **Ghi bằng chứng:** không ghi lúc nghe lời khai. Khi ghép câu hỏi đúng ngay thì ghi trên từ vựng chính của câu (`grammar`).
+- **Kiểm chứng:** quét 365 ngày × mọi level: luôn đúng 1 đáp án; mọi câu sinh ra đúng mạo từ a/an và thì; e2e một vụ đúng, một vụ sai.
+
+### D3. Khách chuyến phà
+- **Cốt:** mỗi ngày một khách ở bến, có tên, quê, 3 nhu cầu ẩn: **ăn/uống** (món trong thực đơn quán), **xem** (một địa điểm), **làm** (read, rest, fish, walk).
+- **Vòng:** (1) Chào, khách giới thiệu. (2) Hỏi tối đa 5 câu chọn từ thực đơn câu ("Do you like fish?", "Are you hungry?", "Do you like quiet places?"); khách trả lời thật kèm manh mối. (3) Chọn gợi ý cho từng nhu cầu và **nói ra** bằng ghép mảnh hoặc gõ ("You can go to the library."). (4) Dẫn khách tới nơi "xem" (đi tới `spot`; bản đầu không cần khách đi theo, họ hiện lời khi tới). (5) Khách để lại lời nhắn trong sổ lưu niệm.
+- **Dữ liệu:** `interface Option {id; kind:'food'|'place'|'activity'; en; tags: string[]}` (khoảng 24); `interface Guest {name; from; look; hello: Line}` (20); câu hỏi gắn với một tag.
+- **Sinh:** với mỗi loại, chọn 4 lựa chọn; khách thích/ghét các tag sao cho đúng 1 lựa chọn hợp; 5 câu hỏi phải đủ để suy ra cả 3.
+- **Theo cấp:** PreA1 1 nhu cầu, câu hỏi có sẵn; A1–A2 ghép câu hỏi; B1 khách đổi ý một lần và hỏi "Why?" (trả lời "Because it is quiet."); B2 khách phàn nàn, chọn câu xin lỗi và đề nghị khác.
+- **Kết quả:** 1–3 bông hoa theo số gợi ý đúng; xu như nhau cho lần đầu trong ngày. Không có "thua".
+- **Kiểm chứng:** 365 ngày: mỗi loại đúng 1 đáp án; `tags` mọi lựa chọn có ít nhất một câu hỏi hỏi tới; chấm câu gõ bằng `normalize`; người bản ngữ hoặc giáo viên đọc lại câu.

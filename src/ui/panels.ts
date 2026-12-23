@@ -1,12 +1,12 @@
-/** Menus: notebook, map, shop, settings, garden, daily goals. */
+/** Menus: notebook, shop, settings, garden, daily goals. */
 import { canSpeak } from '../audio/audio';
 import { applyAttempt } from '../game/rules';
 import { shuffle } from '../core/util';
-import { SKILLS, ZONES, LEVELS, type Level, type Skill, type ZoneId } from '../content/types';
+import { SKILLS, LEVELS, type Level, type Skill } from '../content/types';
 import { newSave, replaceSave, migrate, wipe } from '../core/save';
 import { skillLevel, accuracyAt, MIN_SAMPLES } from '../learning/proficiency';
 import { dueIds, stage } from '../learning/srs';
-import { DAILY, newWords, reviewQueue, openZones, rollDay } from '../game/rules';
+import { DAILY, newWords, reviewQueue, rollDay } from '../game/rules';
 import { wordModel } from '../world/models';
 import { GAPS, GAPS_AFTER, LETTER, LETTER_AFTER } from '../content/letter';
 import { storyOver } from '../game/after';
@@ -18,7 +18,6 @@ import { PAGES } from '../content/pages';
 import { readPage } from './pages';
 import { BADGES } from '../game/achievements';
 import { canRecognise, setVolumes, sfx } from '../audio/audio';
-import { ISLAND_RADIUS, ZONE_INFO } from '../world/layout';
 import { h, modal, toast } from './dom';
 import { level, speakButton, type Ctx, lineEl, speak } from './context';
 import { practice } from './challenge';
@@ -105,30 +104,6 @@ export function notebook(c: Ctx) {
   } }, name)));
   content.replaceChildren(tabs['Năng lực']());
   m.body.append(bar, content);
-}
-
-export function map(c: Ctx, player: [number, number], target: [number, number] | null, onTravel: (z: ZoneId) => void) {
-  const m = modal('🗺️ Bản đồ');
-  const size = 400, scale = size / (ISLAND_RADIUS * 2 + 8);
-  const canvas = h('canvas', { width: size, height: size, class: 'map' });
-  const x = canvas.getContext('2d')!;
-  const P = (wx: number, wz: number) => [size / 2 + wx * scale, size / 2 + wz * scale] as const;
-  const dot = (p: readonly [number, number], r: number, color: string) => { x.fillStyle = color; x.beginPath(); x.arc(p[0], p[1], r, 0, 7); x.fill(); };
-  dot(P(0, 0), ISLAND_RADIUS * scale, '#7fb567');
-  const open = openZones(c.save);
-  x.textAlign = 'center';
-  x.font = '600 13px system-ui';
-  for (const id of ZONES) {
-    const z = ZONE_INFO[id];
-    dot(P(z.x, z.z), z.r * scale, open.has(id) ? '#e8d9a8' : '#9d98b8');
-    x.fillStyle = '#23304a';
-    x.fillText(`${open.has(id) ? '' : '🔒 '}${z.en}`, ...P(z.x, z.z));
-  }
-  if (target) dot(P(...target), 7, '#ffd23f');
-  dot(P(...player), 7, '#e8484a');
-  const travel = h('div', { class: 'row wrap' }, ...ZONES.map((id) => h('button', { class: 'ghost', disabled: !open.has(id), onclick: () => { m.close(); onTravel(id); } },
-    open.has(id) ? `Đến ${ZONE_INFO[id].vi}` : `🔒 ${ZONE_INFO[id].vi}: ${ZONE_INFO[id].need} từ / ${LEVEL_NAMES[ZONE_INFO[id].level]}`)));
-  m.body.append(canvas, h('p', { class: 'hint' }, `Đã đánh thức ${c.save.awakened.length} từ. Khu vực mở khi đủ số từ, hoặc khi kiểm tra đầu vào đạt trình độ tương ứng.`), travel);
 }
 
 export interface ShopItem { id: string; name: string; icon: string; price: number; slot: 'hat' | 'top' | 'pet'; value: string; }

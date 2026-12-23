@@ -3,13 +3,23 @@ import type { Skill, Word } from '../content/types';
 import { dayKey } from '../core/util';
 import { applyAttempt, reviewQueue } from '../game/rules';
 import {
-  ALL_DONE_BONUS, GAME_PAY, dictationRound, markGuess, orderRound, pairsRound, plain, secretWord, seeded, shuffled, tokens, type GameId,
+  ALL_DONE_BONUS, GAME_PAY, dictationRound, groupRound, markGuess, orderRound, pairsRound, plain, secretWord, seeded, shuffled, tokens, type GameId,
 } from '../game/daily';
 import { canSpeak, sfx } from '../audio/audio';
 import { h, modal, toast, type Modal } from './dom';
 import { level, speak, type Ctx } from './context';
+import type { Activity, Host } from './activity';
+import { radioActivity } from './radio';
+import { mysteryActivity, neighbours } from './mystery';
 
-interface Game { id: GameId; name: string; hint: string; needsVoice?: boolean; play(c: Ctx, m: Modal, day: string, done: (line: string) => void): void }
+interface Game {
+  id: GameId; name: string; hint: string; needsVoice?: boolean;
+  /** why it cannot be played yet */
+  locked?(c: Ctx): string;
+  play?(c: Ctx, m: Modal, day: string, done: (line: string) => void): void;
+  /** games that are walked through the island */
+  start?(c: Ctx, day: string, host: Host): Activity;
+}
 
 const attempt = (c: Ctx, w: Word, skill: Skill, ok: boolean, given: string, expected: string, hinted = false) =>
   applyAttempt(c.save, { id: w.id, level: w.level, skill, ok, hinted, given, expected });
@@ -175,7 +185,56 @@ const pairs: Game = {
   },
 };
 
-export const GAMES: readonly Game[] = [secret, pairs, order, dictation];
+const groups: Game = {
+  id: 'groups', name: '🧺 Bốn giỏ', hint: 'Chia 16 từ vào bốn giỏ, mỗi giỏ một họ',
+  play(c, m, day, done) {
+    const puzzle = groupRound(level(c), day);
+    let left = shuffled(puzzle.groups.flatMap((g) => g.words), seeded(`baskets:${day}`));
+    let mistakes = 0;
+    const picked = new Set<string>();
+    const solved: typeof puzzle.groups = [];
+    const note = feedbackEl();
+    const area = h('div', {});
+    const end = () => done(`${mistakes < 4 ? 'Đủ bốn giỏ!' : 'Đáp án:'} ${puzzle.groups.map((g) => `${g.en} (${g.vi}): ${g.words.join(', ')}`).join(' · ')}`);
+    const check = () => {
+      const hit = puzzle.groups.find((g) => g.words.every((w) => picked.has(w)));
+      picked.clear();
+      if (hit) {
+        solved.push(hit);
+        left = left.filter((w) => !hit.words.includes(w));
+        sfx.good();
+        note.textContent = '';
+        if (!left.length) return end();
+      } else {
+        mistakes++;
+        sfx.bad();
+        if (mistakes >= 4) return end();
+        note.textContent = `Chưa cùng họ. Còn ${4 - mistakes} lần thử sai.`;
+      }
+      draw();
+    };
+    const draw = () => area.replaceChildren(
+      ...solved.map((g) => h('div', { class: 'basket' }, h('b', {}, `${g.en} · ${g.vi}`), h('div', {}, g.words.join(', ')))),
+      h('div', { class: 'cards four' }, ...left.map((word) => h('button', { class: `card${picked.has(word) ? ' picked' : ''}`, 'aria-pressed': String(picked.has(word)), onclick: () => {
+        if (picked.has(word)) picked.delete(word);
+        else { picked.add(word); speak(c, word); }
+        if (picked.size === 4) return check();
+        draw();
+      } }, word))),
+    );
+    draw();
+    m.body.replaceChildren(h('div', { class: 'instruction' }, 'Chọn 4 từ cùng một họ.'), area, note);
+  },
+};
+
+const radio: Game = { id: 'radio', name: '📻 Đài Tiếng Vọng', hint: 'Nghe bản tin rồi đi làm theo trên đảo', start: radioActivity };
+const mystery: Game = {
+  id: 'mystery', name: '🔎 Vụ mất đồ', hint: 'Hỏi dân đảo, lần theo manh mối, tìm ra ai lấy',
+  locked: (c) => (neighbours(c).length >= 3 ? '' : '🔒 Cần mở khu Làng'),
+  start: mysteryActivity,
+};
+
+export const GAMES: readonly Game[] = [mystery, radio, secret, pairs, order, dictation, groups];
 
 const today = (c: Ctx) => {
   const day = dayKey();
@@ -185,10 +244,10 @@ const today = (c: Ctx) => {
 
 export const gamesLeft = (c: Ctx) => {
   today(c);
-  return GAMES.filter((g) => !c.save.games.done.includes(g.id) && (!g.needsVoice || canSpeak())).length;
+  return GAMES.filter((g) => !c.save.games.done.includes(g.id) && (!g.needsVoice || canSpeak()) && !g.locked?.(c)).length;
 };
 
-function finish(c: Ctx, id: GameId): number {
+export function finish(c: Ctx, id: GameId): number {
   today(c);
   if (c.save.games.done.includes(id)) return 0;
   if (!c.save.games.done.length) c.save.games.stamps++;
@@ -201,7 +260,7 @@ function finish(c: Ctx, id: GameId): number {
   return pay;
 }
 
-export function dailyBoard(c: Ctx) {
+export function dailyBoard(c: Ctx, begin: (id: GameId, make: (host: Host) => Activity) => void) {
   const day = today(c);
   const m = modal('🎲 Góc trò chơi hôm nay', { wide: true });
   const menu = () => {
@@ -210,13 +269,20 @@ export function dailyBoard(c: Ctx) {
       ...GAMES.map((g) => {
         const played = c.save.games.done.includes(g.id);
         const mute = g.needsVoice && !canSpeak();
-        return h('button', { class: 'option quest', disabled: played || mute, onclick: () => g.play(c, m, day, (line) => {
-          const pay = finish(c, g.id);
-          c.commit();
-          if (pay) toast(`🎲 +${pay} 🪙`);
-          m.body.replaceChildren(h('div', { class: 'big-icon' }, '🎉'), h('p', { class: 'prompt' }, line),
-            h('button', { class: 'primary', onclick: menu }, 'Trò khác'));
-        }) }, h('span', {}, `${played ? '✅ ' : ''}${g.name}`), h('small', {}, mute ? 'Máy này không có giọng đọc' : g.hint));
+        const locked = g.locked?.(c) ?? '';
+        return h('button', { class: 'option quest', disabled: played || mute || !!locked, onclick: () => {
+          if (g.start) {
+            m.close();
+            return begin(g.id, (host) => g.start!(c, day, host));
+          }
+          g.play!(c, m, day, (line) => {
+            const pay = finish(c, g.id);
+            c.commit();
+            if (pay) toast(`🎲 +${pay} 🪙`);
+            m.body.replaceChildren(h('div', { class: 'big-icon' }, '🎉'), h('p', { class: 'prompt' }, line),
+              h('button', { class: 'primary', onclick: menu }, 'Trò khác'));
+          });
+        } }, h('span', {}, `${played ? '✅ ' : ''}${g.name}`), h('small', {}, mute ? 'Máy này không có giọng đọc' : locked || g.hint));
       }),
       h('p', { class: 'vi' }, `📮 Số ngày đã ghé: ${c.save.games.stamps}`),
     );
