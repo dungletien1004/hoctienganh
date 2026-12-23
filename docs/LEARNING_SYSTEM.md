@@ -55,3 +55,12 @@ Khi một bước có 2–4 từ chưa gặp, chúng được giới thiệu chu
 - Khách chuyến phà, Vụ mất đồ, Bốn giỏ và các trò ngữ pháp mới lấy đề từ nội dung soạn riêng, chưa chọn theo nhu cầu ôn. Từ 2026-12-23 Lật cặp, Bốn giỏ, Vụ mất đồ và Lạc trong Sương có ghi kết quả, theo cách dè dặt (bảng trong `PLAYTEST_SIMULATED.md`): Lật cặp chỉ tính là một lần ôn; Vụ mất đồ tố trúng thì tính là có gợi ý.
 - Ngữ pháp yếu mới chỉ dẫn Sửa biển hiệu, chưa dẫn Ghép câu.
 - Trọng số trong `need` là phán đoán, chưa hiệu chỉnh bằng dữ liệu người học.
+
+## Thay đổi 2026-12-23 (tối)
+- **Từ đầu tiên:** `FIRST_WORDS` xếp thứ tự 40 từ hay dùng (hello, I, you, have, go…). Tới A1, cứ hai lượt đánh thức thì một lượt kèm một từ không đứng trên đảo.
+- **Nhắc lại ngay sau thẻ** được ghi là có trợ giúp với lịch ôn, nên lần hẹn đầu sớm hơn trước.
+- **Chấm nhiều đáp án đúng:** `learning/orders.ts` (trật tự câu, cách viết, số), từ đồng nghĩa khi gõ theo nghĩa, `game/messenger.ts` cho lời kể lại.
+- **Sai trong bước phục vụ** đưa món hoặc con số nghe nhầm vào lịch ôn.
+- **Tới A1 không bắt ghép chữ** một từ vừa thấy lần đầu; sai thì hỏi lại bằng dạng khác.
+- **Độ khó Dễ/Khó** dịch đề của một ván lên xuống một bậc (`Ctx.shift`), không đổi ước lượng trình độ.
+- **Mũi tên tự bật khi lạc** ở bước nghe thì câu trả lời tính là có gợi ý.
