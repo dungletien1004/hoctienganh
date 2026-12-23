@@ -24,7 +24,7 @@ export const BADGES: Badge[] = [
   count('day30', '🗓️', 'Cư dân', 'Ghé đảo 30 ngày', (s) => s.streak.days, 30),
   count('memory20', '🧠', 'Nhớ lâu', '20 mục nhớ vững (ôn cách ngày)', strong, 20),
   count('memory100', '💎', 'Trí nhớ ngọc', '100 mục nhớ vững', strong, 100),
-  ...ZONES.map((z): Badge => ({ id: `boss_${z}`, icon: '🛡️', name: `Giải phóng ${ZONE_INFO[z].vi}`, how: `Đánh thức hết từ ở ${ZONE_INFO[z].vi} rồi thắng Sương Chúa`, done: (s) => s.badges.includes(`boss_${z}`) })),
+  ...ZONES.map((z): Badge => ({ id: `boss_${z}`, icon: '🛡️', name: `Giải phóng ${ZONE_INFO[z].vi}`, how: `Đánh thức phần lớn từ ở ${ZONE_INFO[z].vi} rồi thắng Sương Chúa`, done: (s) => s.badges.includes(`boss_${z}`) })),
   ...ZONES.map((z): Badge => ({ id: `gold_${z}`, icon: '🌟', name: `${ZONE_INFO[z].vi} rực rỡ`, how: `Nhớ vững mọi từ ở ${ZONE_INFO[z].vi} (ôn cách ngày)`,
     done: (s) => WORDS.every((w) => w.zone !== z || stage(s.cards, w.id) >= 3) })),
 ];

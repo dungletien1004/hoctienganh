@@ -52,6 +52,10 @@ describe('shared word picker', () => {
     expect(makeDish('2027-01-01', 1, new Set(WORDS.map((w) => w.id)), ['w_apple', 'w_milk'])!.needs.length).toBeGreaterThan(1);
   });
 
+  it('starts a complete beginner on the easiest words', () => {
+    for (const seed of ['a', 'b', 'c']) expect(pickWords(newSave(), WORDS, 'PreA1', 6, { rand: seeded(seed) }).every((w) => w.level === 'PreA1')).toBe(true);
+  });
+
   it('does not count a helped answer as using the word', () => {
     const s = newSave();
     applyAttempt(s, { id: WORDS[0].id, level: 'PreA1', skill: 'reading', ok: true, hinted: true, where: 'market' });

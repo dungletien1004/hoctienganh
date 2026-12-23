@@ -40,7 +40,7 @@ export function pickWords(s: SaveData, words: readonly Word[], lv: Level, n: num
   // a little chance keeps two rounds in a row from being the same list
   const seen = usable.filter((w) => s.cards[w.id]).map((w) => ({ w, k: need(s, w, now) + rand() * 1.5 })).sort((a, b) => b.k - a.k).map((x) => x.w);
   const unseen = usable.filter((w) => !s.cards[w.id] && levelIndex(w.level) <= top)
-    .map((w) => ({ w, k: levelIndex(w.level) + rand() })).sort((a, b) => b.k - a.k).map((x) => x.w);
+    .map((w) => ({ w, k: (levelIndex(lv) === 0 ? -1 : 1) * levelIndex(w.level) + rand() })).sort((a, b) => b.k - a.k).map((x) => x.w);
   const wantNew = Math.min(unseen.length, Math.max(Math.round(n * fresh), n - seen.length));
   const out = [...seen.slice(0, n - wantNew), ...unseen.slice(0, wantNew)];
   for (let i = out.length - 1; i > 0; i--) {

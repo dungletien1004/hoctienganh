@@ -1,4 +1,4 @@
-# Checkpoint (2026-12-23, 11:26) — tạm nghỉ vì hạn mức 5 giờ 90%, tự chạy lại 12:57
+# Checkpoint (2026-12-23, 11:40) — chủ dự án dừng, chuyển tài khoản; xem CONTINUE_PROMPT.md. PLAYTEST_REPORT mục 1–4 đã sửa, e2e chưa chạy xong
 
 Yêu cầu của chủ dự án: tự nghiên cứu, đánh giá khắt khe, tự chọn và làm trò mới theo ý mình; làm liên tục, chỉ nghỉ khi hạn mức 5 giờ ≥95% (reset 12:50) rồi làm tiếp; không Extra Usage, không deploy, không lịch tắt máy. Phiên con xong hẳn thì lưu trữ.
 

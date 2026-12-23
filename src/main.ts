@@ -78,8 +78,8 @@ menus.addEventListener('click', (e) => { if ((e.target as Element).closest('butt
 menus.append(
   menuButton('📒', 'Sổ tay', () => notebook(ctx)),
   menuButton('🗺️', 'Bản đồ', () => map(ctx, [world.pos.x, world.pos.z], world.target, travel, world['heading'])),
-  menuButton('🌱', 'Vườn', () => garden(ctx)),
   menuButton('🎲', 'Trò chơi', () => dailyBoard(ctx, beginActivity)),
+  menuButton('🌱', 'Vườn', () => garden(ctx)),
   menuButton('💼', 'Việc làm', () => jobBoard(ctx, startErrands, startHunt, startPlacing)),
   menuButton('👂', 'Tai thính', () => earGame(ctx)),
   menuButton('📅', 'Hôm nay', () => daily(ctx)),
@@ -87,7 +87,7 @@ menus.append(
   menuButton('⚙️', 'Cài đặt', () => settings(ctx, () => {})),
   more,
 );
-for (const b of [...menus.children].slice(2, -1)) b.classList.add('extra');
+for (const b of [...menus.children].slice(3, -1)) b.classList.add('extra');
 const hud = h('div', { class: 'hud', hidden: true },
   h('div', { class: 'top-left' }, hudStats, tracker),
   menus,
@@ -114,7 +114,7 @@ function activeQuest() {
 }
 
 /** Someone who tested higher is pointed at their own level first, never back to the beginning while anything nearer is left. */
-const storyFrom = () => Math.min(levelIndex(save.placed ?? 'PreA1') - 1, levelIndex('A2'));
+const storyFrom = () => Math.min(levelIndex(save.placed ?? 'PreA1') - 1, levelIndex('C1'));
 
 function nextMain(): Quest | null {
   const ready = QUESTS.filter((q) => stateOf(q) === 'available');
@@ -281,9 +281,12 @@ function nextErrand() {
 }
 
 /** Zones whose words are all restored but whose great wisp has not been beaten. */
+/** share of a zone's things that have to be awake before its fog lord appears */
+const BOSS_AT = 0.65;
+
 function bossZones(): Set<ZoneId> {
   const sat = zoneSaturation(WORDS, new Set(save.awakened));
-  const bosses = new Set(ZONES.filter((z) => sat[z] >= 1 && openZones(save).has(z) && !save.badges.includes(`boss_${z}`)));
+  const bosses = new Set(ZONES.filter((z) => sat[z] >= BOSS_AT && openZones(save).has(z) && !save.badges.includes(`boss_${z}`)));
   const back = foggyZone(save, dayKey());
   if (back) bosses.add(back);
   return bosses;
@@ -612,7 +615,7 @@ async function interact() {
 
 function wake(id: string) {
   const word = WORDS.find((w) => w.id === id)!;
-  const before = openZones(save);
+  const before = openZones(save), bossesBefore = bossZones();
   save.awakened.push(id);
   save.daily.awakened++;
   save.xp += 15;
@@ -620,6 +623,7 @@ function wake(id: string) {
   sfx.awaken();
   world.awaken(id);
   toast(`🎨 ${word.en} đã trở lại!`);
+  for (const z of bossZones()) if (!bossesBefore.has(z)) toast(`⚔️ Sương Chúa đã xuất hiện ở ${ZONE_INFO[z].vi}!`, 5000);
   for (const z of openZones(save)) if (!before.has(z)) world.celebrate(z), sfx.quest(), toast(`🔓 Mở khu vực mới: ${ZONE_INFO[z].en} — ${ZONE_INFO[z].vi}`, 5000);
   if (!before.has('village') && openZones(save).has('village')) toast('🎲 Góc trò chơi có thêm trò mới ở Làng!', 5000);
 }
