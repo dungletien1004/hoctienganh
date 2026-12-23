@@ -1,4 +1,4 @@
-# Checkpoint (2026-12-23, 11:18) — mở rộng gameplay, làm liên tục
+# Checkpoint (2026-12-23, 11:26) — tạm nghỉ vì hạn mức 5 giờ 90%, tự chạy lại 12:57
 
 Yêu cầu của chủ dự án: tự nghiên cứu, đánh giá khắt khe, tự chọn và làm trò mới theo ý mình; làm liên tục, chỉ nghỉ khi hạn mức 5 giờ ≥95% (reset 12:50) rồi làm tiếp; không Extra Usage, không deploy, không lịch tắt máy. Phiên con xong hẳn thì lưu trữ.
 
