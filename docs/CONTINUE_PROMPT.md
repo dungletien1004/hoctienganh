@@ -18,6 +18,7 @@ CÁCH LÀM
 - Làm liên tục, tự quyết, không cần hỏi duyệt từng ý; dùng hết hạn mức thì đợi reset làm tiếp (nếu công cụ hỗ trợ lịch tự chạy lại).
 - Được commit, push, cài dependency an toàn. Không deploy công khai, không phát sinh chi phí, không dùng Extra Usage, không lịch tắt máy, không đổi cấu hình hệ điều hành hay bảo mật.
 - Chia việc bằng sub-session (không dùng sub-agent). Phiên con xong thì lưu trữ cho đỡ rối.
+- Mọi sub-session tạo ra đều dùng model Opus 5.6 (`claude-opus-5-6`); sub-agent nếu có cũng vậy.
 - Test phải tắt tiếng hoàn toàn, kể cả giọng đọc. Máy đang được dùng: tối đa hai trình duyệt test cùng lúc, chỉ tắt tiến trình do mình mở.
 - Trả lời tôi bằng tiếng Việt, ngắn gọn.
 
