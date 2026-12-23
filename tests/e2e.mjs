@@ -389,6 +389,26 @@ for (let i = 0; i < 12; i++) {
 }
 if (await page.evaluate(() => !!window.__game.hunt())) jobErrors.push('hunt did not finish');
 
+// a wisp met on foot: it hides three names nearby instead of opening a panel, and finding them sends it away
+await close();
+const wispsBefore = await page.evaluate(() => { const g = window.__game; g.world.teleport(0, 58); void g.encounter('harbor'); return g.save.daily.wisps; });
+await page.waitForTimeout(300);
+if (await page.locator('.overlay').count()) jobErrors.push('the first wisp opened a panel');
+if (!(await page.evaluate(() => window.__game.hunt()?.total === 3 && document.querySelector('.tracker').textContent.includes('giấu tên')))) jobErrors.push('the wisp did not hide three names: ' + (await page.locator('.tracker').innerText()).slice(0, 60));
+for (let i = 0; i < 5; i++) {
+  const going = await page.evaluate(() => { const g = window.__game, h = g.hunt(); if (!h) return false; const w = g.world.wordPositions().find((p) => p.id === h.queue[0]); g.world.teleport(w.x, w.z); return true; });
+  if (!going) break;
+  await page.waitForTimeout(400);
+  await page.getByRole('button', { name: /Chọn vật này/ }).click();
+}
+if (await page.evaluate((n) => !!window.__game.hunt() || window.__game.save.daily.wisps !== n + 1, wispsBefore)) jobErrors.push('finding the three names did not send the wisp away');
+// the next wisp asks its questions in a panel, as before
+await page.evaluate(() => void window.__game.encounter('harbor'));
+await page.waitForTimeout(300);
+if (!(await page.locator('.overlay').count())) jobErrors.push('the second wisp did not open its panel');
+await close();
+await page.waitForTimeout(300);
+
 for (const name of ['Việc làm', 'Sổ tay', 'Bản đồ', 'Vườn', 'Tai thính', 'Hôm nay', 'Cửa hàng', 'Cài đặt']) {
   await page.getByRole('button', { name }).click();
   await page.waitForTimeout(300);

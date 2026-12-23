@@ -181,8 +181,12 @@ function startHunt() {
   sayHunt();
 }
 
+/** the zone whose wisp started this hunt, when it was a wisp and not a job */
+let huntFor: ZoneId | null = null;
+
 function endHunt() {
   hunt = null;
+  huntFor = null;
   world.setWordLabels(true);
   drawTracker();
 }
@@ -202,7 +206,13 @@ function huntPick(id: string) {
   }
   sfx.good();
   toast(`✨ ${word.en} = ${word.vi}`);
-  if (r.done) {
+  if (r.done && huntFor) {
+    // the wisp's round: the same reward as answering its questions, by the same half-right rule
+    const won = hunt!.right * 2 >= hunt!.total, zone = huntFor;
+    endHunt();
+    if (won) { save.daily.wisps++; save.coins += 8; world.calmWisps(zone, 150); sfx.coin(); toast('👻 Đốm Sương tan biến · +8 🪙'); }
+    else toast('Đốm Sương lảng đi… nó sẽ quay lại.');
+  } else if (r.done) {
     const coins = 5 * hunt!.right;
     toast(`🔊 Săn xong: ${hunt!.right}/${hunt!.total} lần đúng ngay`, 4500);
     endHunt();
@@ -406,7 +416,7 @@ function drawTracker() {
   }
   if (hunt) {
     world.setMarker(null);
-    tracker.replaceChildren(h('b', {}, `🔊 Săn tiếng vọng (${hunt.total - hunt.queue.length + 1}/${hunt.total})`),
+    tracker.replaceChildren(h('b', {}, `${huntFor ? '👻 Đốm Sương giấu tên' : '🔊 Săn tiếng vọng'} (${hunt.total - hunt.queue.length + 1}/${hunt.total})`),
       h('div', {}, canSpeak() ? (huntClue() ? `Nghe cả câu, đoán từ bị “hmm” (bắt đầu bằng “${huntWord().en[0]}”) rồi tới đúng vật.` : 'Nghe rồi tới đúng vật đó.') : huntClue() ? `${huntClue()} (từ bắt đầu bằng “${huntWord().en[0]}”, máy không có giọng đọc)` : `Tới đúng vật: “${huntWord().en}” (máy không có giọng đọc)`),
       h('div', { class: 'row' },
         h('button', { class: 'speak', onclick: sayHunt }, '🔊 Nghe lại'),
@@ -829,10 +839,27 @@ async function wakeOutside(family: Word[], first: string) {
   drawTracker();
 }
 
+let wispTurns = 0;
+
 async function encounter(zone: ZoneId) {
-  if (busy || (zone === 'harbor' && save.questsDone.length < 3)) return;
+  if (busy || hunt || (zone === 'harbor' && save.questsDone.length < 3)) return;
   const ids = reviewQueue(save, knownIds, 4);
   if (ids.length < 2) return;
+  // every other wisp is met on foot: it hides the names of three things nearby, and the player finds them by ear
+  const near = !activity && !placing && !errands.length && wispTurns++ % 2 === 0 ? huntTargets(world.wordPositions(), world.pos) : null;
+  if (near) {
+    const due = new Set(dueIds(save.cards));
+    const three = [...near.filter((id) => due.has(id)), ...near.filter((id) => !due.has(id))].slice(0, 3);
+    hunt = { queue: three, total: three.length, missed: false, right: 0 };
+    huntFor = zone;
+    world.setWordLabels(false);
+    world.graceWisps(90);
+    sfx.wisp();
+    toast('👻 Đốm Sương giấu tên các vật quanh đây! Nghe rồi tìm đúng vật để xua nó đi.', 5000);
+    drawTracker();
+    sayHunt();
+    return;
+  }
   busy++;
   sfx.wisp();
   const r = await practice(ctx, '👻 Đốm Sương chặn đường!', ids, {
@@ -1115,4 +1142,4 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
     .then(() => navigator.serviceWorker.ready)
     .then((r) => r.active?.postMessage({ cache: [location.href, ...performance.getEntriesByType('resource').map((e) => e.name)] }));
 }
-if (import.meta.env.DEV) Object.assign(window, { __game: { world, save, commit, runQuest, bossFight, startErrands, startSpill, offerQuest, POSTS, level: () => level(ctx), activity: () => activity, hunt: () => hunt, busy: () => busy, QUESTS, WORDS, SPOT_POS } });
+if (import.meta.env.DEV) Object.assign(window, { __game: { world, save, commit, runQuest, bossFight, startErrands, startSpill, offerQuest, POSTS, encounter, level: () => level(ctx), activity: () => activity, hunt: () => hunt, busy: () => busy, QUESTS, WORDS, SPOT_POS } });

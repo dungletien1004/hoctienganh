@@ -224,6 +224,9 @@ async function run(level) {
     await start('Bốn giỏ');
     await fits('playing');
     const before = await reviews();
+    // two baskets filled wrongly: up to A2 the names of the baskets are then given, above that they are not
+    for (let k = 0; k < 2; k++) for (const w of [...puzzle.groups[0].words.slice(0, 3), puzzle.groups[1].words[0]]) await tap(w);
+    check((await overlay().getByText('Các giỏ còn lại').count()) === (level === 'PreA1' ? 1 : 0), 'the names of the baskets were given to the wrong players');
     for (const g of puzzle.groups) for (const w of g.words) await tap(w);
     // a basket filled right is four words understood: each word on the island's list is recorded once
     const sorted = (await reviews()) - before;
@@ -659,9 +662,12 @@ async function run(level) {
     const say = async (text) => { await overlay().locator('input').fill(text); await overlay().locator('input').press('Enter'); };
     await say('Please juggle the fish');
     check(await overlay().getByText('understand').count() === 1, 'nonsense was not questioned');
-    for (const line of lines) {
+    await say('Please fly to the moon');
+    for (const [n, line] of lines.entries()) {
       await say(line);
       check(await overlay().getByText('Giống hệt tranh').count() === 1, `not done after “${line}”`);
+      // two sentences Momo could not follow cost the first task a star; a clean one keeps all three
+      check((await overlay().getByText('Giống hệt tranh').innerText()).split('⭐').length - 1 === (n ? 3 : 2), `task ${n + 1} gave the wrong number of stars`);
       await fits('done');
       await button(/^Tiếp tục/).click();
     }

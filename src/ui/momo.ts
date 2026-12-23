@@ -21,14 +21,14 @@ function picture(things: Yard['things'], at: Record<string, Spot | undefined>, m
 export function momoGame(c: Ctx, m: Modal, day: string, done: (line: string, won?: boolean) => void) {
   const lv = levelIndex(level(c));
   const band = lv <= 1 ? 0 : lv === 2 ? 1 : 2;
-  let stars = 0;
+  let stars = 0, lostOnMomo = 0;
   // whichever way of answering the player picks stays picked for the next task
   let tiles = band === 0;
 
   const play = (n: number) => {
-    if (n >= MOMO_TASKS) return done(`Momo xong việc! ${'⭐'.repeat(stars)} (${stars}/${MOMO_TASKS * 3}). ${stars >= 7 ? 'Momo: “You speak so clearly!”' : 'Gộp nhiều việc vào một câu thì được nhiều sao hơn.'}`);
+    if (n >= MOMO_TASKS) return done(`Momo xong việc! ${'⭐'.repeat(stars)} (${stars}/${MOMO_TASKS * 3}). ${lostOnMomo > MOMO_TASKS ? `Momo chưa hiểu ${lostOnMomo} câu của bạn. Mẫu Momo biết: “Put the … in / on / under / behind / next to the …”.` : stars >= 7 ? 'Momo: “You speak so clearly!”' : 'Gộp nhiều việc vào một câu thì được nhiều sao hơn.'}`);
     const task: Task = makeTask(`momo:${day}:${n}`, band);
-    let yard = task.yard, said = 0, helped = false, over = false;
+    let yard = task.yard, said = 0, helped = false, over = false, unclear = 0;
     const picks: string[] = [];
     const now = h('div', {});
     const reply = h('div', { class: 'feedback', 'aria-live': 'polite' }, '🦜 “Tell me what to do!”');
@@ -64,11 +64,13 @@ export function momoGame(c: Ctx, m: Modal, day: string, done: (line: string, won
       const p = parse(text);
       if ('stuck' in p) {
         sfx.bad();
+        unclear++;
+        lostOnMomo++;
         // the limit is the bird's, so it is never written down as the player's mistake
         return answer(p.stuck ? `Sorry, I don’t understand “${p.stuck}”.` : 'What should I do?', 'Momo chỉ biết những câu như: Put the … in / on / under / behind / next to the …', true);
       }
       const r = perform(yard, p.orders);
-      if (!r.ok) { sfx.bad(); return answer(r.ask, 'Momo chưa làm gì. Bạn nói rõ hơn nhé.', true); }
+      if (!r.ok) { sfx.bad(); unclear++; lostOnMomo++; return answer(r.ask, 'Momo chưa làm gì. Bạn nói rõ hơn nhé.', true); }
       yard = r.yard;
       said++;
       picks.length = 0;
@@ -89,7 +91,9 @@ export function momoGame(c: Ctx, m: Modal, day: string, done: (line: string, won
       if (!win) return void (said >= 2 && reply.append(show()));
       over = true;
       sfx.awaken();
-      const got = helped ? 1 : said === 1 ? 3 : said <= Object.keys(task.goal).length ? 2 : 1;
+      // three stars are for saying it clearly the first time: two sentences Momo could not follow take one away
+      const clear = helped ? 1 : said === 1 ? 3 : said <= Object.keys(task.goal).length ? 2 : 1;
+      const got = unclear >= 2 ? Math.min(clear, 2) : clear;
       stars += got;
       area.replaceChildren();
       reply.append(h('strong', {}, `${'⭐'.repeat(got)} Giống hệt tranh!`), got < 3 ? h('div', { class: 'why' }, `Một câu là đủ: “${model(task)}”`) : '',

@@ -230,11 +230,47 @@ So với lượt hai, thời gian xem thẻ giảm khoảng 0,4–1,4 phút mỗ
 - Bốn giỏ với Hùng: sai bốn lần là hết lượt, chỉ một từ được ghi. Người yếu vì thế gần như không học được gì từ trò này trong một lần chơi.
 - Đèn thời gian nay nói thật: Mai "5/5, trong đó 4 lần đúng ngay", Hùng "4/5, trong đó 1 lần đúng ngay".
 
-## Còn lại sau lượt bốn
+## Sáu việc còn lại sau lượt bốn: đã làm gì, và lượt năm
 
-1. Người thật chơi (`docs/PLAYTEST_GUIDE.md`).
-2. Câu hỏi chiếm 8–9 phút trong 30 phút: đây mới là phần phải đổi nếu muốn bớt "làm bài tập".
-3. Trạm gác: tìm nguyên nhân lần kẹt.
-4. Kho của Rosa: ghi quá ít so với số câu trả lời.
-5. Momo làm theo lời và Bốn giỏ: xem lại cách chấm và cách đối xử với người yếu.
-6. Chín trò chưa có người giả lập tự chơi.
+| # | Việc | Đã làm gì | Kết quả |
+|---|---|---|---|
+| 1 | Người thật chơi | **Vẫn chưa làm được** (`docs/PLAYTEST_GUIDE.md`) | Chưa có |
+| 2 | Câu hỏi chiếm 8–9 phút | Một nửa số lần Đốm Sương chặn đường nay không mở bảng câu hỏi: nó giấu tên ba vật quanh đó, người chơi nghe rồi tự đi tìm (ưu tiên từ đến hạn ôn) | Kiểm bằng `e2e`. **Lượt năm không đo được tác dụng**: script nhảy tới nơi nên trong 30 phút không gặp Đốm Sương lần nào; câu hỏi vẫn 7,8–8,7 phút |
+| 3 | Trạm gác kẹt | Đọc lại mã: không có trạng thái nào thiếu cả nút "Mở cổng" lẫn "Tiếp tục". Chơi thêm 8 lần với năm kiểu người | Không lặp lại. Nhiều khả năng là lỗi của script, nhưng chưa chứng minh được |
+| 4 | Kho của Rosa ghi quá ít | Mỗi lời nhờ là một tình huống riêng nên đều được ghi (như từng buổi chiều của Đèn thời gian) | 8–12 câu mỗi lần chơi (trước: 2–3) |
+| 5 | Momo và Bốn giỏ với người yếu | Momo: hai câu Momo không hiểu trong một việc thì việc đó tối đa hai sao, và lời tổng kết nêu số câu chưa hiểu thay cho lời khen. Bốn giỏ: tới A2, sai hai lần thì cho biết tên các giỏ còn lại; câu trả lời sau đó tính là có gợi ý | Cả hai có kiểm tra `e2e:games`. Lượt năm chưa cho thấy khác biệt: script chỉ sai một câu mỗi việc của Momo, và không đọc gợi ý của Bốn giỏ |
+| 6 | Chín trò chưa có người giả lập | Thêm bốn: Tháp Sương, Người đưa lời, Lạc trong Sương, Vụ mất đồ. Tổng 15/20 | Bảng dưới. Còn 5: Chợ phiên, Đài Tiếng Vọng, Khách chuyến phà, Bếp Nana, Đua thuyền |
+
+### Lượt năm: thời gian trên đảo
+
+| | Lan | Hùng | Mai | Tuấn | Vy |
+|---|---|---|---|---|---|
+| Thẻ (phút) | 4,3 | 4,0 | 3,4 | 4,2 | 2,4 |
+| Câu hỏi (phút) | 7,8 | 8,7 | 8,5 | 8,2 | 8,2 |
+| Thẻ và câu hỏi trên 30 phút | 40% | 42% | 40% | 41% | 35% |
+
+### Lượt năm: bốn trò mới thêm vào script
+
+| Trò | Lan | Hùng | Mai | Tuấn | Vy | Câu được ghi | Phút |
+|---|---|---|---|---|---|---|---|
+| Tháp Sương (tầng cao nhất) | 1 | 0 | 12 | 13 | 3 | bằng số câu đã trả lời | 0,5–3,1 |
+| Người đưa lời | 0/3 | 1/3 | 2/3 | 2/3 | 3/3 | 3 | 1,9–2,2 |
+| Lạc trong Sương | 1/2 | 0/2 | 2/2 | 2/2 | 2/2 | 2 | 0,7–0,9 |
+| Vụ mất đồ | 0/1 | 0/1 | 3/3 | 3/5 | 3/3 | 1–2 | 1,6–6,5 |
+
+Mười một trò còn lại cho kết quả cùng kiểu với lượt bốn; khác biệt đo được là Kho của Rosa ghi 8–12 câu.
+
+Đọc được gì:
+- **75 lần chơi (5 người × 15 trò) đều tới hết, không lỗi trang, không lần nào kẹt.** Mười lăm trò mất khoảng 23–29 phút ước tính.
+- Tháp Sương kết thúc rất nhanh với người yếu: Hùng trả lời ba câu, sai cả ba, hết mạng ở tầng 0 sau nửa phút. Trò "chơi lại không giới hạn" này vì thế gần như không có gì cho người mất gốc.
+- Vy chỉ lên tầng 3 ở lượt này là do xui (ba mạng, sai ba trong năm câu); một lần chạy riêng cô lên tầng 78. Một lần chơi không nói được gì về độ khó của tháp.
+- Vụ mất đồ dài ngắn rất khác nhau (1,6 tới 6,5 phút): người ở A2 trở lên phải tự ghép câu hỏi cho từng nghi phạm, người dưới mức đó thì không.
+- Số đúng sai vẫn do tỉ lệ đặt sẵn sinh ra.
+
+## Còn lại sau lượt năm
+
+1. Người thật chơi (`docs/PLAYTEST_GUIDE.md`). Đây là việc duy nhất trả lời được các câu hỏi về cảm giác, và cũng là việc duy nhất đo được tác dụng của các thay đổi gần đây (Đốm Sương ngoài đảo, gợi ý Bốn giỏ, sao của Momo).
+2. Câu hỏi trong nhiệm vụ (bước luyện tập) vẫn là phần lớn của 8 phút: chưa đụng tới.
+3. Tháp Sương với người mất gốc: hết ngay ở tầng 0–1.
+4. Năm trò chưa có người giả lập tự chơi.
+5. Script nên biết đi bộ thật (hoặc mô phỏng gặp Đốm Sương) thì mới đo được phần thế giới.

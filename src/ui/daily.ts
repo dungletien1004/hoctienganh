@@ -238,11 +238,13 @@ const groups: Game = {
     const area = h('div', {});
     const end = () => done(`${mistakes < 4 ? 'Đủ bốn giỏ!' : 'Đáp án:'} ${puzzle.groups.map((g) => `${g.en === g.vi ? g.en : `${g.en} (${g.vi})`}: ${g.words.join(', ')}`).join(' · ')}`);
     const known = (word: string) => c.words.find((w) => w.en === word);
+    // up to A2, two misses bring the names of the baskets: sorting into known boxes still takes knowing the words
+    const named = () => levelIndex(level(c)) <= 2 && mistakes >= 2;
     const check = () => {
       const hit = puzzle.groups.find((g) => g.words.every((w) => picked.has(w)));
       // four of sixteen cannot be guessed: a basket filled right shows its words are understood. In a wrong
       // one, the words that do not belong with most of the others are the ones mistaken
-      const helped = levelIndex(level(c)) <= 1 && mistakes > 0;
+      const helped = (levelIndex(level(c)) <= 1 && mistakes > 0) || named();
       const home = (word: string) => puzzle.groups.find((g) => g.words.includes(word))!;
       const most = puzzle.groups.map((g) => ({ g, n: [...picked].filter((w) => g.words.includes(w)).length })).sort((x, y) => y.n - x.n)[0];
       for (const word of picked) {
@@ -265,7 +267,7 @@ const groups: Game = {
         mistakes++;
         sfx.bad();
         if (mistakes >= 4) return end();
-        note.textContent = `Chưa cùng họ. Còn ${4 - mistakes} lần thử sai.`;
+        note.textContent = `Chưa cùng họ. Còn ${4 - mistakes} lần thử sai.${named() ? ` Các giỏ còn lại: ${puzzle.groups.filter((g) => !solved.includes(g)).map((g) => (g.en === g.vi ? g.en : `${g.en} (${g.vi})`)).join(' · ')}.` : ''}`;
       }
       draw();
     };

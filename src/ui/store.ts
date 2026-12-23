@@ -45,12 +45,12 @@ export function storeGame(c: Ctx, m: Modal, day: string, done: (line: string, wo
       if (answer) return;
       const ok = right(r.want, [...picked], any);
       answer = 'any' in r.want ? r.want.any : r.want.exact;
+      if (firstToday(c.save.games, `store:ask:${total}`)) applyAttempt(c.save, {
+        id: `store:${r.det.replace(' ', '-')}`, level: LEVEL_OF[r.det], skill: 'grammar', ok, point: 'article',
+        given: any ? 'cái nào cũng được' : [...picked].join(', '), expected: 'any' in r.want ? `${noun(r.det, r.kind)}: cái nào cũng được` : `${noun(r.det, r.kind)}: ${r.want.exact.join(', ')}` });
       total++;
       if (ok) good++;
       (ok ? sfx.good : sfx.bad)();
-      if (firstToday(c.save.games, `store:${r.det}`)) applyAttempt(c.save, {
-        id: `store:${r.det.replace(' ', '-')}`, level: LEVEL_OF[r.det], skill: 'grammar', ok, point: 'article',
-        given: any ? 'cái nào cũng được' : [...picked].join(', '), expected: 'any' in r.want ? `${noun(r.det, r.kind)}: cái nào cũng được` : `${noun(r.det, r.kind)}: ${r.want.exact.join(', ')}` });
       c.commit();
       note.className = `feedback ${ok ? 'good' : 'bad'}`;
       note.replaceChildren(h('strong', {}, ok ? '✨ Đúng ý Rosa!' : '💡 Chưa đúng ý Rosa'), h('div', { class: 'why' }, WHY[r.det]), h('button', { class: 'primary', onclick: next }, 'Tiếp tục →'));

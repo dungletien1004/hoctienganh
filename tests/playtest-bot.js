@@ -220,6 +220,16 @@ window.__persona = async function (cfg) {
       btn(tracker(), /^(Thôi|Bỏ ca)/)?.click();
       return true;
     }
+    if (g.hunt()) {
+      const h = g.hunt(), word = g.WORDS.find((w) => w.id === h.queue[0]);
+      const ok = lucky(word.level);
+      inc(ok ? 'tìm tên bị giấu: đúng' : 'tìm tên bị giấu: sai');
+      const others = g.world.wordPositions().filter((w) => w.awake && w.id !== word.id && w.zone === word.zone);
+      const p = g.world.wordPositions().find((w) => w.id === (ok || !others.length ? word.id : any(others).id));
+      go(p.x, p.z, 0.8);
+      await press();
+      return true;
+    }
     const q = quest();
     if (q) {
       const step = q.steps[g.save.quest.step];
@@ -505,6 +515,130 @@ window.__persona = async function (cfg) {
         return true;
       },
     });
+    const [messengerG, lostG, lostUi, lostC, mysteryG, mysteryUi, layout] = await Promise.all(['game/messenger', 'game/lost', 'ui/lost', 'content/lost', 'game/mystery', 'ui/mystery', 'world/layout'].map((p) => import(`/src/${p}.ts`)));
+    const people = g.world.npcs.map((o) => o.npc);
+    const meet = async (id) => { const n = g.world.npcPositions().find((x) => x.id === id); go(n.x, n.z, 1.4); return press(); };
+    const toSpot = (s) => go(...g.SPOT_POS[s], 0.5);
+    Object.assign(PLAY, {
+      'Tháp Sương': async (m, st) => {
+        if (!m) return false;
+        if (btn(m, /^Leo lại/)) { st.done = true; st.note = `leo tới tầng ${g.save.tower.best}`; return true; }
+        const on = btn(m, /^Leo thôi/);
+        if (on) return on.click(), true;
+        if (m.querySelector('.challenge')) return panel(m);
+        if (/Chiếu nghỉ/.test(m.textContent) && m.querySelector('.option')) return m.querySelector('.option').click(), true;
+        const doors = [...m.querySelectorAll('.door')];
+        if (doors.length) { spend('other', COST.look); (cfg.careful ? doors[0] : any(doors)).click(); return true; }
+        const next = btn(m, /^(Tiếp tục →|Tiếp →)/);
+        if (next) return next.click(), true;
+        return false;
+      },
+      'Người đưa lời': async (m, st) => {
+        st.list ??= messengerG.todaysMessages(day, lvNow(), new Set(people.filter((n) => { const z = layout.zoneAt(...g.SPOT_POS[n.spot]); return !z || g.world.unlocked.has(z); }).map((n) => n.id)));
+        st.i ??= 0;
+        const x = st.list[st.i];
+        if (m) {
+          if (btn(m, /^Tuyệt/)) { btn(m, /^Tuyệt/).click(); st.done = true; return true; }
+          if (btn(m, /^Đã nhớ/)) { spend('talk', COST.line * 2); btn(m, /^Đã nhớ/).click(); st.told = true; return true; }
+          if (btn(m, /^Tiếp tục →/)) { btn(m, /^Tiếp tục →/).click(); st.i++; st.told = false; st.tried = 0; return true; }
+          const input = m.querySelector('input[type=text]:not(:disabled)'), chips = () => [...m.querySelectorAll('.row.chips button:not(:disabled)')];
+          if (!x || (!input && !chips().length)) return false;
+          const ok = st.tried ? true : lucky(x.level);
+          if (!st.tried) { st.total++; if (ok) st.right++; }
+          st.tried++;
+          spend('questions', COST.type * 2);
+          if (input) { input.value = ok ? x.told : x.said; enter(input); return true; }
+          [...m.querySelectorAll('.built button')].forEach((b) => b.click());
+          if (ok) for (const piece of daily.loosePieces(x.told, g.WORDS)) chips().find((b) => b.textContent === piece)?.click();
+          else for (let k = 0; k < 30 && chips().length; k++) chips()[chips().length - 1].click();
+          return true;
+        }
+        if (!x) return false;
+        await meet(st.told ? x.to : x.from);
+        return true;
+      },
+      'Lạc trong Sương': async (m, st) => {
+        st.lost ??= lostG.makeLost(day, lvNow(), lostUi.lostSpots({ save: g.save }));
+        const name = (s) => lostC.LOST_PLACES[s].name, level = lvNow() >= 3 ? 'B1' : 'A1';
+        if (m) {
+          if (btn(m, /^Tuyệt/)) { btn(m, /^Tuyệt/).click(); st.done = true; return true; }
+          const ways = [...m.querySelectorAll('.option:not(:disabled)')].filter((b) => /^Follow me/.test(b.textContent));
+          if (ways.length) {
+            const ok = st.asked ? true : lucky(level);
+            if (!st.asked) { st.total++; if (ok) st.right++; }
+            st.asked = true;
+            spend('questions', COST.pick + COST.line);
+            const right = ways.find((b) => b.textContent === `Follow me. We are going to ${name(st.lost.home)}.`);
+            (ok ? right : any(ways.filter((b) => b !== right))).click();
+            return true;
+          }
+          spend('talk', COST.line * 3);
+          m.querySelector('.x')?.click();
+          return true;
+        }
+        const t = tracker();
+        if (btn(t, /Gọi ở đây/)) {
+          const ok = st.called ? true : lucky(level);
+          if (!st.called) { st.total++; if (ok) st.right++; }
+          st.called = true;
+          toSpot(ok ? st.lost.at : st.lost.home);
+          await sleep(250);
+          btn(tracker(), /Gọi ở đây/)?.click();
+          return true;
+        }
+        if (btn(t, /Trả lời/)) return btn(t, /Trả lời/).click(), true;
+        if (/Dẫn/.test(t.textContent)) { toSpot(st.lost.home); await sleep(400); return true; }
+        return false;
+      },
+      'Vụ mất đồ': async (m, st) => {
+        const lv = lvNow();
+        st.kase ??= mysteryG.makeCase(day, lv, mysteryUi.neighbours({ save: g.save, npcs: people }));
+        const k = st.kase, nameOf = (id) => people.find((n) => n.id === id).name;
+        st.plan ??= ['n_pip', ...k.suspects.slice(0, 2).map((s) => s.id), ...new Set(k.clues.map((c) => c.from).filter((id) => id !== 'n_pip' && !k.suspects.slice(0, 2).some((s) => s.id === id))), 'n_pip'];
+        st.at ??= 0;
+        if (m) {
+          if (btn(m, /^Tuyệt/)) { btn(m, /^Tuyệt/).click(); st.done = true; return true; }
+          const rows = [...m.querySelectorAll('.row.chips')];
+          const who = st.plan[st.at];
+          // the last visit to Pip: name the culprit
+          if (who === 'n_pip' && st.at === st.plan.length - 1) {
+            const names = [...m.querySelectorAll('.row.chips button:not(:disabled)')];
+            if (!names.length) { st.at = 1; m.querySelector('.x')?.click(); return true; }
+            const ok = st.accused ? true : lucky(LV[Math.max(1, Math.min(lv, 3))]);
+            if (!st.accused) { st.total++; if (ok) st.right++; }
+            st.accused = true;
+            spend('questions', COST.pick + COST.line * k.clues.length);
+            (ok ? names.find((b) => b.textContent === nameOf(k.culprit)) : any(names.filter((b) => b.textContent !== nameOf(k.culprit))) ?? names[0]).click();
+            return true;
+          }
+          // a suspect: ask where they were, building the question from A2 up
+          if (k.suspects.some((s) => s.id === who) && rows.length && !st.askedHere) {
+            if (rows.length === 1) { rows[0].querySelector('button').click(); spend('talk', COST.line); if (lv < 2) st.askedHere = true; return true; }
+            const bank = () => [...rows.at(-1).querySelectorAll('button:not(:disabled)')];
+            const question = mysteryG.questionFor('place', lv);
+            const ok = st.built ? true : lucky('A2');
+            if (!st.built) { st.total++; if (ok) st.right++; }
+            st.built = true;
+            spend('questions', COST.type * 2);
+            if (ok) for (const piece of daily.loosePieces(question, g.WORDS)) bank().find((b) => b.textContent === piece)?.click();
+            else for (let n = 0; n < 20 && bank().length; n++) bank()[bank().length - 1].click();
+            await sleep(80);
+            if (![...m.querySelectorAll('.row.chips')].at(-1)?.querySelector('button:not(:disabled)') || ok) st.askedHere = ok;
+            return true;
+          }
+          spend('talk', COST.line * 2);
+          m.querySelector('.x')?.click();
+          st.at++;
+          st.askedHere = false;
+          st.built = false;
+          return true;
+        }
+        if (st.at >= st.plan.length) return false;
+        await meet(st.plan[st.at]);
+        await sleep(150);
+        return true;
+      },
+    });
     for (const [name, step] of Object.entries(PLAY)) {
       document.querySelectorAll('.overlay .x').forEach((b) => b.click());
       await sleep(150);
@@ -517,13 +651,18 @@ window.__persona = async function (cfg) {
       const st = { n: 0, tried: 0, total: 0, right: 0 }, before = { clock, reviews: g.save.daily.reviews, coins: g.save.coins };
       entry.click();
       let stuck = 0;
-      for (let k = 0; k < 400 && !over() && stuck < 40; k++) {
+      // games in a panel are handed the panel; games out on the island are called with or without one
+      const outdoors = ['Tháp Sương', 'Người đưa lời', 'Lạc trong Sương', 'Vụ mất đồ'].includes(name);
+      const tally = { right: count['câu đúng'] ?? 0, wrong: count['câu sai'] ?? 0 };
+      for (let k = 0; k < 500 && !over() && !st.done && stuck < 40; k++) {
         await sleep(60);
         const m = top();
-        stuck = m && (await step(m, st)) ? 0 : stuck + 1;
+        stuck = (m || outdoors) && (await step(m, st)) ? 0 : stuck + 1;
       }
+      if (name === 'Tháp Sương') { st.right = (count['câu đúng'] ?? 0) - tally.right; st.total = st.right + (count['câu sai'] ?? 0) - tally.wrong; }
+      btn(tracker(), /^(Thôi|Bỏ ca)/)?.click();
       const line = top()?.querySelector('.prompt')?.textContent ?? '';
-      games.push({ name, played: true, finished: over(), firstTry: `${st.right}/${st.total}`, guesses: st.guesses, recorded: g.save.daily.reviews - before.reviews, minutes: Math.round((clock - before.clock) / 6) / 10, coins: g.save.coins - before.coins, result: line.slice(0, 80), ...(over() ? {} : { stuckAt: `${top()?.querySelector('h2')?.textContent} | ${top()?.querySelector('.modal-body')?.textContent.slice(0, 160)} | buttons: ${[...(top()?.querySelectorAll('button') ?? [])].map((b) => b.textContent.trim().slice(0, 14) + (b.disabled ? '(off)' : '')).join(', ').slice(0, 200)}` }) });
+      games.push({ name, played: true, finished: over() || !!st.done, note: st.note, firstTry: `${st.right}/${st.total}`, guesses: st.guesses, recorded: g.save.daily.reviews - before.reviews, minutes: Math.round((clock - before.clock) / 6) / 10, coins: g.save.coins - before.coins, result: line.slice(0, 80), ...(over() || st.done ? {} : { stuckAt: `${top()?.querySelector('h2')?.textContent} | ${top()?.querySelector('.modal-body')?.textContent.slice(0, 160)} | buttons: ${[...(top()?.querySelectorAll('button') ?? [])].map((b) => b.textContent.trim().slice(0, 14) + (b.disabled ? '(off)' : '')).join(', ').slice(0, 200)}` }) });
     }
     document.querySelectorAll('.overlay .x').forEach((b) => b.click());
   }
