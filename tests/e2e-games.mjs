@@ -350,11 +350,10 @@ async function run(level) {
     while (kind && kind !== 'touch') kind = await step();
     // when the thing to find was the last task the bulletin is over, and there is nothing to restart
     if (kind === 'touch' && (await page.locator('.tracker').getByRole('button', { name: 'Thôi' }).count())) {
-      const once = await reviews();
+      const once = await reviews(), where = (await tracker()).match(/\(\d+\/\d+\)/)[0];
       await restart();
-      let again = await step();
-      while (again && again !== 'touch') again = await step();
-      check((await reviews()) === once, `the same object counted twice after quitting and restarting (${once} → ${await reviews()})`);
+      check((await tracker()).includes(where), `left at ${where}, the bulletin did not go on from there`);
+      check((await reviews()) === once, `quitting and restarting counted something (${once} → ${await reviews()})`);
       while (await step());
     }
     await finished('radio', 'Đài Tiếng Vọng');
@@ -472,7 +471,10 @@ async function run(level) {
     await closeAll();
     await page.locator('.tracker').getByRole('button', { name: 'Thôi' }).click();
     await open();
-    await touchThing(dish.needs[0].word);
+    // a thing fetched stays fetched; half of a pair is fetched again, and counts once
+    const kept = dish.needs[0].qty === 1;
+    check(!kept || (await page.locator('.tracker').innerText()).includes('(1/'), 'the ingredient already found was lost by leaving');
+    if (!kept) await touchThing(dish.needs[0].word);
     check((await reviews()) === once, `the same ingredient counted twice after quitting and restarting (${once} → ${await reviews()})`);
     // one of the first ingredient is already in the basket
     for (const [i, need] of dish.needs.entries()) for (let k = i ? 0 : 1; k < need.qty; k++) await touchThing(need.word);

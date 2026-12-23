@@ -1363,7 +1363,7 @@ function halfPlayed(): boolean {
   delete save.games.rounds.walk;
   if (!id || !ABOUT[id]) return false;
   const m = modal('👋 Bạn đang chơi dở một trò');
-  m.body.append(h('p', { class: 'prompt' }, ABOUT[id].name), h('p', {}, 'Ván đó vẫn còn. Chơi lại từ đầu ván, hay để lúc khác?'),
+  m.body.append(h('p', { class: 'prompt' }, ABOUT[id].name), h('p', {}, save.games.rounds[`at:${id}`] ? 'Ván đó vẫn còn. Chơi tiếp chỗ đang dở, hay để lúc khác?' : 'Ván đó vẫn còn. Chơi lại từ đầu ván, hay để lúc khác?'),
     h('div', { class: 'row wrap' }, h('button', { class: 'primary', onclick: () => { m.close(); walkAgain(ctx, id, beginActivity); } }, 'Chơi ván đó →'), h('button', { class: 'ghost', onclick: m.close }, 'Để lúc khác')));
   return true;
 }

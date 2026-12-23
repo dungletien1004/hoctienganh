@@ -1,13 +1,13 @@
 import type { Line } from '../content/types';
 import { SPOT_POS, zoneAt } from '../world/layout';
 import { accepts, CARRIED, markReport, todaysMessages } from '../game/messenger';
-import { firstToday, plain } from '../game/daily';
+import { firstToday, keepPlace, placeOf, plain } from '../game/daily';
 import { applyAttempt, openZones } from '../game/rules';
 import { levelIndex } from '../learning/proficiency';
 import { sfx } from '../audio/audio';
 import { h, modal, onEnter, toast } from './dom';
 import { level, lineEl, speak, viMode, type Ctx } from './context';
-import { leaving, mixed, person, piecesEl, slim, withZone } from './walk';
+import { mixed, person, piecesEl, slim, withZone } from './walk';
 import type { Activity, Host, Missed } from './activity';
 
 const reach = (c: Ctx) => { const open = openZones(c.save); return new Set(c.npcs.filter((n) => { const z = zoneAt(...SPOT_POS[n.spot]); return !z || open.has(z); }).map((n) => n.id)); };
@@ -18,8 +18,10 @@ export function messengerActivity(c: Ctx, day: string, host: Host): Activity {
   const list = todaysMessages(day, lv, reach(c));
   const npc = (id: string) => c.npcs.find((n) => n.id === id)!;
   const where = (id: string) => withZone(npc(id).name, npc(id).spot);
-  const missed: Missed[] = [];
-  let at = 0, heard = false, right = 0;
+  // delivered is delivered: left or reloaded, the game goes on with the next message
+  const kept = placeOf<{ at: number; right: number; missed: Missed[] }>(c.save.games, 'messenger');
+  const missed: Missed[] = kept?.missed ?? [];
+  let at = kept?.at ?? 0, heard = false, right = kept?.right ?? 0;
   const now = () => list[at];
   const original = (): Line => ({ en: now().said, vi: now().saidVi });
 
@@ -62,6 +64,7 @@ export function messengerActivity(c: Ctx, day: string, host: Host): Activity {
     };
     const finish = (ok: boolean, text = '') => {
       over = true;
+      if (at + 1 < list.length) { keepPlace(c.save.games, 'messenger', { at: at + 1, right, missed }); c.commit(); }
       (ok ? sfx.good : sfx.bad)();
       speak(c, x.told);
       area.replaceChildren();
@@ -94,7 +97,10 @@ export function messengerActivity(c: Ctx, day: string, host: Host): Activity {
       area.append(h('div', { class: 'row' }, input, h('button', { class: 'primary', onclick: send }, 'Kể lại')));
     } else area.append(piecesEl({ sentence: x.told, bank: mixed(x.told, c.words, `${day}:${x.id}`), given: model ? 1 : 0, why: `Từ nào cũng đúng rồi, chỉ cần xếp lại thứ tự. Bạn đang kể lời của ${from} (${x.why}).`, done: judge }));
 
+    // who "you" and "she" are now is half the puzzle: said in one line, up to B1
+    const she = x.told.startsWith('She') || x.told.startsWith('Her');
     m.body.append(lineEl(c, ask),
+      lv <= 3 ? h('div', { class: 'who' }, `Bạn nói với ${npc(x.to).name}, kể về ${from}: `, ...[['I', she ? 'she' : 'he'], ['my', she ? 'her' : 'his'], ['me', she ? 'her' : 'him']].map(([a, b]) => h('span', {}, `${a} → `, h('b', {}, b)))) : '',
       model ? h('div', { class: 'model' }, `${from}: “${x.said}”`, h('div', { class: 'why' }, `Đổi: ${x.why}. Từ đầu tiên mình đặt sẵn rồi.`)) : '',
       area,
       h('div', { class: 'again row' }, h('button', { class: 'ghost small', onclick: (e: Event) => {
@@ -106,12 +112,11 @@ export function messengerActivity(c: Ctx, day: string, host: Host): Activity {
   };
 
   const goal = () => person(npc(heard ? now().to : now().from).spot);
-  const leave = leaving(host.quit, () => at > 0);
-  toast(`💌 Tới gặp ${where(now().from)} để nhận lời nhắn đầu tiên.`, 4000);
+  toast(`💌 Tới gặp ${where(now().from)} để nhận lời nhắn ${at ? 'tiếp theo' : 'đầu tiên'}.`, 4000);
   return {
     panel: () => slim(`💌 Người đưa lời (${at + 1}/${list.length})`,
       heard ? `💬 Kể lại cho ${where(now().to)}` : `👂 Nghe lời nhắn của ${where(now().from)}`,
-      h('button', { class: 'ghost small', onclick: leave }, 'Thôi')),
+      h('button', { class: 'ghost small', onclick: host.quit }, 'Thôi')),
     arrow: goal,
     help: goal,
     talk(id) {

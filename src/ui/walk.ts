@@ -4,7 +4,7 @@ import { loosePieces, plain, seeded, shuffled, tokens } from '../game/daily';
 import { lost, newNudge } from '../game/nudge';
 import { sfx } from '../audio/audio';
 import { SPOT_POS, ZONE_INFO, zoneAt } from '../world/layout';
-import { h, toast, type Child } from './dom';
+import { h, type Child } from './dom';
 
 export const zoneName = (spot: SpotId) => { const z = zoneAt(...SPOT_POS[spot]); return z ? ZONE_INFO[z].vi : ''; };
 /** "Suri · Bến cảng": a strange name says nothing about where to go */
@@ -19,15 +19,6 @@ export const slim = (title: string, now: Child | Child[], ...buttons: Child[]): 
   h('div', { class: 'act-now' }, now),
   h('div', { class: 'row act-row' }, ...buttons),
 ];
-/** "Leave" in a game that has got somewhere: the first press says what would be lost, the second one leaves. */
-export function leaving(quit: () => void, started: () => boolean) {
-  let asked = 0;
-  return () => {
-    if (!started() || performance.now() - asked < 5000) return quit();
-    asked = performance.now();
-    toast('Đang chơi dở. Bấm “Thôi” lần nữa để bỏ; lần sau chơi lại từ đầu ván.', 4500);
-  };
-}
 export const small = (label: string, name: string, onclick: () => void, cls = 'ghost') => h('button', { class: `${cls} small`, 'aria-label': name, title: name, onclick }, label);
 
 /** The pieces of a sentence, never already in the right order. */

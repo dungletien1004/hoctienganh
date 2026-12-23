@@ -56,6 +56,9 @@ export function storeGame(c: Ctx, m: Modal, day: string, done: Done) {
     const area = h('div', { class: 'answers' });
     const hint = () => { hinted = true; };
     const ask = h('div', { class: 'store-ask' }, lineEl(c, line, hint, true));
+    // up to A1 the two little words stay in sight; answered with them there, an answer was helped
+    const words = lvOf(c) <= 1 && ['a', 'the'].includes(r.det) ? h('div', { class: 'who' }, h('span', {}, h('b', {}, 'a'), ' = một cái, cái nào cũng được'), h('span', {}, h('b', {}, 'the'), ' = đúng cái vừa nói tới')) : '';
+    if (words) hinted = true;
     const submit = (any: boolean) => {
       if (lit) return;
       const ok = right(r.want, [...picked], any), one = 'any' in r.want;
@@ -82,10 +85,12 @@ export function storeGame(c: Ctx, m: Modal, day: string, done: Done) {
       lit || !picked.size ? '' : h('button', { class: 'primary store-give', onclick: () => submit(false) }, picked.size > 1 ? `Đưa ${picked.size} cái này` : 'Đưa cái này'));
     draw();
     tell(m, { want: r.want });
-    m.body.replaceChildren(head('Rosa muốn cái nào?'), ...intro.map((l) => lineEl(c, l)), ask, area, note);
+    m.body.replaceChildren(head('Rosa muốn cái nào?'), ...intro.map((l) => lineEl(c, l)), ask, words, area, note);
     speak(c, i === 0 ? [...intro.map((l) => l.en), line.en].join(' ') : line.en);
   };
 
+  /** now the player is the one who speaks */
+  const mine = (why: string) => why.replace('là Rosa chưa nói', 'là bạn chưa nói');
   const order = (s: StoreRound, o: Order, next: () => void) => {
     const note = h('div', { class: 'feedback', 'aria-live': 'polite' }), key = at.i;
     let settled = false;
@@ -100,7 +105,7 @@ export function storeGame(c: Ctx, m: Modal, day: string, done: Done) {
       speak(c, text);
       note.className = `feedback ${ok ? 'good' : 'bad'}`;
       note.replaceChildren(h('strong', {}, ok ? '✨ Pip mang đúng thứ bạn cần!' : '🤔 Pip làm theo lời bạn, nhưng không ra thứ bạn cần'),
-        h('div', {}, `Bạn nói: “${text}”`), ok ? '' : h('div', { class: 'why' }, WHY[det]), ok ? '' : h('div', {}, `Nên nói: “${better}”`), h('div', { class: 'why' }, WHY[ok ? det : wanted]),
+        h('div', {}, `Bạn nói: “${text}”`), ok ? '' : h('div', { class: 'why' }, mine(WHY[det])), ok ? '' : h('div', {}, `Nên nói: “${better}”`), h('div', { class: 'why' }, mine(WHY[ok ? det : wanted])),
         h('button', { class: 'primary', onclick: next }, 'Tiếp tục →'));
       note.querySelector('button')!.focus();
     };

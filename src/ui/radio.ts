@@ -1,4 +1,4 @@
-import { firstToday, seeded } from '../game/daily';
+import { firstToday, keepPlace, placeOf, seeded } from '../game/daily';
 import { pickWords } from '../learning/pick';
 import type { SpotId, Word, ZoneId } from '../content/types';
 import { SPOT_POS, ZONE_INFO, zoneAt } from '../world/layout';
@@ -9,7 +9,7 @@ import { levelIndex } from '../learning/proficiency';
 import { canSpeak, sfx } from '../audio/audio';
 import { h, modal, toast } from './dom';
 import { level, lineEl, speak, viMode, type Ctx } from './context';
-import { leaving, person, slim, small, watchLost, zoneName } from './walk';
+import { person, slim, small, watchLost, zoneName } from './walk';
 import type { Activity, Host, Missed } from './activity';
 
 /** Things that carry the name of a place: "go to the library" and "find the library" would mean two different spots. */
@@ -43,13 +43,13 @@ export function bulletinToday(c: Ctx, day: string) {
 export function radioActivity(c: Ctx, day: string, host: Host): Activity {
   const lv = levelIndex(level(c));
   const bulletin = bulletinToday(c, day);
-  let at = 0, hinted = false, slips = 0, opened = !canSpeak();
+  const kept = placeOf<{ at: number; shown: number; missed: Missed[] }>(c.save.games, 'radio');
+  let at = kept?.at ?? 0, hinted = false, slips = 0, opened = !canSpeak();
   // a complete beginner is shown the way to the first errand
-  let guided = lv === 0;
+  let guided = lv === 0 && !at;
   /** errands done by following the arrow */
-  let shown = 0;
-  const leave = leaving(host.quit, () => at > 0);
-  const missed: Missed[] = [], astray = watchLost(lv);
+  let shown = kept?.shown ?? 0;
+  const missed: Missed[] = kept?.missed ?? [], astray = watchLost(lv);
   let here = { x: 0, z: 0 }, still = 0, last = performance.now(), told: SpotId | null = null, from: { x: number; z: number } | null = null;
   const task = () => bulletin.tasks[at];
   const line = () => bulletin.said[at];
@@ -102,6 +102,8 @@ export function radioActivity(c: Ctx, day: string, host: Host): Activity {
       if (!alone && lv >= 2) return host.end('📻 Việc nào cũng nhờ mũi tên chỉ, nên lần này chưa tính là nghe được.', false, bulletin.said.map((l) => ({ ...l })));
       return host.end(`📻 Bản tin hoàn thành! ${shown ? `Bạn tự nghe ra ${alone}/${at} việc, ${shown} việc nhờ mũi tên.` : missed.length ? 'Bạn đã làm đủ mọi việc đài nhờ.' : 'Bạn làm đúng ngay mọi việc đài nhờ.'}`, true, missed);
     }
+    keepPlace(c.save.games, 'radio', { at, shown, missed });
+    c.commit();
     toast('📻 Đúng rồi! Việc tiếp theo…');
     host.redraw();
     if (canSpeak()) speak(c, line().en);
@@ -125,7 +127,7 @@ export function radioActivity(c: Ctx, day: string, host: Host): Activity {
         small('🔊', 'Nghe việc này', () => speak(c, line().en), 'speak'),
         small('📄', 'Chữ của bản tin', read),
         guided ? null : small('💡 Chỉ đường', 'Chỉ đường', () => { guided = true; if (lv >= 2) toast('💡 Việc này tính là có gợi ý. Tự nghe ra ít nhất một việc thì mới thắng nhé.', 4500); host.redraw(); }),
-        h('button', { class: 'ghost small', onclick: leave }, 'Thôi'));
+        h('button', { class: 'ghost small', onclick: host.quit }, 'Thôi'));
     },
     arrow: () => (guided ? place() : null),
     help: () => (guided ? place() : null),

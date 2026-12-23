@@ -2,7 +2,7 @@
 import { ACTIONS, cooking, RECIPES, type ActionId } from '../content/kitchen';
 import { wantedToday } from '../learning/pick';
 import type { Line, Word } from '../content/types';
-import { firstToday, seeded, shuffled } from '../game/daily';
+import { firstToday, keepPlace, placeOf, seeded, shuffled } from '../game/daily';
 import { ingredientName, makeDish } from '../game/kitchen';
 import { applyAttempt, openZones } from '../game/rules';
 import { levelIndex } from '../learning/proficiency';
@@ -10,7 +10,7 @@ import { canSpeak, sfx } from '../audio/audio';
 import { ZONE_INFO } from '../world/layout';
 import { h, modal, toast } from './dom';
 import { level, lineEl, speak, viMode, type Ctx } from './context';
-import { leaving, person, slim, small, watchLost } from './walk';
+import { person, slim, small, watchLost } from './walk';
 import type { Activity, Host, Missed } from './activity';
 
 const COOK = 'n_nana';
@@ -38,14 +38,14 @@ export function kitchenActivity(c: Ctx, day: string, host: Host): Activity {
   const dish = dishToday(c, day)!;
   const word = (id: string) => c.words.find((w) => w.id === id) as Word;
   const lv = levelIndex(level(c));
-  let at = 0, got = 0, hinted = false, slips = 0;
-  const missed: Missed[] = [];
+  const kept = placeOf<{ at: number; shown: number; missed: Missed[] }>(c.save.games, 'kitchen');
+  let at = kept?.at ?? 0, got = 0, hinted = false, slips = 0;
+  const missed: Missed[] = kept?.missed ?? [];
   /** the arrow points at the thing wanted: asked for, or after a while without getting nearer. A complete beginner is shown the first one */
-  let guided = lv === 0;
+  let guided = lv === 0 && !at;
   const astray = watchLost(lv);
   /** things found by following the arrow */
-  let shown = 0;
-  const leave = leaving(host.quit, () => at > 0);
+  let shown = kept?.shown ?? 0;
   const guide = () => { if (guided || gathered()) return; guided = true; host.redraw(); };
   const vi = (text: string) => (viMode(c) === 'english' ? '' : ` (${text})`);
   const say = (lines: Line[]) => speak(c, lines.map((l) => l.en).join(' '));
@@ -130,7 +130,7 @@ export function kitchenActivity(c: Ctx, day: string, host: Host): Activity {
       const next = dish.needs[at];
       const zone = next ? word(next.word).zone : null;
       const title = `🍲 Bếp Nana (${at}/${dish.needs.length}) ${dish.needs.slice(0, at).map((n) => word(n.word).icon.repeat(n.qty)).join('')}`;
-      const quit = h('button', { class: 'ghost small', onclick: leave }, 'Thôi');
+      const quit = h('button', { class: 'ghost small', onclick: host.quit }, 'Thôi');
       if (!next) return slim(title, 'Đủ rồi! Mang về cho Nana Bo · quán cà phê, Làng.', quit);
       const more = next.qty - got > 1 ? ', chạm hai lần' : '';
       return slim(title,
@@ -180,6 +180,8 @@ export function kitchenActivity(c: Ctx, day: string, host: Host): Activity {
         toast(`${target.icon} ${ingredientName(target.id, need.qty)} ✓`);
         at++;
         if (guided) shown++;
+        keepPlace(c.save.games, 'kitchen', { at, shown, missed });
+        c.commit();
         got = 0;
         slips = 0;
         guided = false;

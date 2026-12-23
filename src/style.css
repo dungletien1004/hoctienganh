@@ -364,6 +364,7 @@ button.primary .gloss { color: #fff; }
 .cards.long .card.en { font-weight: 700; }
 @media (max-width: 480px) { .cards .card.en { font-size: 14px; padding: 4px 2px; } }
 @media (max-width: 639px) { .cards.long { grid-template-columns: repeat(2, 1fr); } }
+.who { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 6px 10px; border-radius: 10px; background: #fff3d6; font-size: 15px; }
 .built .gap-here { align-self: center; color: #a08c66; }
 .built .set { background: #dff3e2; border-color: #2f8f4e; opacity: 1; }
 .compare { font-size: 18px; line-height: 1.9; }
