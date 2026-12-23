@@ -43,7 +43,7 @@ import { HUNT_MIN_WORDS, huntTargets, pick, type Hunt } from './game/hunt';
 import { PAGES } from './content/pages';
 import { CHATTER } from './content/chatter';
 import { readPage } from './ui/pages';
-import type { Errand } from './game/jobs';
+import { SPOT_VI, type Errand } from './game/jobs';
 import { dayKey, shuffle } from './core/util';
 import { daily, garden, LEVEL_NAMES, notebook, settings, shop, WEARABLE } from './ui/panels';
 import { map } from './ui/map';
@@ -134,11 +134,13 @@ ui().append(hud);
 
 /** how near counts as there, for the walk that is done for the player */
 const NEAR = 2.3;
+/** the rings round a landmark are the answer: the walk ends before them, where all four can be seen */
+const RINGS_SEEN = 9;
 function goThere() {
   const t = world.target;
   if (!t) return;
   sfx.click();
-  if (!world.walkTowards(t[0], t[1], NEAR)) toast('🔒 Chưa có đường tới đó. Mở thêm khu bằng cách đánh thức từ.', 4000);
+  if (!world.walkTowards(t[0], t[1], placing ? RINGS_SEEN : NEAR)) toast('🔒 Chưa có đường tới đó. Mở thêm khu bằng cách đánh thức từ.', 4000);
 }
 
 /** the place looked for now that the player was not told the way to, and whether the arrow has come on by itself */
@@ -156,8 +158,8 @@ function sought(): { spot: SpotId } | { x: number; z: number } | null {
   const step = activeQuest()?.steps[save.quest!.step];
   return step?.type === 'find' ? { spot: step.spot } : null;
 }
-/** in the very first quest the way is always shown: it is there to teach walking and pressing, not to test listening */
-const nudged = () => { const s = sought(); return s && (!save.questsDone.length || (nudge.on && nudge.key === keyOf(s))) ? s : null; };
+/** in the very first quest (the first three of a beginner) the way is always shown: it is there to teach walking and pressing, not to test listening */
+const nudged = () => { const s = sought(); return s && (save.questsDone.length < (levelIndex(level(ctx)) <= 1 ? 3 : 1) || (nudge.on && nudge.key === keyOf(s))) ? s : null; };
 
 function seek(dt: number) {
   const s = sought();
@@ -322,7 +324,7 @@ function startErrands(list: Errand[]) {
 }
 
 /** Acting out prepositions: walk into the ring that matches the sentence and stay a moment. */
-let placing: { queue: Placing[]; total: number; inside: number; since: number; tried: boolean } | null = null;
+let placing: { queue: Placing[]; total: number; inside: number; since: number; tried: boolean; /** the meaning was asked for */ shown: boolean; /** the rings are in sight: from here on only the sentence matters */ there: boolean } | null = null;
 
 function startPlacing() {
   dropActivity();
@@ -330,13 +332,13 @@ function startPlacing() {
   errands = [];
   const open = openZones(save);
   const queue = placings(4, (s) => { const z = zoneAt(...SPOT_POS[s]); return !z || open.has(z); });
-  placing = { queue, total: queue.length, inside: -1, since: 0, tried: false };
+  placing = { queue, total: queue.length, inside: -1, since: 0, tried: false, shown: false, there: false };
   nextPlacing();
 }
 
 function nextPlacing() {
   const p = placing!.queue[0];
-  placing!.tried = false;
+  placing!.tried = placing!.shown = placing!.there = false;
   placing!.inside = -1;
   world.setRings(SPOT_POS[p.spot]);
   // wherever the player already stands is not an answer: only moving to a ring is
@@ -348,12 +350,26 @@ function nextPlacing() {
 
 function stopPlacing() {
   placing = null;
+  world.widen(false);
   world.setRings(null);
   drawTracker();
 }
 
 function checkPlacing() {
   if (!placing || busy) return;
+  if (!placing.there) {
+    const [x, z] = SPOT_POS[placing.queue[0].spot];
+    if (Math.hypot(x - world.pos.x, z - world.pos.z) < RINGS_SEEN + 1) {
+      // look at the landmark from here: all four rings round it, and the sides as they will be judged
+      placing.there = true;
+      world.face(x, z);
+      world.widen(true);
+      // a ring that turned up under the player's feet is not an answer
+      placing.inside = world.ringAt();
+      placing.since = 0;
+      drawTracker();
+    }
+  }
   const at = world.ringAt();
   if (at !== placing.inside) {
     placing.inside = at;
@@ -365,7 +381,7 @@ function checkPlacing() {
   placing.since = 0;
   const p = placing.queue[0];
   const ok = at === p.place;
-  if (!placing.tried) applyAttempt(save, { id: `place:${p.place}`, level: 'A1', skill: 'listening', ok, point: 'preposition-place', given: PLACES[at], expected: PLACES[p.place] });
+  if (!placing.tried) applyAttempt(save, { id: `place:${p.place}`, level: 'A1', skill: 'listening', ok, hinted: placing.shown, point: 'preposition-place', given: PLACES[at], expected: PLACES[p.place] });
   placing.tried = true;
   if (!ok) {
     sfx.bad();
@@ -494,7 +510,7 @@ function commit() {
 
 function drawTracker() {
   drawPanel();
-  const small = placing || !world.target;
+  const small = !world.target || placing?.there;
   if (!small) {
     const row = [...tracker.children].filter((x) => x.classList.contains('row')).pop() ?? tracker.appendChild(h('div', { class: 'row wrap' }));
     row.prepend(h('button', { class: 'go small', title: 'Nhân vật tự đi tới chỗ mũi tên', onclick: goThere }, '🚶 Tới đó'));
@@ -519,11 +535,12 @@ function drawPanel() {
   if (placing) {
     const p = placing.queue[0];
     world.setMarker({ spot: p.spot });
-    tracker.replaceChildren(h('b', {}, `🧺 Đặt vào đâu? (${placing.total - placing.queue.length + 1}/${placing.total})`),
+    tracker.replaceChildren(h('b', {}, `🧺 Đặt vào đâu? · ${ZONE_INFO[zoneAt(...SPOT_POS[p.spot])!]?.vi ?? ''} (${placing.total - placing.queue.length + 1}/${placing.total})`),
       h('div', {}, speakButton(ctx, placeSentence(p)), ' ', placeSentence(p)),
       // said once: on a phone this line would hide the rings
-      placing.queue.length === placing.total ? h('small', {}, 'Đi vào vòng đúng. Trước, sau, trái, phải tính theo màn hình bạn đang nhìn.') : '',
-      h('div', { class: 'row' }, h('button', { class: 'ghost small', onclick: stopPlacing }, 'Bỏ ca')));
+      placing.queue.length === placing.total && !placing.shown ? h('small', {}, 'Đi vào vòng đúng. Trước, sau, trái, phải tính theo màn hình bạn đang nhìn.') : '',
+      h('div', { class: 'row' }, placing.shown ? '' : h('button', { class: 'ghost small', onclick: () => { placing!.shown = true; drawTracker(); } }, 'Dịch'), h('button', { class: 'ghost small', onclick: stopPlacing }, 'Bỏ ca')),
+      placing.shown ? h('div', { class: 'vi' }, `Đặt ở ${PLACE_VI[p.place]} ${SPOT_VI[p.spot] ?? p.spotName}.`) : '');
     return;
   }
   if (hunt) {
@@ -785,7 +802,7 @@ async function finishQuest(q: Quest) {
   world.burst(world.pos.x, 2.5, world.pos.z);
   if (q.id === 'q_last_letter') return ending();
   const n = save.questsDone.length;
-  if (!save.name) await creator(ctx, applyLook);
+  if (!save.name) await creator(ctx, applyLook, NPCS.find((n) => n.id === q.npc)?.name);
   save.guided = true;
   commit();
   const news = n === 1 ? ['📒 Mở thêm: Sổ tay (từ đã gặp) và Bản đồ.'] : n === 2 ? ['🎲 Mở thêm: Trò chơi, mỗi ngày một ván mới, và Cửa hàng để tiêu 🪙.'] : n === 3 ? ['🌱 Mở thêm: Vườn từ, Việc làm, Tai thính và Hôm nay.'] : [];
@@ -1190,16 +1207,17 @@ tracker.addEventListener('redraw', () => drawTracker());
 function chatter(now: number) {
   // small talk must not cover what a game is asking the player to listen to
   if (activity && !bark.hidden) bark.hidden = true;
-  if (world.frozen || !bark.hidden || activity || hunt || placing || errands.length || !save.guided) return;
+  // a beginner on an errand has one sentence to listen to already
+  if ((save.quest && levelIndex(level(ctx)) <= 1) || world.frozen || !bark.hidden || activity || hunt || placing || errands.length || !save.guided) return;
   const close = world.npcPositions().find((n) => Math.hypot(n.x - world.pos.x, n.z - world.pos.z) < 7 && now - (lastBark.get(n.id) ?? -1e9) > 45000);
   const set = close && CHATTER.find((c) => c.npc === close.id);
   if (!close || !set) return;
   lastBark.set(close.id, now);
   const lines = world.raining ? set.rain : world.night > 0.6 ? set.night : set.day;
   const line = lines[Math.floor(Math.random() * lines.length)];
-  const vi = h('div', { class: 'vi', hidden: true }, line.vi);
+  const vi = h('div', { class: 'vi', hidden: viMode(ctx) !== 'show' }, line.vi);
   bark.replaceChildren(h('b', {}, npcById(close.id).name), ' ', speakButton(ctx, line.en), ' ', line.en,
-    h('button', { class: 'ghost small', onclick: () => (vi.hidden = false) }, 'VI'), vi);
+    vi.hidden ? h('button', { class: 'ghost small', onclick: () => (vi.hidden = false) }, 'VI') : '', vi);
   bark.hidden = false;
   speak(ctx, line.en);
   clearTimeout(barkTimer);

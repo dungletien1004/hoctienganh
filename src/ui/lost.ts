@@ -100,7 +100,9 @@ export function lostActivity(c: Ctx, day: string, host: Host): Activity {
       missed.push({ ...key, why: `Bạn gọi ở ${place ? both(place) : 'chỗ không có gì khớp'}. Đúng là ${both(lost.at)}.` });
       // up to A1 the first wrong call is for learning how the game goes
       // close by is close: "near the café" can be read more than one way
-      const free = (lv <= 1 && firstToday(c.save.games, 'lost:free')) || (far === 'near' && firstToday(c.save.games, 'lost:close'));
+      const free = (lv <= 1 && firstToday(c.save.games, 'lost:free')) || (far === 'near' && firstToday(c.save.games, 'lost:close'))
+        // the map sets the player down in the right part of the island, some way from the place itself
+        || (far === 'zone' && firstToday(c.save.games, 'lost:zone'));
       if (free) sfx.bad();
       if (!free && !miss()) return;
       // the next step down: from the second miss a beginner is told which part of the island to go to

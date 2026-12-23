@@ -37,10 +37,13 @@ const LITTLE = ['of', 'to', 'in', 'on', 'at', 'for', 'from', 'with', 'by', 'and'
 const OPEN_END = [...ARTICLES, 'my', 'your', 'our', 'their', 'and', 'or', 'but', 'because', 'very', 'i'];
 /** first words that a whole sentence of one's own may begin with */
 const STARTERS = new Set(['i', 'my', 'it', 'the', 'we', 'he', 'she', 'they', 'you', 'there', 'this', 'that', 'these', 'those', 'if', 'when', 'in', 'on', 'at', 'because', 'yes', 'no', 'a', 'an', 'our', 'his', 'her', 'their', 'what', 'one', 'some', 'most', 'many', 'people',
-  'sometimes', 'usually', 'yesterday', 'today', 'tomorrow', 'last', 'every', 'although', 'though', 'while', 'as', 'after', 'before', 'by', 'to', 'for', 'perhaps', 'maybe', 'probably', 'honestly', 'personally', 'looking', 'nothing', 'nobody', 'everyone', 'having', 'with']);
+  'sometimes', 'usually', 'yesterday', 'today', 'tomorrow', 'last', 'every', 'although', 'though', 'while', 'as', 'after', 'before', 'by', 'to', 'for', 'perhaps', 'maybe', 'probably', 'honestly', 'personally', 'looking', 'nothing', 'nobody', 'everyone', 'having', 'with',
+  'not', 'absolutely', 'definitely', 'certainly', 'of', 'both', 'neither', 'either', 'from', 'being', 'since', 'so', 'well', 'actually', 'frankly', 'generally', 'often', 'always', 'never', 'anyone', 'somebody', 'someone', 'everything', 'something', 'children', 'friends', 'parents', 'all', 'any', 'few', 'more', 'less', 'without', 'during', 'until', 'once', 'even', 'just', 'only', 'let', 'how', 'why', 'where', 'who', 'whether', 'phones', 'fame', 'unknown', 'famous']);
+/** a whole sentence has somebody or something in it that does something: "unknown, without a doubt" is let by as well, a bare list of things is not */
+const DOING = /\b(?:i|you|he|she|it|we|they|that|which|who|is|are|was|were|am|be|have|has|had|do|does|did|can|could|will|would|should|may|might|must|make|makes|made|help|helps|want|like|love|need|think|feel)\b/;
 
 /** the plain form and the past of common verbs, where the two differ and neither is another word: "had say", "can went" */
-const BARE = new Set(['say', 'go', 'eat', 'see', 'take', 'give', 'write', 'speak', 'know', 'make', 'buy', 'think', 'tell', 'forget', 'begin', 'choose', 'bring', 'teach', 'lose', 'meet', 'feel', 'become']);
+const BARE = new Set(['say', 'look', 'go', 'eat', 'see', 'take', 'give', 'write', 'speak', 'know', 'make', 'buy', 'think', 'tell', 'forget', 'begin', 'choose', 'bring', 'teach', 'lose', 'meet', 'feel', 'become']);
 const PAST = new Set(['said', 'went', 'ate', 'saw', 'took', 'gave', 'wrote', 'spoke', 'knew', 'made', 'bought', 'thought', 'told', 'forgot', 'began', 'chose', 'brought', 'taught', 'met', 'became']);
 /** things that come one by one: "I have dog" wants its little word */
 const ONE = new Set('dog cat bird horse cow pig rabbit duck house car bike boat book pen pencil bag box hat shirt dress phone computer table chair bed door window key cup ball toy brother sister friend teacher garden tree flower apple banana orange egg sandwich ticket letter camera'.split(' '));
@@ -64,9 +67,27 @@ export function clash(answer: string): string | null {
     if (['have', 'has', 'had'].includes(w[i]) && BARE.has(next)) return `${w[i]} ${next}`;
     if (['can', 'will', 'would', 'should', 'could', 'must'].includes(w[i]) && PAST.has(next)) return `${w[i]} ${next}`;
     if (['am', 'is', 'are', 'was', 'were'].includes(w[i]) && BARE.has(next)) return `${w[i]} ${next}`;
+    // "is always look", "would rather to be", "when eat", "because yes"
+    if (['am', 'is', 'are', 'was', 'were'].includes(w[i]) && ['always', 'often', 'usually', 'never', 'sometimes'].includes(next) && BARE.has(w[i + 2])) return `${w[i]} ${next} ${w[i + 2]}`;
+    if (w[i] === 'would' && next === 'rather' && w[i + 2] === 'to') return 'rather to';
+    if (['when', 'while'].includes(w[i]) && BARE.has(next)) return `${w[i]} ${next}`;
+    if (w[i] === 'because' && ['yes', 'no'].includes(next) && i + 2 === w.length) return `because ${next}`;
+    if (['people', 'children'].includes(w[i]) && ['is', 'was', 'has', 'does'].includes(next) && [undefined, 'yes', 'no', 'because', 'that', 'when', 'if', 'but', 'most', 'many', 'some'].includes(w[i - 1])) return `${w[i]} ${next}`;
     if (w[i] === 'i' && w[i - 1] !== 'and' && ['is', 'are', 'has', 'does'].includes(next)) return `I ${next}`;
   }
   return null;
+}
+
+/** verbs whose past is another word or ends in -ed: "Yesterday I eat rice" is the slip a Vietnamese speaker makes most */
+const NOW = new Set([...BARE, 'play', 'watch', 'visit', 'cook', 'drink', 'have', 'get', 'come', 'sleep', 'study', 'work', 'clean', 'walk', 'help', 'do', 'am', 'is', 'are', 'run', 'swim', 'want', 'like', 'need', 'stay', 'talk', 'listen', 'learn', 'find', 'leave']);
+const THEN = '(?:yesterday|last (?:night|weekend|week|month|year|summer|sunday|monday|tuesday|wednesday|thursday|friday|saturday)|(?:a|one|two|three|\\d+) (?:day|week|month|year)s? ago)';
+/** A verb left in the present although the sentence, or the question, is about a time that is over. */
+export function notPast(answer: string, asked = ''): string | null {
+  const t = expand(answer), over = new RegExp(`\\b${THEN}\\b`), about = over.test(expand(asked)) || /\bdid you\b/.test(expand(asked));
+  // only the first thing said, right beside its time: later parts may well be about now
+  const m = t.match(new RegExp(`^(?:${THEN} )?(i|we|they|my \\w+) (\\w+)\\b(.*)$`));
+  if (!m || !NOW.has(m[2])) return null;
+  return over.test(t.slice(0, t.indexOf(m[1]))) || new RegExp(`${THEN}$`).test(m[3]) || (about && !/ (?:now|every|always|usually|often|because|but)\b/.test(m[3])) ? `${m[1]} ${m[2]}` : null;
 }
 
 /** Everything written on the island that a player may borrow, for telling a real word from a slip of the fingers. */
@@ -89,13 +110,14 @@ const HELPERS = /\b(?:can|will|would|should|must|could|to|not|never) (\w+)/g;
 export function checkAnswer(q: Question, answer: string, known?: ReadonlySet<string>, things?: ReadonlySet<string>): Verdict {
   const text = expand(answer).replace(/^(yes|no) (?=i )/, '');
   const whole = expand(answer);
-  if (clash(answer)) return 'broken';
+  if (clash(answer) || notPast(answer, q.en)) return 'broken';
   const opening = q.open.map(expand).find((o) => [text, whole].some((t) => t === o || t.startsWith(`${o} `)));
   const count = whole.split(' ').length, least = MIN_WORDS[LEVELS.indexOf(q.level)];
   if (opening === undefined) {
     // from A2 on people answer in ways nobody has thought of: a whole sentence of known words is let through, without a verdict on it
-    const free = LEVELS.indexOf(q.level) >= 2 && STARTERS.has(whole.split(' ')[0]) && count >= Math.max(5, least - 3) && (!known || !strange(answer, known).length);
-    return free ? 'unsure' : 'start';
+    const free = LEVELS.indexOf(q.level) >= 2 && (STARTERS.has(whole.split(' ')[0]) || /ly$/.test(whole.split(' ')[0])) && DOING.test(whole) && (!known || !strange(answer, known).length);
+    // a good beginning that stops too soon is told that, and not that it began the wrong way
+    return !free ? 'start' : count >= Math.max(5, least - 3) ? 'unsure' : 'short';
   }
   if (count <= opening.split(' ').length || count < Math.min(least, 7)) return 'short';
   if (q.must && !q.must.some((m) => ` ${whole} `.includes(` ${m} `))) return 'link';

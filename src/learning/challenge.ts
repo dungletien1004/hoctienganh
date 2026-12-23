@@ -130,8 +130,10 @@ const ALSO_RIGHT: Record<string, string[]> = {
   beautiful: ['pretty'], repair: ['fix'], hide: ['conceal'], conceal: ['hide'], hello: ['hi'], goodbye: ['bye'], 'thank you': ['thanks'], however: ['nevertheless'],
   nevertheless: ['however'], road: ['street'],
 };
+/** in a gap the rest of the sentence has to go on being right: only things with two names can be swapped there, not "say" and "speak" */
+const ANYWHERE = new Set(['stone', 'shop', 'rubbish', 'torch', 'bike', 'present', 'phone', 'mum', 'mother', 'dad', 'father', 'cookie', 'grandmother', 'grandfather']);
 /** Right, but not the word the question had in mind. */
-export const otherRight = (c: Challenge, given: string): boolean => c.kind === 'type' && !!ALSO_RIGHT[c.answer]?.includes(normalize(given));
+export const otherRight = (c: Challenge, given: string): boolean => (c.kind === 'type' || (c.kind === 'cloze' && ANYWHERE.has(c.answer))) && !!ALSO_RIGHT[c.answer]?.includes(normalize(given));
 
 export function normalize(s: string): string {
   const base = s.toLowerCase().replace(/[’']/g, "'").replace(/[.,!?;:"]/g, '').replace(/\s+/g, ' ').trim();
@@ -145,5 +147,5 @@ export function isCorrect(c: Challenge, given: string): boolean {
   }
   // "log book" and "logbook" are the same word to anyone who typed it
   const bare = (s: string) => normalize(s).replace(/[ -]/g, '');
-  return normalize(given) === normalize(c.answer) || (c.kind === 'type' && bare(given) === bare(c.answer)) || otherRight(c, given);
+  return normalize(given) === normalize(c.answer) || ((c.kind === 'type' || c.kind === 'cloze') && bare(given) === bare(c.answer)) || otherRight(c, given);
 }

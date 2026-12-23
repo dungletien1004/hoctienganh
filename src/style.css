@@ -196,9 +196,9 @@ label.check { grid-template-columns: auto 1fr; gap: 10px; align-items: start; fo
 .big-text .modal-body, .big-text .tracker, .big-text .toast, .big-text .dialogue { zoom: 1.18; }
 
 @media (max-width: 560px) {
-  .tracker.placing { padding: 4px 8px; gap: 4px; font-size: 13px; background: rgba(255,250,240,.6); grid-template-columns: 1fr auto; align-items: center; }
+  .tracker.placing { padding: 4px 8px; gap: 4px; font-size: 13px; background: rgba(255,250,240,.93); grid-template-columns: 1fr auto; align-items: center; }
   .tracker.placing button.ghost { padding: 2px 8px; }
-  .tracker.placing > b, .tracker.placing > small { display: none; }
+  .tracker.placing > b, .tracker.placing > small, .tracker.placing > .vi { grid-column: 1 / -1; font-size: 13px; padding-right: 30px; }
 }
 
 .guesses { display: grid; gap: 6px; justify-items: center; }
@@ -362,7 +362,9 @@ button.primary .gloss { color: #fff; }
 .card.solved.en { background: #dff3e2; border-color: #2f8f4e; }
 .cards.long .card { font-weight: 500; font-size: 15px; line-height: 1.25; padding: 4px 6px; }
 .cards.long .card.en { font-weight: 700; }
+@media (max-width: 480px) { .cards .card.en { font-size: 14px; padding: 4px 2px; } }
 @media (max-width: 639px) { .cards.long { grid-template-columns: repeat(2, 1fr); } }
+.built .gap-here { align-self: center; color: #a08c66; }
 .built .set { background: #dff3e2; border-color: #2f8f4e; opacity: 1; }
 .compare { font-size: 18px; line-height: 1.9; }
 .compare .yes { color: #23703c; }

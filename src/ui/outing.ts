@@ -179,7 +179,7 @@ export function outingActivity(c: Ctx, npc: { id: string; name: string }, tasks:
       if (!ok) {
         misses++;
         sfx.bad();
-        toast(`Đó là “${picked.en}” (${picked.vi}). Bạn cần tìm “${t.word.en}” (${t.word.vi}).`, 4500);
+        toast(`Đó là “${picked.en}” (${picked.vi}). Bạn cần tìm “${t.word.en}” (${t.word.vi}).`, 7000);
         say();
         c.commit();
         host.redraw();

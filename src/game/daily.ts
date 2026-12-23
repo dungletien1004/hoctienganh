@@ -76,7 +76,7 @@ const common = (a: number, b: number): number => (b ? common(b, a % b) : a);
 export const ROUNDS = {
   // up to A1 the meaning is given and the word only has to be spelled; from B2 the words are long and not everyday ones
   secret: { n: 1, fresh: 0, fit: (w: Word, lv = 2) => (lv >= 4 ? /^[a-z]{5,9}$/.test(w.en) && levelIndex(w.level) >= 3 : /^[a-z]{3,6}$/.test(w.en) && (lv > 1 || levelIndex(w.level) <= lv)) },
-  order: { n: 5, fresh: 0.2, fit: (w: Word, lv = 2) => (lv === 0 ? within(w, 3, 5) && w.level === 'PreA1' : lv === 1 ? within(w, 3, 6) && levelIndex(w.level) <= 1 : lv < 4 ? within(w, lv + 2, 10) : within(w, 7, 14)) },
+  order: { n: 5, fresh: 0.2, fit: (w: Word, lv = 2) => (lv === 0 ? within(w, 3, 5) && w.level === 'PreA1' : lv === 1 ? within(w, 3, 6) && levelIndex(w.level) <= 1 : lv < 4 ? within(w, lv + 2, 10) : within(w, 7, 14) && levelIndex(w.level) >= 2) },
   dictation: { n: 5, fresh: 0.2, fit: (w: Word, lv = 2) => (lv <= 1 ? within(w, 3, 6) && levelIndex(w.level) <= lv && hidden(w) : lv < 4 ? within(w, 3, 8) : within(w, 6, 13)) },
   pairs: { n: 6, fresh: 0.3, fit: (w: Word, lv = 2) => lv < 3 || (within(w, 3, 9) && hidden(w)) },
 } as const;
@@ -209,5 +209,15 @@ export function firstToday(games: { tried: string[] }, key: string): boolean {
 export const plain = (s: string) => s.toLowerCase().replace(/[’‘]/g, "'").replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim();
 
 const same = (a: readonly string[], b: readonly string[]) => { let n = 0; while (n < a.length && a[n] === b[n]) n++; return n; };
+/** The places where a sentence agrees with the right answer it comes closest to. */
+export function rightPlaces(pieces: readonly string[], answers: readonly string[]): ReadonlySet<number> {
+  const given = pieces.map(plain);
+  let best: number[] = [];
+  for (const a of answers) {
+    const want = tokens(a).map(plain), hits = given.flatMap((w, i) => (w === want[i] ? [i] : []));
+    if (hits.length > best.length) best = hits;
+  }
+  return new Set(best);
+}
 /** How many of the pieces laid so far are right from the start of the sentence, in whichever right order fits them best. */
 export const rightStart = (given: readonly string[], answers: readonly string[]) => Math.max(...answers.map((a) => same(plain(given.join(' ')).split(' '), plain(a).split(' '))));

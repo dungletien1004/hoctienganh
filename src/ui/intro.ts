@@ -30,7 +30,7 @@ export function titleScreen(c: Ctx, hasSave: boolean, onNew: () => void, onConti
 }
 
 /** Asked once the first quest is done: by then there is somebody to give a name to. Closing it keeps things as they are. */
-export function creator(c: Ctx, onLook: () => void): Promise<void> {
+export function creator(c: Ctx, onLook: () => void, who = 'Captain Marlo'): Promise<void> {
   return new Promise((resolve) => {
     const m = modal('Bạn tên gì?', { onClose: () => { c.save.name ||= 'Bạn'; resolve(); } });
     const name = h('input', { type: 'text', maxLength: 16, placeholder: 'Tên của bạn', 'aria-label': 'Tên của bạn', value: c.save.name });
@@ -44,7 +44,7 @@ export function creator(c: Ctx, onLook: () => void): Promise<void> {
           onLook();
         } })));
     m.body.append(
-      h('div', { class: 'line' }, h('div', { class: 'en' }, speakButton(c, 'What is your name?'), 'Captain Marlo: “What is your name?”'), h('div', { class: 'vi' }, 'Tên bạn là gì?')),
+      h('div', { class: 'line' }, h('div', { class: 'en' }, speakButton(c, 'What is your name?'), `${who}: “What is your name?”`), h('div', { class: 'vi' }, 'Tên bạn là gì?')),
       name,
       swatches('Da', 'skin', ['#f9d7b5', '#f2c49b', '#d9a06f', '#a86b43', '#6e4430']),
       swatches('Tóc', 'hair', ['#1d1a18', '#3b2a20', '#8a4f2a', '#e0b453', '#c1442e']),

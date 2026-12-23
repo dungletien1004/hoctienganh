@@ -73,7 +73,7 @@ export function mysteryActivity(c: Ctx, day: string, host: Host): Activity {
   const notebook = () => {
     const m = modal('🔎 Sổ vụ án');
     m.body.append(h('p', {}, `Ai lấy ${kase.itemVi}?`),
-      known.size ? table() : h('p', { class: 'hint' }, 'Chưa có gì. Đi hỏi Pip trước nhé.'),
+      known.size ? table() : h('p', { class: 'hint' }, met ? 'Chưa có manh mối nào. Đi hỏi những người có dấu ❓ nhé.' : 'Chưa có gì. Đi hỏi Pip trước nhé.'),
       met && !ready() ? h('p', {}, todo()) : '');
   };
 

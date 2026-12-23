@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { clash } from '../src/game/journal';
-import { sameReport } from '../src/game/messenger';
+import { checkAnswer, clash, notPast } from '../src/game/journal';
+import { MESSAGES } from '../src/content/messages';
+import { QUESTIONS } from '../src/content/journal';
+import { WORDS } from '../src/content/words';
+import { plain, rightPlaces } from '../src/game/daily';
+import { namesPlace } from '../src/game/jobs';
+import { goals, paidFrom } from '../src/game/race';
+import { isCorrect } from '../src/learning/challenge';
+import { accepts, markReport, sameReport } from '../src/game/messenger';
 import { isNear } from '../src/game/lost';
-import { otherOrders, sameSentence } from '../src/learning/orders';
+import { ALSO, otherOrders, sameSentence } from '../src/learning/orders';
 import { JOURNAL_SAMPLES } from './samples';
 import { SPOT_POS } from '../src/world/layout';
 
@@ -35,5 +42,71 @@ describe('second round, the beginner', () => {
   it('asks for the little word before one thing', () => {
     expect(clash('I have dog.')).toBe('have dog');
     for (const good of ['I have a dog', 'I like book shops', 'I want water', 'I have car keys']) expect(clash(good), good).toBeNull();
+  });
+});
+
+/** What the final reviewer of round three ran into. */
+describe('third round, the final reviewer', () => {
+  const report = (told: string) => MESSAGES.find((m) => [m.told, ...m.also].includes(told))!;
+  it('takes "told me" wherever it takes "said"', () => {
+    let n = 0;
+    for (const m of MESSAGES) for (const right of [m.told, ...m.also]) {
+      const [, who, rest] = right.match(/^(He|She) said (?!sorry)(?:that )?(.+)$/) ?? [];
+      if (!who) continue;
+      n++;
+      for (const way of [`${who} told me ${rest}`, `${who} told me that ${rest}`, `${who} said to me that ${rest}`]) expect(accepts(m, way), way).toBe(true);
+    }
+    expect(n).toBeGreaterThan(20);
+    const storm = report('She said you should have told her about the storm.');
+    expect(accepts(storm, 'Suri told me that you should have told her about the storm')).toBe(true);
+    expect(accepts(storm, 'Suri told me that you should have told me about the storm')).toBe(false);
+    // and does not blame it for a mistake further on
+    expect(markReport(storm, 'Suri told me that you should have tell her about the storm').filter((w) => !w.ok).map((w) => w.text)).toEqual(['tell']);
+    // an order is still "told you to"
+    expect(sameReport('He told me to wait', 'He said to wait')).toBe(false);
+  });
+  it('lets two places in a sentence change places, and never cuts one short', () => {
+    expect(otherOrders('We walk across the bridge over the river.')).toContain('we walk over the bridge across the river');
+    for (const w of WORDS) for (const o of otherOrders(w.ex)) expect(o, w.ex).not.toMatch(/ (is|are|was|were)$/);
+    const said = new Set(WORDS.map((w) => plain(w.ex)));
+    for (const k of Object.keys(ALSO)) expect(said.has(k) || ['my name is lan', 'the light suddenly went out'].includes(k), k).toBe(true);
+  });
+  it('sees more slips in the diary, and lets more openings by', () => {
+    for (const bad of ['people is always look at their phone', 'they is always look', 'I would rather to be unknown', 'they talk when eat dinner', 'it would be green because yes', 'because people is busy']) expect(clash(bad), bad).not.toBeNull();
+    for (const good of ['I would rather be unknown', 'they always look tired', 'the life of people is short', 'one of the children is mine', 'I read when I eat', 'I went home because no one was there', 'the food is always good']) expect(clash(good), good).toBeNull();
+    const phones = QUESTIONS.find((q) => /lonel/.test(q.en))!;
+    expect(checkAnswer(phones, 'Not at all. They help us stay in touch with family')).toBe('unsure');
+    // too little for this level, and said to be that, not to have begun wrongly
+    expect(checkAnswer(phones, 'Not really, they connect us')).toBe('short');
+    expect(checkAnswer(phones, 'banana table green sky dog cat')).toBe('start');
+  });
+});
+
+/** What the everyday player of round three ran into. */
+describe('third round, the everyday player', () => {
+  it('sees a verb left in the present when the day is over', () => {
+    const [ate, trip] = ['j_a2_01', 'j_a2_03'].map((id) => QUESTIONS.find((q) => q.id === id)!);
+    for (const bad of ['Yesterday I eat rice and fish.', 'I eat rice and fish', 'I cook soup yesterday']) expect(checkAnswer(ate, bad), bad).toBe('broken');
+    expect(checkAnswer(trip, 'Last year I go to the beach')).toBe('broken');
+    for (const good of ['Yesterday I had rice and fish.', 'I ate noodles with my family', 'Yesterday I read a book', 'I like the soup I ate yesterday because it was hot']) expect(notPast(good, ate.en), good).toBeNull();
+    for (const q of QUESTIONS) expect(notPast(q.sample, q.en), q.id).toBeNull();
+  });
+  it('takes the other names of a place, and a space too many', () => {
+    for (const [said, place] of [['light house', 'the lighthouse'], ['coffee shop', 'the café'], ['It’s the coffee shop', 'the café'], ['the pier', 'the dock']]) expect(namesPlace(said, place), said).toBe(true);
+    expect(namesPlace('the well', 'the barn')).toBe(false);
+  });
+  it('takes a word that means the same in a gap as well', () => {
+    const c = { id: 'w', kind: 'cloze' as const, skill: 'writing' as const, level: 'A2' as const, prompt: '', answer: 'stone' };
+    expect(isCorrect(c, 'rock')).toBe(true);
+    expect(isCorrect(c, 'water')).toBe(false);
+  });
+  it('gives no star for speed to a boat that did not listen', () => {
+    for (const band of ['picture', 'word', 'sentence'] as const) {
+      expect(goals(band, true, 1000, 0).speed).toBe(false);
+      expect(goals(band, true, 1000, paidFrom(band)).speed).toBe(true);
+    }
+  });
+  it('keeps every piece that stands where it should', () => {
+    expect([...rightPlaces(['the', 'cat', 'on', 'is', 'mat'], ['The cat is on mat'])]).toEqual([0, 1, 4]);
   });
 });

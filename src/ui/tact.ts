@@ -10,7 +10,7 @@ import { lineEl, speak, speakButton, viMode, type Ctx } from './context';
 import { micOffer, micOn } from './challenge';
 import { easy, glosses, lvOf, tell, type Done } from './round';
 
-const FACE = ['😠', '😠', '😒', '😒', '😐', '😐', '🙂', '🙂', '😊', '😊', '🥰'];
+const FACE = ['😠', '😠', '😒', '😒', '😕', '😕', '😐', '😐', '😊', '😊', '🥰'];
 const TONE = { '2': '😊 ấm áp', '0': '😐 hơi nhạt', '-2': '😠 làm mất lòng' } as const;
 
 export function tactGame(c: Ctx, m: Modal, day: string, done: Done) {

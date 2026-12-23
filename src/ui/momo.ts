@@ -47,6 +47,8 @@ export function momoGame(c: Ctx, m: Modal, day: string, done: Done) {
     const area = h('div', { class: 'momo-boxes' });
     const next = () => { for (const [i, k] of clauses.entries()) for (const slot of ['thing', 'prep', 'place'] as const) if (!k[slot]) return void (on = [i, slot]); };
     const text = () => `${clauses.map((k, i) => `${i ? ' and put' : 'Put'} the ${k.thing} ${k.prep} the ${k.place}`).join('')}.`;
+    /** a sentence Momo could not follow stays in its boxes, so that one of them can be changed */
+    const clear = () => { clauses = [{}]; on = [0, 'thing']; };
     const draw = () => {
       const [ci, slot] = on, full = clauses.every((k) => k.thing && k.prep && k.place);
       const pick = (value: string) => { clauses[ci] = { ...clauses[ci], [slot]: value }; next(); draw(); };
@@ -59,11 +61,11 @@ export function momoGame(c: Ctx, m: Modal, day: string, done: Done) {
         h('div', { class: 'momo-line' }, ...clauses.flatMap((k, i) => [h('b', {}, i ? 'and put' : 'Put'), ...(['thing', 'prep', 'place'] as const).map((s) =>
           h('button', { class: `momo-slot${ci === i && slot === s && !full ? ' on' : ''}${k[s] ? '' : ' empty'}`, 'aria-label': { thing: 'Vật nào', prep: 'Ở vị trí nào', place: 'Chỗ nào' }[s], onclick: () => { clauses[i] = { ...clauses[i], [s]: undefined }; on = [i, s]; draw(); } },
             k[s] ? (s === 'prep' ? k[s] : `the ${k[s]}`) : { thing: 'vật gì?', prep: 'ở đâu?', place: 'chỗ nào?' }[s]))])),
-        full ? h('div', { class: 'row wrap' }, h('button', { class: 'primary', onclick: () => { const t = text(); clauses = [{}]; on = [0, 'thing']; say(t); } }, 'Nói với Momo'),
+        full ? h('div', { class: 'row wrap' }, h('button', { class: 'primary', onclick: () => { say(text()); } }, 'Nói với Momo'),
           clauses.length < most ? h('button', { class: 'ghost', onclick: () => { clauses.push({}); next(); draw(); } }, '➕ và một việc nữa') : '') : h('div', { class: 'row chips' }, ...words));
     };
     draw();
-    return { area, draw };
+    return { area, draw, clear };
   };
 
   const play = () => {
@@ -122,6 +124,7 @@ export function momoGame(c: Ctx, m: Modal, day: string, done: Done) {
         return answer(r.ask, r.askVi, [note(r.which ? 'Momo chưa làm gì. Trả lời ngắn cũng được, như “The red one”.' : 'Momo chưa làm gì. Nói câu khác nhé.')], true);
       }
       yard = r.yard;
+      slots.clear();
       said++;
       input.value = '';
       const win = solved(task, yard);

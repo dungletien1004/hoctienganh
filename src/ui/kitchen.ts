@@ -10,7 +10,7 @@ import { canSpeak, sfx } from '../audio/audio';
 import { ZONE_INFO } from '../world/layout';
 import { h, modal, toast } from './dom';
 import { level, lineEl, speak, viMode, type Ctx } from './context';
-import { person, slim, small, watchLost } from './walk';
+import { leaving, person, slim, small, watchLost } from './walk';
 import type { Activity, Host, Missed } from './activity';
 
 const COOK = 'n_nana';
@@ -43,6 +43,9 @@ export function kitchenActivity(c: Ctx, day: string, host: Host): Activity {
   /** the arrow points at the thing wanted: asked for, or after a while without getting nearer. A complete beginner is shown the first one */
   let guided = lv === 0;
   const astray = watchLost(lv);
+  /** things found by following the arrow */
+  let shown = 0;
+  const leave = leaving(host.quit, () => at > 0);
   const guide = () => { if (guided || gathered()) return; guided = true; host.redraw(); };
   const vi = (text: string) => (viMode(c) === 'english' ? '' : ` (${text})`);
   const say = (lines: Line[]) => speak(c, lines.map((l) => l.en).join(' '));
@@ -114,7 +117,7 @@ export function kitchenActivity(c: Ctx, day: string, host: Host): Activity {
         sfx.awaken();
         burst(dish.recipe.icon, 14);
         pot.textContent = dish.recipe.icon;
-        setTimeout(() => { m.close(); host.end(`${dish.recipe.icon} Món ${dish.recipe.vi} (${dish.recipe.en}) thơm phức! Nana Bo: “Delicious! Thank you, dear.” (Ngon tuyệt! Cảm ơn con.)`, true, missed); speak(c, 'Delicious! Thank you, dear.'); }, 900);
+        setTimeout(() => { m.close(); host.end(`${dish.recipe.icon} Món ${dish.recipe.vi} (${dish.recipe.en}) thơm phức! Nana Bo: “Delicious! Thank you, dear.” (Ngon tuyệt! Cảm ơn con.)${shown ? ` ${shown}/${dish.needs.length} món tìm nhờ mũi tên.` : ''}`, true, missed); speak(c, 'Delicious! Thank you, dear.'); }, 900);
       } }, `${ACTIONS[id].icon} ${ACTIONS[id].vi}`))),
       note);
     say([line]);
@@ -127,7 +130,7 @@ export function kitchenActivity(c: Ctx, day: string, host: Host): Activity {
       const next = dish.needs[at];
       const zone = next ? word(next.word).zone : null;
       const title = `🍲 Bếp Nana (${at}/${dish.needs.length}) ${dish.needs.slice(0, at).map((n) => word(n.word).icon.repeat(n.qty)).join('')}`;
-      const quit = h('button', { class: 'ghost small', onclick: host.quit }, 'Thôi');
+      const quit = h('button', { class: 'ghost small', onclick: leave }, 'Thôi');
       if (!next) return slim(title, 'Đủ rồi! Mang về cho Nana Bo · quán cà phê, Làng.', quit);
       const more = next.qty - got > 1 ? ', chạm hai lần' : '';
       return slim(title,
@@ -176,6 +179,7 @@ export function kitchenActivity(c: Ctx, day: string, host: Host): Activity {
       else {
         toast(`${target.icon} ${ingredientName(target.id, need.qty)} ✓`);
         at++;
+        if (guided) shown++;
         got = 0;
         slips = 0;
         guided = false;

@@ -27,6 +27,15 @@ export function todaysMessages(day: string, lv: number, reach: ReadonlySet<strin
     const close = i === 1 ? all.filter((m) => between(m.from, m.to) <= CLOSE_BY) : [];
     const list = close.length >= CARRIED * 2 ? close : all;
     if (list.length < CARRIED) continue;
+    // above that one message goes the long way across the island and two stay near by
+    const near = all.filter((m) => between(m.from, m.to) <= CLOSE_BY), far = all.filter((m) => !near.includes(m));
+    if (i > 1 && near.length >= 6 && far.length >= 4) {
+      const [n, again] = dayNumber(day), pick = (from: Message[], key: string, count: number) => {
+        const order = inTurn(from, '1970-01-01', `messages:${key}:${LEVELS[i]}`), at = n * count + again * Math.ceil(order.length / 2);
+        return Array.from({ length: count }, (_, k) => order[(at + k) % order.length]);
+      };
+      return shortest([...pick(near, 'near', 2), ...pick(far, 'far', 1)]);
+    }
     // the day's three start where yesterday's ended; a second round the same day comes from the other half
     const [n, again] = dayNumber(day), order = inTurn(list, '1970-01-01', `messages:${LEVELS[i]}`);
     const from = n * CARRIED + again * (Math.floor(list.length / 2) + 1);
@@ -43,6 +52,8 @@ const flat = (s: string) => s.toLowerCase().replace(/[’‘]/g, "'").replace(/'
   .replace(/\bcouldn't\b/g, 'could not').replace(/\bhadn't\b/g, 'had not').replace(/\bdidn't\b/g, 'did not').replace(/\bdoesn't\b/g, 'does not').replace(/\b(s?he)'d (?=like)/g, '$1 would ').replace(/\bmustn't\b/g, 'must not')
   .replace(/[^a-z' ]+/g, ' ').replace(/\s+/g, ' ').trim()
   .replace(/^(captain marlo|marlo|pip) /, 'he ').replace(/^(suri|nana bo|nana) /, 'she ')
+  // the player heard it, so "she told me" and "she said to me" are as true as "she said"; "told me to" is another matter
+  .replace(/^(s?he) (?:told|said to) me (?!not |to )/, '$1 said ')
   .replace(/\b(said|felt|thought|thinks|admitted|promised|suggested|insisted|denied|told you) that\b/g, '$1')
   .replace(/\b(s?he) told you (?=s?he\b)/g, '$1 said ')
   .replace(/\b(asked|wondered|know) (you )?if\b/g, '$1 whether').replace(/\basked you whether\b/g, 'asked whether')
@@ -65,6 +76,9 @@ export function markReport(m: Message, text: string): { text: string; ok: boolea
     }
     return ok;
   });
+  // the ways of opening a report that `flat` takes are never the mistake
+  const opening = text.match(/^\s*(?:captain marlo|marlo|pip|suri|nana bo|nana|s?he)(?: (?:told|said to) me(?: that)?)?(?= )/i)?.[0].trim().split(/\s+/).length ?? 0;
+  for (const m of marks) for (let i = 0; i < opening; i++) m[i] = true;
   const right = (ok: boolean[]) => ok.filter(Boolean).length;
   const top = marks.reduce((a, b) => (right(b) > right(a) ? b : a));
   return given.map((w, i) => ({ text: w, ok: top[i] }));

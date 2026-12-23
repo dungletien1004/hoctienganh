@@ -43,9 +43,9 @@ export function marketGame(c: Ctx, m: Modal, day: string, done: Done) {
     return box;
   };
 
-  const next = (got: boolean) => {
+  const next = (got: boolean, gaveUp = false) => {
     bought[at] = got;
-    if (!got) missed.push({ en: wanted(stalls[at]), vi: `${stalls[at].qty} ${stalls[at].good.vi}`, why: 'Món này chưa mua được.' });
+    if (!got) missed.push({ en: wanted(stalls[at]), vi: `${stalls[at].qty} ${stalls[at].good.vi}`, why: gaveUp ? 'Bạn bấm “No, thank you” nên bỏ mất món này.' : 'Món này chưa mua được.' });
     at++;
     if (at < stalls.length) return find();
     const n = bought.filter(Boolean).length, all = n === stalls.length;
@@ -142,7 +142,7 @@ export function marketGame(c: Ctx, m: Modal, day: string, done: Done) {
           bargain(s, r.price, r.deal ? 0 : turns - 1, reply, [...used, n]);
         } }, h('span', {}, line.en), g.of(`Trả ${n} xu. ${line.vi}`));
       }),
-      h('div', { class: 'row wrap' }, h('button', { class: 'ghost small two-line', onclick: () => next(false) }, 'No, thank you.', g.of('Thôi, bỏ món này.')), g.button()));
+      h('div', { class: 'row wrap' }, h('button', { class: 'ghost small two-line', onclick: () => next(false, now <= money) }, 'No, thank you.', h('small', { class: 'gloss' }, 'Bỏ hẳn món này, ván sẽ thiếu món')), g.button()));
   };
 
   find();

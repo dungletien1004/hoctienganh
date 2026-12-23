@@ -2,7 +2,7 @@
 import { FRAMES, QUESTIONS } from '../content/journal';
 import { DRILLS } from '../content/drills';
 import { SCENES } from '../content/tact';
-import { checkAnswer, clash, DIARY_MAX, fillFrame, frameOf, pieces, todaysQuestion, vocabulary, wordUsed, type Verdict } from '../game/journal';
+import { checkAnswer, clash, DIARY_MAX, notPast, fillFrame, frameOf, pieces, todaysQuestion, vocabulary, wordUsed, type Verdict } from '../game/journal';
 import { firstToday } from '../game/daily';
 import { applyAttempt } from '../game/rules';
 import { sfx } from '../audio/audio';
@@ -76,7 +76,7 @@ export function journalGame(c: Ctx, m: Modal, day: string, done: Done) {
     if (!kept) {
       sfx.bad();
       note.className = 'feedback bad';
-      note.replaceChildren(h('div', {}, verdict === 'broken' ? `“${clash(a)}” không đứng cạnh nhau như vậy được. Xem lại chỗ đó nhé.` : HELP[verdict as keyof typeof HELP]),
+      note.replaceChildren(h('div', {}, verdict === 'broken' && !clash(a) ? `Chuyện đã qua thì động từ đổi sang quá khứ (eat → ate, play → played). Xem lại “${notPast(a, q.en)}” nhé.` : verdict === 'broken' ? `“${clash(a)}” không đứng cạnh nhau như vậy được. Xem lại chỗ đó nhé.` : HELP[verdict as keyof typeof HELP]),
         verdict === 'link' ? h('button', { class: 'ghost small', onclick: () => { insisted = true; send(); } }, 'Vẫn ghi câu này') : '');
       c.commit();
       return show();

@@ -9,7 +9,7 @@ import { levelIndex } from '../learning/proficiency';
 import { canSpeak, sfx } from '../audio/audio';
 import { h, modal, toast } from './dom';
 import { level, lineEl, speak, viMode, type Ctx } from './context';
-import { person, slim, small, watchLost, zoneName } from './walk';
+import { leaving, person, slim, small, watchLost, zoneName } from './walk';
 import type { Activity, Host, Missed } from './activity';
 
 /** Things that carry the name of a place: "go to the library" and "find the library" would mean two different spots. */
@@ -46,8 +46,11 @@ export function radioActivity(c: Ctx, day: string, host: Host): Activity {
   let at = 0, hinted = false, slips = 0, opened = !canSpeak();
   // a complete beginner is shown the way to the first errand
   let guided = lv === 0;
+  /** errands done by following the arrow */
+  let shown = 0;
+  const leave = leaving(host.quit, () => at > 0);
   const missed: Missed[] = [], astray = watchLost(lv);
-  let here = { x: 0, z: 0 }, still = 0, last = performance.now(), told: SpotId | null = null;
+  let here = { x: 0, z: 0 }, still = 0, last = performance.now(), told: SpotId | null = null, from: { x: number; z: number } | null = null;
   const task = () => bulletin.tasks[at];
   const line = () => bulletin.said[at];
   const play = () => speak(c, bulletin.lines.map((l) => l.en).join(' '));
@@ -85,12 +88,20 @@ export function radioActivity(c: Ctx, day: string, host: Host): Activity {
   };
 
   const advance = () => {
+    if (guided) shown++;
     at++;
     slips = 0;
     guided = false;
     told = null;
+    // standing where the last errand ended is not a wrong guess at the next one
+    from = { ...here };
     sfx.good();
-    if (at >= bulletin.tasks.length) return host.end(`📻 Bản tin hoàn thành! ${missed.length ? 'Bạn đã làm đủ mọi việc đài nhờ.' : 'Bạn làm đúng ngay mọi việc đài nhờ.'}`, true, missed);
+    if (at >= bulletin.tasks.length) {
+      // walking after the arrow all the way is not listening; up to A1 it is how the game is learned
+      const alone = at - shown;
+      if (!alone && lv >= 2) return host.end('📻 Việc nào cũng nhờ mũi tên chỉ, nên lần này chưa tính là nghe được.', false, bulletin.said.map((l) => ({ ...l })));
+      return host.end(`📻 Bản tin hoàn thành! ${shown ? `Bạn tự nghe ra ${alone}/${at} việc, ${shown} việc nhờ mũi tên.` : missed.length ? 'Bạn đã làm đủ mọi việc đài nhờ.' : 'Bạn làm đúng ngay mọi việc đài nhờ.'}`, true, missed);
+    }
     toast('📻 Đúng rồi! Việc tiếp theo…');
     host.redraw();
     if (canSpeak()) speak(c, line().en);
@@ -113,8 +124,8 @@ export function radioActivity(c: Ctx, day: string, host: Host): Activity {
         guided ? `Theo mũi tên tới ${en}${en === viName ? '' : vi(viName)} · ${zone()}` : opened ? `“${line().en}”` : `Việc ${at + 1}: nghe rồi làm theo.`,
         small('🔊', 'Nghe việc này', () => speak(c, line().en), 'speak'),
         small('📄', 'Chữ của bản tin', read),
-        guided ? null : small('💡 Chỉ đường', 'Chỉ đường', () => { guided = true; host.redraw(); }),
-        h('button', { class: 'ghost small', onclick: host.quit }, 'Thôi'));
+        guided ? null : small('💡 Chỉ đường', 'Chỉ đường', () => { guided = true; if (lv >= 2) toast('💡 Việc này tính là có gợi ý. Tự nghe ra ít nhất một việc thì mới thắng nhé.', 4500); host.redraw(); }),
+        h('button', { class: 'ghost small', onclick: leave }, 'Thôi'));
     },
     arrow: () => (guided ? place() : null),
     help: () => (guided ? place() : null),
@@ -152,7 +163,7 @@ export function radioActivity(c: Ctx, day: string, host: Host): Activity {
         // the thing with the same name in writing over it will do as well
         if (near(goal, 6.5) || (twin && near(host.where(twin), 3))) return advance();
         // stopped at another place: say which one this is, once
-        const other = still > 1.8 ? PLACES.find(([s]) => s !== t.spot && Math.hypot(x - SPOT_POS[s][0], z - SPOT_POS[s][1]) < 5) : undefined;
+        const other = still > 1.8 && (!from || Math.hypot(x - from.x, z - from.z) > 4) ? PLACES.find(([s]) => s !== t.spot && Math.hypot(x - SPOT_POS[s][0], z - SPOT_POS[s][1]) < 5) : undefined;
         if (other && told !== other[0]) {
           told = other[0];
           toast(`📻 Đây là ${other[1]} (${PLACE_VI[other[0]]}), chưa phải chỗ đài bảo.`, 4500);

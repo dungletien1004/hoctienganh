@@ -1,7 +1,7 @@
 /** The five short word games of the corner: the secret word, pairs, loose sentences, dictation and the four baskets. */
 import { BASKET_VI } from '../content/daily';
 import type { Word } from '../content/types';
-import { compareWords, firstToday, groupRound, keepPlace, lettersSeen, loosePieces, markGuess, placeOf, rightStart, sayable, seeded, shuffled, together, tokens, type GameId } from '../game/daily';
+import { compareWords, firstToday, groupRound, keepPlace, lettersSeen, loosePieces, markGuess, placeOf, rightPlaces, rightStart, sayable, seeded, shuffled, together, tokens, type GameId } from '../game/daily';
 import { applyAttempt } from '../game/rules';
 import { blank, distractors } from '../learning/challenge';
 import { otherOrders, sameSentence } from '../learning/orders';
@@ -185,8 +185,11 @@ export function orderGame(c: Ctx, m: Modal, day: string, done: Done) {
     let bank = shuffled(answer, seeded(`${day}:${i}`));
     if (bank.join(' ') === answer.join(' ')) bank = [...bank.slice(1), bank[0]];
     // the very first sentences of a beginner come with their first word in place
-    let fixed = (lv === 0 && i < 2) || easy(c) ? 1 : 0;
+    const fixed = (lv === 0 && i < 2) || easy(c) ? 1 : 0;
+    /** which piece stands at each place; -1 where one was taken out and the next tap puts another */
     const chosen: number[] = fixed ? [bank.indexOf(answer[0])] : [];
+    /** places found to be right */
+    let right: ReadonlySet<number> = new Set(fixed ? [0] : []);
     let tries = 0, settled = false, hinted = false;
     const line = h('div', { class: 'built' }), chips = h('div', { class: 'row chips' }), note = feedbackEl();
     const check = h('button', { class: 'primary', onclick: () => judge() }, 'Kiểm tra');
@@ -195,29 +198,31 @@ export function orderGame(c: Ctx, m: Modal, day: string, done: Done) {
     vi.hidden = mode === 'english';
     const show = vi.hidden ? h('button', { class: 'ghost small mid', onclick: (e: Event) => { hinted = true; vi.hidden = false; (e.currentTarget as HTMLElement).remove(); } }, 'Dịch') : '';
     const draw = () => {
-      line.replaceChildren(...chosen.map((k, at) => h('button', { class: `ghost${at < fixed || settled ? ' set' : ''}`, disabled: at < fixed || settled, onclick: () => { chosen.splice(at, 1); draw(); } }, bank[k])));
-      chips.replaceChildren(...bank.map((word, k) => h('button', { class: 'ghost', disabled: settled || chosen.includes(k), onclick: () => { chosen.push(k); draw(); } }, word)));
+      while (chosen.at(-1) === -1) chosen.pop();
+      line.replaceChildren(...chosen.map((k, at) => (k < 0 ? h('span', { class: 'gap-here' }, '____')
+        : h('button', { class: `ghost${right.has(at) || settled ? ' set' : ''}`, disabled: right.has(at) || settled, onclick: () => { chosen[at] = -1; draw(); } }, bank[k]))));
+      chips.replaceChildren(...bank.map((word, k) => h('button', { class: 'ghost', disabled: settled || chosen.includes(k), onclick: () => { const gap = chosen.indexOf(-1); if (gap < 0) chosen.push(k); else chosen[gap] = k; draw(); } }, word)));
       check.hidden = settled;
-      check.disabled = chosen.length < bank.length;
+      check.disabled = chosen.length < bank.length || chosen.includes(-1);
     };
     const judge = () => {
       const pieces = chosen.map((k) => bank[k]), given = pieces.join(' ');
       const ok = answers.some((a) => sameSentence(given, a));
-      const right = ok ? pieces.length : Math.min(rightStart(pieces, answers), pieces.length - 1);
+      const start = ok ? pieces.length : Math.min(rightStart(pieces, answers), pieces.length - 1);
       tries++;
       if (tries === 1) attempt(c, 'order', w, 'grammar', ok, given, w.ex, hinted);
       if (!ok && tries < chances) {
         sfx.bad();
         // what is right stays: only the rest has to be thought about again
-        const wrong = pieces[right];
-        fixed = Math.max(fixed, right);
-        chosen.length = fixed;
+        const wrong = pieces[start];
+        right = rightPlaces(pieces, answers);
+        chosen.forEach((_, at) => { if (!right.has(at)) chosen[at] = -1; });
         note.className = 'feedback bad';
-        note.replaceChildren(h('div', {}, right ? `✓ ${right} từ đầu đã đúng (tô xanh). “${wrong}” chưa đứng ở chỗ thứ ${right + 1}.` : `Câu này không bắt đầu bằng “${wrong}”.`), h('div', { class: 'why' }, orderWhy(w.ex, right, c.words)));
+        note.replaceChildren(h('div', {}, right.size ? `✓ ${right.size} từ đã đúng chỗ (tô xanh). “${wrong}” chưa đứng ở chỗ thứ ${start + 1}.` : `Câu này không bắt đầu bằng “${wrong}”.`), h('div', { class: 'why' }, orderWhy(w.ex, start, c.words)));
         return draw();
       }
       settled = true;
-      const why = ok ? undefined : orderWhy(w.ex, right, c.words);
+      const why = ok ? undefined : orderWhy(w.ex, start, c.words);
       go.judge(ok, why && `Bạn xếp: “${given}”. ${why}`);
       ok ? sfx.good() : sfx.bad();
       speak(c, w.ex);

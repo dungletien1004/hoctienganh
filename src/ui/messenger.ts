@@ -7,7 +7,7 @@ import { levelIndex } from '../learning/proficiency';
 import { sfx } from '../audio/audio';
 import { h, modal, onEnter, toast } from './dom';
 import { level, lineEl, speak, viMode, type Ctx } from './context';
-import { mixed, person, piecesEl, slim, withZone } from './walk';
+import { leaving, mixed, person, piecesEl, slim, withZone } from './walk';
 import type { Activity, Host, Missed } from './activity';
 
 const reach = (c: Ctx) => { const open = openZones(c.save); return new Set(c.npcs.filter((n) => { const z = zoneAt(...SPOT_POS[n.spot]); return !z || open.has(z); }).map((n) => n.id)); };
@@ -37,7 +37,7 @@ export function messengerActivity(c: Ctx, day: string, host: Host): Activity {
 
   const tell = () => {
     const x = now(), from = npc(x.from).name;
-    const m = modal(`💬 ${npc(x.to).name}`);
+    const m = modal(`💬 ${npc(x.to).name}`, { onClose: () => { if (over) onward(); } });
     const ask: Line = { en: `What did ${from} say?`, vi: `${from} nói gì vậy?` };
     speak(c, ask.en);
     const note = h('div', { class: 'feedback', 'aria-live': 'polite' }), area = h('div', {});
@@ -53,6 +53,13 @@ export function messengerActivity(c: Ctx, day: string, host: Host): Activity {
       return ok;
     };
 
+    // told is told, also when the panel is closed with ✕ or Esc instead of the button
+    const onward = () => {
+      at++;
+      heard = false;
+      if (at >= list.length) return host.end(`Bạn đưa đúng ngay ${right}/${list.length} lời nhắn.`, right >= 2, missed);
+      host.redraw();
+    };
     const finish = (ok: boolean, text = '') => {
       over = true;
       (ok ? sfx.good : sfx.bad)();
@@ -63,13 +70,7 @@ export function messengerActivity(c: Ctx, day: string, host: Host): Activity {
       note.replaceChildren(h('strong', {}, ok ? '✨ Đưa lời đúng rồi!' : `Có thể nói: ${x.told}`),
         ok ? h('div', {}, text) : '', ok && plain(text) !== plain(x.told) ? h('div', {}, `Cách khác: ${x.told}`) : '',
         viMode(c) === 'english' && ok ? '' : h('div', { class: 'vi' }, x.toldVi), h('div', { class: 'why' }, `“${x.said}” · ${x.why}`),
-        h('button', { class: 'primary', onclick: () => {
-          m.close();
-          at++;
-          heard = false;
-          if (at >= list.length) return host.end(`Bạn đưa đúng ngay ${right}/${list.length} lời nhắn.`, right >= 2, missed);
-          host.redraw();
-        } }, 'Tiếp tục →'));
+        h('button', { class: 'primary', onclick: m.close }, 'Tiếp tục →'));
       note.querySelector('button')!.focus();
     };
 
@@ -91,7 +92,7 @@ export function messengerActivity(c: Ctx, day: string, host: Host): Activity {
       };
       onEnter(input, send);
       area.append(h('div', { class: 'row' }, input, h('button', { class: 'primary', onclick: send }, 'Kể lại')));
-    } else area.append(piecesEl({ sentence: x.told, bank: mixed(x.told, c.words, `${day}:${x.id}`), given: model ? 1 : 0, why: `Bạn đang kể lời của ${from}: ${x.why}.`, done: judge }));
+    } else area.append(piecesEl({ sentence: x.told, bank: mixed(x.told, c.words, `${day}:${x.id}`), given: model ? 1 : 0, why: `Từ nào cũng đúng rồi, chỉ cần xếp lại thứ tự. Bạn đang kể lời của ${from} (${x.why}).`, done: judge }));
 
     m.body.append(lineEl(c, ask),
       model ? h('div', { class: 'model' }, `${from}: “${x.said}”`, h('div', { class: 'why' }, `Đổi: ${x.why}. Từ đầu tiên mình đặt sẵn rồi.`)) : '',
@@ -105,11 +106,12 @@ export function messengerActivity(c: Ctx, day: string, host: Host): Activity {
   };
 
   const goal = () => person(npc(heard ? now().to : now().from).spot);
+  const leave = leaving(host.quit, () => at > 0);
   toast(`💌 Tới gặp ${where(now().from)} để nhận lời nhắn đầu tiên.`, 4000);
   return {
     panel: () => slim(`💌 Người đưa lời (${at + 1}/${list.length})`,
       heard ? `💬 Kể lại cho ${where(now().to)}` : `👂 Nghe lời nhắn của ${where(now().from)}`,
-      h('button', { class: 'ghost small', onclick: host.quit }, 'Thôi')),
+      h('button', { class: 'ghost small', onclick: leave }, 'Thôi')),
     arrow: goal,
     help: goal,
     talk(id) {

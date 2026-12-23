@@ -60,7 +60,7 @@ export function resultEl(c: Ctx, e: Ending): HTMLElement {
     e.pay ? h('p', {}, `🎲 +${e.pay} 🪙${e.won ? '' : ' vì đã cố gắng'}${e.pay > payFor(e.id, e.won) ? ` (có ${e.pay - payFor(e.id, e.won)} 🪙 thưởng đủ 3 trò)` : ''}`) : h('p', { class: 'hint' }, 'Ván luyện thêm. Mỗi trò trả thưởng một lần mỗi ngày.'),
     missed.length ? list(c, 'Nghe lại chỗ đã trượt', missed) : list(c, 'Nghe lại', e.review ?? []),
     h('div', { class: 'ending-go' },
-      h('button', { class: 'primary', onclick: e.again }, '🔁 Chơi lại', h('small', {}, 'luyện, không thêm thưởng')),
+      h('button', { class: 'primary', onclick: e.again }, '🔁 Chơi lại', h('small', {}, e.pay && !e.won ? 'thắng thì được bù xu' : 'luyện, không thêm thưởng')),
       h('button', { class: 'ghost', onclick: e.other }, 'Trò khác'),
       e.leave ? h('button', { class: 'ghost', onclick: e.leave }, 'Về đảo') : ''));
 }

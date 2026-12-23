@@ -876,6 +876,13 @@ export class World {
     this.updateCamera(1);
   }
 
+  private distWide = 0;
+  /** Step back on a narrow screen while something as wide as four rings has to be seen; `false` comes closer again. */
+  widen(on: boolean) {
+    if (on && !this.distWide && this.camera.aspect < 1) { this.distWide = this.camDist; this.camDist = Math.max(this.camDist, 22); }
+    else if (!on && this.distWide) { this.camDist = this.distWide; this.distWide = 0; }
+  }
+
   /** Written names give the answer away during a hunt. */
   setWordLabels(visible: boolean) {
     this.labelsOn = visible;
@@ -966,6 +973,8 @@ export class World {
   /** the corners still to pass, where the walk is heading in the end, and how near to that is near enough */
   private route: { x: number; z: number }[] = [];
   private end = { x: 0, z: 0, reach: 0 };
+  /** somebody walked up to: they stroll until the player is near, so the last steps go to where they are then */
+  private chase: NpcObj | null = null;
   get walking() { return !!this.goal; }
 
   /** Set off towards a point, round whatever is in between. False when there is no way. */
@@ -979,6 +988,7 @@ export class World {
     this.goal = { ...path[0], stuck: 0 };
     this.route = path.slice(1);
     this.end = { x, z, reach };
+    this.chase = reach && this.follow && Math.hypot(this.follow.x - x, this.follow.z - z) < 1 ? this.follow : null;
     return true;
   }
   private goalRing: THREE.Mesh | null = null;
@@ -988,6 +998,12 @@ export class World {
     if (this.frozen) return;
     // a tap during the look out to sea only ends it
     if (this.glance) return this.skipGlance();
+    // the word over a ring is part of the ring: the ground behind it is not what was meant
+    const meant = this.answers.find((a) => {
+      const p = new THREE.Vector3(a.node.position.x, 1.5, a.node.position.z).project(this.camera);
+      return p.z < 1 && Math.abs(((p.x + 1) / 2) * window.innerWidth - clientX) < 48 && Math.abs(((1 - p.y) / 2) * window.innerHeight - clientY) < 24;
+    });
+    if (meant && this.walkTowards(meant.node.position.x, meant.node.position.z)) return;
     const ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2((clientX / window.innerWidth) * 2 - 1, -(clientY / window.innerHeight) * 2 + 1), this.camera);
     const hit = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3());
@@ -1028,6 +1044,7 @@ export class World {
   private stopWalking() {
     this.goal = null;
     this.route = [];
+    this.chase = null;
     if (this.goalRing) this.goalRing.visible = false;
   }
 
@@ -1071,6 +1088,15 @@ export class World {
       dz = (-input.x * sin - input.y * cos) / len;
       pace = mag;
     } else if (this.goal) {
+      const who = this.chase;
+      if (who && Math.hypot(who.x - this.pos.x, who.z - this.pos.z) < 9.5) {
+        // by now they stand still
+        this.chase = null;
+        if (Math.hypot(who.x - this.end.x, who.z - this.end.z) > 0.3) this.walkTowards(who.x, who.z, this.end.reach);
+        this.chase = null;
+      }
+    }
+    if (!this.frozen && mag <= 0.08 && this.goal) {
       const gap = Math.hypot(this.goal.x - this.pos.x, this.goal.z - this.pos.z);
       if (Math.hypot(this.end.x - this.pos.x, this.end.z - this.pos.z) < this.end.reach) this.stopWalking();
       else if (gap < 0.5) {
@@ -1268,10 +1294,11 @@ export class World {
     // night is layered: cyan moonlight from the side, violet from the sky, plum bounced off the ground
     mix(this.sun.color, 0x7fd6f0, 0xfff0d2, 0xff8a45, 0.9);
     sunColor.value.copy(this.sun.color);
-    this.sun.intensity = (1.25 + 1.45 * day) * (rain ? 0.6 : 1);
+    this.sun.intensity = (1.7 + 1.0 * day) * (rain ? 0.6 : 1);
     mix(this.hemi.color, 0x7463d6, 0xcde8ff, 0xffb9a0, 0.7);
-    mix(this.hemi.groundColor, 0x47283c, 0x8c7a52, 0x6a4466, 0.7);
-    this.hemi.intensity = 1.05 + 0.15 * day;
+    mix(this.hemi.groundColor, 0x5a4460, 0x8c7a52, 0x6a4466, 0.7);
+    // dark enough to be night, light enough to find an owl in the forest on a phone
+    this.hemi.intensity = 1.2 + 1.3 * this.night;
 
     // the sun crosses the sky so shadows swing and stretch through the day; the moon takes over at night
     const a = phase * Math.PI * 2;
@@ -1340,37 +1367,51 @@ export class World {
   /** Answers on the ground round the player, each a ring with its word over it; `null` clears them. False when there is no room. */
   layAnswers(labels: readonly string[] | null): boolean {
     this.liftAnswer(null);
-    if (!labels) return true;
-    // on a narrow screen, turn to where there is room for all of them to be seen at once
-    const eye = this.camera.position.clone(), yaw = this.camYaw;
-    for (const turn of [0, 0.7, -0.7, 1.4, -1.4, 2.2, -2.2, Math.PI]) {
+    if (!labels) {
+      if (this.distBefore) this.camDist = this.distBefore;
+      this.distBefore = 0;
+      return true;
+    }
+    // on a narrow screen, turn to where there is room for all of them to be seen at once, then step back for more of it
+    const eye = this.camera.position.clone(), yaw = this.camYaw, dist = this.distBefore || this.camDist;
+    for (const back of [0, 4, 8]) for (const gap of [4, 3.3]) for (const turn of [0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2, -2, 2.6, -2.6, Math.PI]) {
       this.camYaw = yaw + turn;
+      this.camDist = dist + back;
       this.updateCamera(1);
-      const spots = this.answerSpots(labels.length, true);
+      const spots = this.answerSpots(labels.length, true, gap);
       if (!spots) continue;
+      this.distBefore = back ? dist : 0;
       // the picture glides there by itself from where it was
       this.camera.position.copy(eye);
       return this.putAnswers(labels, spots);
     }
     this.camYaw = yaw;
+    this.camDist = dist;
+    this.distBefore = 0;
     this.camera.position.copy(eye);
     this.updateCamera(0);
     const spots = this.answerSpots(labels.length, false);
     return !!spots && this.putAnswers(labels, spots);
   }
 
-  private answerSpots(n: number, inView: boolean) {
+  /** how far the camera stood before it stepped back to show the answers; 0 when it did not */
+  private distBefore = 0;
+
+  private answerSpots(n: number, inView: boolean, gap = 4) {
+    // Momo's line stands over the lower part of the screen while the first steps are taught
+    const line = document.querySelector('.coach:not([hidden])')?.getBoundingClientRect();
+    const low = Math.max(this.camera.aspect < 1 ? -0.46 : -1, line ? 1 - (2 * (line.top - 14)) / window.innerHeight : -1);
     // answers have to be read: places on the open part of the screen come first
     this.camera.updateMatrixWorld();
     const p = new THREE.Vector3();
-    const seen = (x: number, z: number) => { p.set(x, 1.5, z).project(this.camera); return p.z < 1 && Math.abs(p.x) < 0.72 && p.y < (this.camera.aspect < 1 ? 0.2 : 0.42) && p.y > -0.6 && clearOfThumbs(x, z) && roomy(x, z) && open(x, z); };
+    const seen = (x: number, z: number) => { p.set(x, 1.5, z).project(this.camera); return p.z < 1 && Math.abs(p.x) < 0.72 && p.y < (this.camera.aspect < 1 ? 0.32 : 0.42) && p.y > -0.6 && clearOfThumbs(x, z) && roomy(x, z) && open(x, z); };
     // not under the round pad or the button at the bottom: a tap there would never reach the ground
-    const clearOfThumbs = (x: number, z: number) => this.camera.aspect >= 1 || p.set(x, 0.1, z).project(this.camera).y > -0.46;
+    const clearOfThumbs = (x: number, z: number) => p.set(x, 0.1, z).project(this.camera).y > low;
     // the whole ring has to be free, not only its middle
     const roomy = (x: number, z: number) => this.colliders.every((c) => Math.hypot(x - c.x, z - c.z) > c.r + 1.7) && this.words.every((w) => Math.hypot(x - w.x, z - w.z) > 2.4);
     // nobody should have to work out a way round a fence to give an answer
     const open = (x: number, z: number) => [0.2, 0.35, 0.5, 0.65, 0.8].every((t) => !this.blocked(this.pos.x + (x - this.pos.x) * t, this.pos.z + (z - this.pos.z) * t));
-    if (inView) return this.freeGround(n, 4, seen);
+    if (inView) return this.freeGround(n, gap, seen);
     return this.freeGround(n, 4, (x, z) => roomy(x, z) && open(x, z)) ?? this.freeGround(n, 4, open) ?? this.freeGround(n, 4);
   }
 

@@ -16,13 +16,15 @@ export function earGame(c: Ctx) {
   }
   const queue: Pair[] = earRound(PAIRS, c.save.cards, c.save.errors, ROUNDS);
   let n = 0, right = 0;
+  const slips: string[] = [];
 
   const next = () => {
     if (n >= queue.length) {
       c.save.coins += right;
       m.body.replaceChildren(h('div', { class: 'big-icon' }, right >= ROUNDS * 0.75 ? '🦻✨' : '👂'),
         h('p', { class: 'prompt' }, `${right}/${queue.length} · +${right} 🪙`),
-        h('button', { class: 'primary', onclick: m.close }, 'Xong'));
+        slips.length ? h('p', {}, 'Nghe lại từ đã nhầm: ', ...slips.map((w) => h('button', { class: 'ghost small', onclick: () => say(w, c.save.settings.voiceRate * 0.8) }, `🔊 ${w}`))) : h('p', {}, 'Không nhầm từ nào!'),
+        h('div', { class: 'row' }, h('button', { class: 'primary', onclick: m.close }, 'Xong'), h('button', { class: 'ghost', onclick: () => { m.close(); earGame(c); } }, '🔁 Nghe lượt nữa')));
       return;
     }
     const pair = queue[n];
@@ -41,7 +43,7 @@ export function earGame(c: Ctx) {
         const ok = side === target;
         // two choices are easy to guess, so a hit counts as hinted and does not raise the estimate
         applyAttempt(c.save, { id: `pair:${pair.a}-${pair.b}`, level: 'A1', skill: 'listening', ok, hinted: ok, point: pair.focus, given: pair[side], expected: pair[target] });
-        if (ok) right++;
+        if (ok) right++; else slips.push(pair[target]);
         (ok ? sfx.good : sfx.bad)();
         b.classList.add(ok ? 'right' : 'wrong');
         feedback.className = `feedback ${ok ? 'good' : 'bad'}`;

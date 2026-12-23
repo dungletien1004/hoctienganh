@@ -301,7 +301,7 @@ export function raceGame(own: Ctx, world: World) {
         h('div', { class: 'race-time' }, r.finished ? fineText(r.ms) : 'Hết giờ mất rồi',
           h('small', {}, !r.finished ? `Đi được ${Math.round(progress(race) * 100)}% đường đua. Nhặt ngọc để có Turbo nhé.`
             : record ? (old ? `🏅 Kỷ lục mới! Nhanh hơn ${secondsText(old - r.ms)} giây` : '🏅 Kỷ lục đầu tiên của bạn') : `Kỷ lục ${fineText(old!)} · chậm hơn ${secondsText(r.ms - old!)} giây`)),
-        h('ul', { class: 'race-goals' }, goal(g.home, 'Về đích'), goal(g.ears, `Đúng ít nhất ${rightNeeded(band)}/${r.gates} cổng (bạn: ${r.right})`), goal(g.speed, `Dưới ${clockText(rules.par * 1000)}`)),
+        h('ul', { class: 'race-goals' }, goal(g.home, 'Về đích'), goal(g.ears, `Đúng ít nhất ${rightNeeded(band)}/${r.gates} cổng (bạn: ${r.right})`), goal(g.speed, `Dưới ${clockText(rules.par * 1000)}, đúng từ ${paidFrom(band)} cổng`)),
         pay ? h('p', { class: 'instruction' }, `🎲 +${pay} 🪙`) : earned || paidBefore ? '' : h('p', { class: 'instruction' }, `Về đích và đúng ít nhất ${paidFrom(band)}/${r.gates} cổng thì được thưởng xu. Đua lại nhé!`),
         h('div', { class: 'row' }, h('button', { class: 'primary', onclick: start }, '↺ Đua lại'), h('button', { class: 'ghost', onclick: leave }, 'Về bến')),
         r.missed.length ? h('div', { class: 'race-missed' }, h('b', {}, 'Nghe lại những từ đã trượt'),

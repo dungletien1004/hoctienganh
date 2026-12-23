@@ -367,11 +367,13 @@ for (let i = 0; i < 6; i++) {
 }
 if (!(await page.locator('.overlay').innerText()).includes('Sửa đúng')) jobErrors.push('sign game did not finish');
 
-// put-it-where: teleport into the right ring four times
+// put-it-where: come near, as the picture then turns to the landmark and the sides with it, and step into the right ring, four times
 await close();
 await page.getByRole('button', { name: 'Việc làm' }).click();
 await page.getByRole('button', { name: /Đặt vào đâu/ }).click();
 for (let i = 0; i < 4; i++) {
+  await page.evaluate(() => { const w = window.__game.world, [x, z] = w.target; w.teleport(x, z + 9); });
+  await page.waitForTimeout(400);
   await page.evaluate(() => {
     const text = document.querySelector('.tracker').textContent;
     const g = window.__game, rings = g.world.rings;

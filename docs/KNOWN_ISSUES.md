@@ -19,8 +19,11 @@
 - "Đặt vào đâu?": trước, sau, trái, phải tính theo màn hình; chưa thử với người thật xem có hiểu đúng không.
 - "Kể lại cho Momo": phần ghi âm chưa thử bằng micro thật.
 - Người vào trình độ cao chỉ được đưa tới đoạn A2 của cốt truyện, kèm tóm tắt; các đoạn trước bị bỏ qua.
-- Đóng bảng giữa chừng một nhiệm vụ: bước đó làm lại từ đầu.
+- Đóng bảng giữa chừng một nhiệm vụ: phần luyện tập nhớ câu đã làm, các bước khác làm lại từ đầu bước.
+- Nhật ký đảo chỉ bắt được lỗi đã có luật; câu sai kiểu khác vẫn được ghi (game có nói máy không chắc).
+- Bộ chấm câu tự viết so với danh sách cách nói đúng, nên câu đúng mà chưa ai nghĩ tới vẫn có thể bị chấm sai.
+- Khung việc trên điện thoại vẫn cao 129–207px ở nhiệm vụ đầu.
 - Chơi ngoại tuyến: đã kiểm trên bản build bằng Edge ẩn là chạy ngay sau lần vào đầu; chưa thử trên điện thoại thật hoặc khi cài như ứng dụng.
-- Vòng đáp án trên mặt đất: 1/24 lượt cảm ứng giả lập không tới được đáp án; người chơi có nút "📋 Bảng" để trả lời trong bảng. Chưa rõ nguyên nhân.
+- Trò đi bộ còn nhiều đoạn đi không có tiếng Anh; người chơi mô phỏng vòng 3 vẫn thấy mệt ở Vụ mất đồ và Người đưa lời.
 - Tải lại trang giữa một trò đi bộ: được mời chơi lại đúng ván đó nhưng từ đầu ván.
 - Độ khó Dễ/Khó mới thử bằng tay ở vài trò, chưa chạy trong bài tự động.

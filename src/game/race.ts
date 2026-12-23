@@ -110,9 +110,9 @@ export interface Question {
 
 /** Words a kind of race can use at all. */
 export const usable = (band: Band) => (w: Word): boolean =>
-  // “left” on a gate would read as a road sign, and so would a pointing hand
+  // “left” on a gate would read as a road sign, and so would a pointing hand; two clock faces an hour apart look the same from a boat
   !['left', 'right'].includes(w.en) && (
-  band === 'picture' ? !!w.icon && !/[👆👇👈👉⬅➡⬆⬇]/u.test(w.icon)
+  band === 'picture' ? !!w.icon && !/[👆👇👈👉⬅➡⬆⬇🕐-🕧]/u.test(w.icon)
     : band === 'word' ? w.en.length <= 16 && w.vi.length <= 24
       : w.en.length <= 18 && w.ex.length <= 72 && !!blank(w.ex, w.en));
 
@@ -388,7 +388,7 @@ export class Race {
         } else {
           this.streak = 0;
           b.boost = 0;
-          b.drag = 1.7;
+          b.drag = 2.4;
           b.turbo = Math.max(0, b.turbo - 0.1);
           if (!this.missed.includes(q.word)) this.missed.push(q.word);
           if (!this.again) this.retry.push({ word: q.word, from: this.gate + 2 });
@@ -415,7 +415,8 @@ export class Race {
 export const goals = (band: Band, finished: boolean, ms: number, right: number) => ({
   home: finished,
   ears: finished && right >= rightNeeded(band),
-  speed: finished && ms <= BANDS[band].par * 1000,
+  // a fast boat that did not listen has not raced well
+  speed: finished && ms <= BANDS[band].par * 1000 && right >= paidFrom(band),
 });
 export const rightNeeded = (band: Band) => Math.ceil(BANDS[band].gates * RIGHT_SHARE);
 export const starsFor = (band: Band, finished: boolean, ms: number, right: number) =>

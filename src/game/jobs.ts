@@ -118,8 +118,14 @@ export function visitors(reachable: (s: SpotId) => boolean, rnd: () => number = 
   }));
 }
 
+const OTHER_NAMES: Record<string, string[]> = {
+  'the café': ['coffee shop', 'coffee house', 'tea shop', 'Nana Bo’s café', 'Nana’s café'], 'the dock': ['pier', 'jetty', 'docks', 'wharf'], 'the campfire': ['fire', 'camp'], 'the fish stall': ['fish shop', 'fish market', 'Suri’s stall', 'Suri’s shop'],
+  'the old bridge': ['bridge'], 'the clock tower': ['tower clock', 'clock'], 'the lighthouse': ['light tower'], 'the well': ['water well'], 'the fountain': ['water fountain'], 'the apple tree': ['tree', 'apple trees'], 'the barn': ['farm barn'],
+};
 /** "It is the library.", "the library" and "library" all answer the question. */
 export function namesPlace(given: string, place: string): boolean {
-  const bare = (s: string) => s.toLowerCase().replace(/é/g, 'e').replace(/[.!?,]/g, '').replace(/^\s*(it is|it's|it’s)\s+/, '').replace(/^\s*(at\s+)?(the\s+)?/, '').replace(/\s+/g, ' ').trim();
-  return bare(given) === bare(place);
+  const bare = (s: string) => s.toLowerCase().replace(/é/g, 'e').replace(/[.!?,]/g, '').replace(/’/g, "'").replace(/^\s*(it is|it's)\s+/, '').replace(/^\s*(at\s+)?(the\s+)?/, '').replace(/\s+/g, ' ').trim();
+  // "light house" is a slip of the space bar, and a café is a coffee shop
+  const one = (s: string) => bare(s).replace(/[ -]/g, '');
+  return [place, ...(OTHER_NAMES[place] ?? [])].some((p) => one(p) === one(given));
 }

@@ -215,7 +215,7 @@ async function run(level) {
         await lay([...words.slice(laid, -2), words.at(-1), words.at(-2)]);
         await button('Kiểm tra').click();
         const kept = await overlay().locator('.built button').count();
-        if (!(await button(/^Tiếp →/).count())) { check(kept >= words.length - 2, `only ${kept} of ${words.length} right pieces were kept`); await fits('slipped'); await lay(words.slice(kept)); await button('Kiểm tra').click(); }
+        if (!(await button(/^Tiếp →/).count())) { check(kept >= words.length - 2, `only ${kept} of ${words.length} right pieces were kept`); await fits('slipped'); await lay(words.slice(-2)); await button('Kiểm tra').click(); }
       } else { await lay(words.slice(laid)); await button('Kiểm tra').click(); }
       await fits('answered');
       check(await overlay().getByText('Đúng là').count() === 0, 'the right sentence was marked wrong');

@@ -29,4 +29,4 @@ Người chơi thử là AI đóng vai (`docs/playtest/`). Số giây là thời
 Nguồn và mức tin cậy ở `docs/playtest/round1/RESEARCH.md`. Hai điều ảnh hưởng nhiều nhất: dạy bằng việc làm thay vì trang chữ, và chỉ nhắc người đang kẹt.
 
 ## Kiểm tự động
-`npm run e2e:first`: người mới bằng chuột và bằng ngón tay (giả lập) đi từ màn đầu tới người thứ hai mà chỉ bấm thứ hiện trên màn hình, kể cả một lần trả lời sai.
+`npm run e2e:first`: người mới bằng chuột và bằng ngón tay (giả lập) đi từ màn đầu tới người thứ hai, kể cả một lần trả lời sai. Từ vòng 3, bài này đòi thấy đủ ba vòng đáp án trên màn hình rồi chạm đất để trả lời; những bước còn lại có chỗ bấm nút bằng lệnh trong trang, nên không chứng minh ngón tay thật bấm trúng.

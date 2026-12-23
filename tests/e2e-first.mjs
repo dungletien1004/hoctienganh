@@ -36,7 +36,21 @@ async function newcomer(name, opts, press) {
   await hit(/Nói chuyện với Captain Marlo/);
   if (!(await page.locator('#toasts').innerText()).includes('Go to the boat')) bad('talking again in the middle of the errand led nowhere');
   await hit(/Tới đó/, 8000);
+  let rings = 0;
   for (let i = 0; i < 40 && !(await page.locator('.overlay .prompt').filter({ hasText: 'Chào hòn đảo' }).count()); i++) {
+    // answers laid on the ground: all three have to be on the open part of the screen, and a tap on one has to count
+    if (!rings && (await page.evaluate(() => window.__game?.world.answerPositions().length ?? 0))) {
+      await page.waitForTimeout(1500);
+      const at = await page.evaluate(() => { const w = window.__game.world, top = document.querySelector('.tracker').getBoundingClientRect().bottom;
+        return w.answerPositions().map((a) => { const v = w.pos.clone().set(a.x, 0.1, a.z).project(w.camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight, top }; }); });
+      rings = at.filter((p) => p.x > 0 && p.x < opts.viewport.width && p.y < opts.viewport.height && (opts.viewport.width > 600 || p.y > p.top)).length;
+      if (rings < 3) bad(`only ${rings} of three answers on the ground can be seen: ${JSON.stringify(at)}`);
+      await page.screenshot({ path: `test-results/first-${name}-answers.png` });
+      if (at[0]) await (opts.hasTouch ? page.touchscreen.tap(at[0].x, at[0].y) : page.mouse.click(at[0].x, at[0].y));
+      const there = await page.waitForFunction((n) => window.__game.world.answerPositions().length !== n || window.__game.world.answerAt() >= 0, at.length, { timeout: 6000 }).catch(() => null);
+      if (!there) bad('a tap on an answer on the ground led nowhere');
+      await page.waitForTimeout(600);
+    }
     const step = await page.evaluate(() => {
       const seen = (b) => b && !b.disabled && b.offsetParent;
       const inside = [...document.querySelectorAll('.overlay button')].filter(seen);
@@ -54,6 +68,7 @@ async function newcomer(name, opts, press) {
     });
     await page.waitForTimeout(step ? 350 : 600);
   }
+  if (!rings && (await page.evaluate(() => !!window.__game))) bad('no answers were laid on the ground in the first quest');
   const end = await page.locator('.overlay').innerText().catch(() => '');
   if (!/Xong nhiệm vụ/.test(end) || !/boat/.test(end) || !/Pip/.test(end)) bad('the first quest did not end with what was learned and what comes next: ' + end.slice(0, 80));
   await page.screenshot({ path: `test-results/first-${name}.png` });
