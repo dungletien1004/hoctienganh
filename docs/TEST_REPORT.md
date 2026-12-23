@@ -8,3 +8,8 @@
 
 ## Đánh giá
 Điểm do một phiên đánh giá độc lập chấm nằm trong `docs/REVIEW.md`. Vẫn là đánh giá của máy; chưa có người học thật.
+
+## Cập nhật 2026-12-23, 09:54
+- `npm test`: 89/89. `npm run e2e`: 31/31 nhiệm vụ, không lỗi trang.
+- `npm run e2e:games`: 309/309 kiểm tra, chơi hết 11 trò ở 360×640, mức Pre-A1 và B1, tắt tiếng.
+- Cả hai chạy bằng Edge ẩn với SwiftShader. Đáp án lấy từ dữ liệu game, nên kết quả này chứng minh trò chơi chạy đúng, không chứng minh độ khó hay độ vui.
