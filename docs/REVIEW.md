@@ -634,3 +634,5 @@ Server riêng cổng 5203 từ `git archive` HEAD, Edge không đầu, tắt ti�
 | 6 | Mốc theo ngày ghé (3, 7, 14): tặng đồ chỉ có ở mốc, hoặc một đoạn thư/kỷ niệm. Lá thư chỉ có 14 câu | Vừa | Vừa |
 | 7 | Chỗ tiêu xu lặp lại: đồ theo mùa/tuần (mỗi tuần 1–2 món đổi), vẫn mua bằng câu tiếng Anh | Vừa | Vừa |
 | 8 | Bài sắp xếp công thức: sau 2 lần sai nên tô bước đã đúng, tránh phải đoán lại từ đầu (chưa kiểm xem đã có gợi ý nào; cần người thử) | Thấp | Nhỏ |
+
+**Đã xử lý (phiên chính, 10:57):** 1, 2 (Phố cổ mở từ B1; trình độ đã xếp được tính như số từ tương ứng, nên Hải đăng còn cần 16 từ thay vì 56), 3, 4 (một phần: mỗi nhóm đánh thức kèm một từ đúng tầm khi từ B1 trở lên; chưa đặt thêm từ B1 trong Rừng), 5 (nội dung quay đủ vòng mới lặp; nhật ký hết câu thì lấy câu chưa trả lời ở cấp dưới; 14 đồ bị mất), 6 (quà ở ngày ghé 3, 7, 14, 30), 7 (ba món đổi theo tuần). Mục 8: bài sắp xếp đã giữ các bước đúng, không phải làm lại từ đầu.

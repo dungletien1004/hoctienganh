@@ -10,7 +10,8 @@ export const DIARY_MAX = 400;
 export function todaysQuestion(day: string, lv: number, diary: readonly Entry[]): Question {
   const at = QUESTIONS.filter((q) => q.level === LEVELS[lv]);
   const done = new Set(diary.map((e) => e.q));
-  const fresh = at.filter((q) => !done.has(q.id));
+  // when a level runs out, unanswered questions from the one below are better than old ones again
+  const fresh = [at, QUESTIONS.filter((q) => q.level === LEVELS[lv - 1])].map((l) => l.filter((q) => !done.has(q.id))).find((l) => l.length) ?? [];
   return shuffled(fresh.length ? fresh : at, seeded(`journal:${day}`))[0];
 }
 

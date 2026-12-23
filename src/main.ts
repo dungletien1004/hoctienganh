@@ -1,4 +1,5 @@
-import { dailyBoard, finish, gameCard, gamesLeft, gamesOf } from './ui/daily';
+import { dailyBoard, finish, gameCard, gamesOf, picksOf } from './ui/daily';
+import { giveGifts } from './game/shelf';
 import { friendEl } from './ui/friends';
 import { hasNews } from './game/friends';
 import type { Activity, Host } from './ui/activity';
@@ -13,8 +14,8 @@ import { QUESTS } from './content/quests';
 import { ZONES, type Npc, type Quest, type Step, type ZoneId } from './content/types';
 import { load, newSave, persist, type SaveData } from './core/save';
 import { World, type MoveInput, type Near } from './world/world';
-import { SPOT_POS, ZONE_INFO, zoneAt } from './world/layout';
-import { applyAttempt, charLevel, openZones, questState, reviewQueue, rollDay, zoneSaturation } from './game/rules';
+import { SPOT_POS, ZONE_INFO, wordsTo, zoneAt } from './world/layout';
+import { applyAttempt, charLevel, newWords, openZones, questState, reviewQueue, rollDay, zoneSaturation } from './game/rules';
 import { dueIds, stage } from './learning/srs';
 import { levelIndex } from './learning/proficiency';
 import { ambience, canSpeak, sfx } from './audio/audio';
@@ -34,7 +35,7 @@ import { CHATTER } from './content/chatter';
 import { readPage } from './ui/pages';
 import type { Errand } from './game/jobs';
 import { dayKey, shuffle } from './core/util';
-import { daily, garden, LEVEL_NAMES, notebook, settings, shop, SHOP } from './ui/panels';
+import { daily, garden, LEVEL_NAMES, notebook, settings, shop, WEARABLE } from './ui/panels';
 import { map } from './ui/map';
 import { raceGame } from './ui/race';
 import { towerGame } from './ui/tower';
@@ -101,7 +102,7 @@ function travel(zone: ZoneId) {
 function applyLook() {
   world.setYard(save.yard, (id) => WORDS.find((w) => w.id === id)!.en);
   world.setPlayerLook(save.look);
-  const pet = SHOP.find((s) => s.slot === 'pet' && save.owned.includes(`wear:${s.id}`));
+  const pet = WEARABLE.find((s) => s.slot === 'pet' && save.owned.includes(`wear:${s.id}`));
   world.setPetColor(pet?.value ?? '#45c4b0');
 }
 
@@ -109,11 +110,13 @@ function activeQuest() {
   return save.quest ? QUESTS.find((q) => q.id === save.quest!.id) ?? null : null;
 }
 
+/** Someone who tested higher is pointed at their own level first, never back to the beginning while anything nearer is left. */
+const storyFrom = () => Math.min(levelIndex(save.placed ?? 'PreA1') - 1, levelIndex('A2'));
+
 function nextMain(): Quest | null {
-  // someone who tested higher is pointed at their own level first, not at the beginning
-  const at = Math.min(levelIndex(save.placed ?? 'PreA1') - 1, levelIndex('A2'));
-  return QUESTS.find((q) => q.main && levelIndex(q.level) >= at && stateOf(q) === 'available') ??
-    QUESTS.find((q) => q.main && stateOf(q) === 'available') ?? QUESTS.find((q) => stateOf(q) === 'available') ?? null;
+  const ready = QUESTS.filter((q) => stateOf(q) === 'available');
+  const near = ready.filter((q) => levelIndex(q.level) >= storyFrom());
+  return near.find((q) => q.main) ?? near[0] ?? ready.find((q) => q.main) ?? ready[0] ?? null;
 }
 
 let errands: Errand[] = [];
@@ -318,6 +321,7 @@ function commit() {
   if (started) {
     rollDay(save);
     for (const b of award(save)) toast(`${b.icon} Thành tựu: ${b.name}`, 4000);
+    for (const g of giveGifts(save)) toast(`🎁 Quà ${g.days} ngày ghé đảo: ${g.icon} ${g.name}. Mặc ở 🛍️ Cửa hàng nhé!`, 7000);
   }
   persist(save);
   if (!started) return;
@@ -402,17 +406,18 @@ function drawTracker() {
     }
     return;
   }
-  const waiting = QUESTS.find((q) => q.main && !save.questsDone.includes(q.id) && q.requires.every((r) => save.questsDone.includes(r)) && stateOf(q) === 'locked');
+  const waiting = QUESTS.find((q) => q.main && levelIndex(q.level) >= storyFrom() && !save.questsDone.includes(q.id) && q.requires.every((r) => save.questsDone.includes(r)) && stateOf(q) === 'locked');
   const next = nextMain();
-  if (waiting && !next?.main) {
+  // the story goes on behind a locked zone: say what opens it rather than sending the player back
+  if (waiting && !(next?.main && levelIndex(next.level) >= storyFrom())) {
     const open = openZones(save);
     const zone = npcZone(npcById(waiting.npc));
     if (zone && !open.has(zone)) {
       const grey = world.wordPositions().filter((w) => !w.awake && open.has(w.zone))
         .sort((a, b) => Math.hypot(a.x - world.pos.x, a.z - world.pos.z) - Math.hypot(b.x - world.pos.x, b.z - world.pos.z))[0];
       world.setMarker(grey ? { x: grey.x, z: grey.z } : null);
-      tracker.replaceChildren(h('b', {}, `🎨 Đánh thức thêm ${ZONE_INFO[zone].need - save.awakened.length} từ`),
-        h('div', {}, `để mở ${ZONE_INFO[zone].vi} (${save.awakened.length}/${ZONE_INFO[zone].need}). Đi tới bong bóng xám dưới mũi tên vàng.`));
+      tracker.replaceChildren(h('b', {}, `🎨 Đánh thức thêm ${wordsTo(zone, save.awakened.length, save.placed)} từ`),
+        h('div', {}, `để mở ${ZONE_INFO[zone].vi}. Đi tới bong bóng xám dưới mũi tên vàng.`));
       return;
     }
   }
@@ -513,7 +518,6 @@ function ending() {
   m.body.append(
     h('p', { class: 'prompt' }, '“The island can speak again.”'),
     h('ul', { class: 'recap' },
-      gamesLeft(ctx) ? h('li', {}, '🎲 Ba trò mới đang chờ ở Góc trò chơi') : '',
       h('li', {}, `🎨 ${words} từ đã trở lại`),
       h('li', {}, `📜 ${save.questsDone.length} nhiệm vụ đã hoàn thành`),
       h('li', {}, `📄 ${save.pages.length} trang sách đã đọc`),
@@ -632,6 +636,7 @@ async function wordOrb(id: string) {
     // question comes a little after its card instead of right under it
     const rest = WORDS.filter((w) => w.id !== id && w.zone === word.zone && !save.awakened.includes(w.id));
     const family = [word, ...[...rest.filter((w) => w.topic === word.topic), ...rest.filter((w) => w.topic !== word.topic)].slice(0, 2)];
+    if (levelIndex(level(ctx)) >= levelIndex('B1')) family.push(...newWords(save, WORDS, 1));
     const m = modal(`🎨 Đánh thức ${family.length} từ`, { onClose: () => (abandoned = true) });
     const queue: { w: (typeof family)[number]; kind: 'listen' | 'spell' | 'recall'; missed: boolean }[] = [];
     // two cards, then their questions, then the third: each question still comes a little after
@@ -652,7 +657,7 @@ async function wordOrb(id: string) {
         if (abandoned) return;
         // right after the card this is rehearsal, and after a miss it is not a clean recall
         if (r && (first || r.ok)) record(ctx, ch, { ...r, hinted: r.hinted || item.missed }, true);
-        if (r?.ok) wake(item.w.id);
+        if (r?.ok) { if (item.w.zone) wake(item.w.id); else toast(`🎓 Từ đúng tầm: ${item.w.en} = ${item.w.vi}`); }
         else queue.push({ ...item, missed: true });
       }
     }
@@ -845,7 +850,7 @@ function frame(now: number) {
   requestAnimationFrame(frame);
 }
 
-world.onBlocked = (z) => toast(`🔒 ${ZONE_INFO[z].vi}: đánh thức đủ ${ZONE_INFO[z].need} từ để mở (hiện có ${save.awakened.length}).`);
+world.onBlocked = (z) => toast(`🔒 ${ZONE_INFO[z].vi}: đánh thức thêm ${wordsTo(z, save.awakened.length, save.placed)} từ để mở.`);
 world.onWisp = (z) => void encounter(z);
 world.addNpcs(NPCS);
 world.addWords(WORDS, new Set(save.awakened));
@@ -885,11 +890,13 @@ function welcomeBack() {
     h('p', {}, due.length ? 'Vài từ đang chờ được tưới. Ôn một chút rồi đi chơi tiếp nhé?' : 'Đi một vòng xem hôm nay có gì mới nhé.'),
     // every reason to stay today, in one place
     h('ul', { class: 'recap' },
+      h('li', {}, `🎲 Trò hôm nay: ${picksOf(ctx, dayKey()).map((g) => g.name).join(', ')} · chơi 3 trò +25 🪙`),
       fog ? h('li', {}, `🌫️ Sương quay lại ${ZONE_INFO[fog].vi}`) : '',
       storyOver(save) ? (save.afterDay !== dayKey() && save.afterLetter < LETTER_AFTER.length ? h('li', {}, '🕊️ Wren có câu thư mới (📅 Hôm nay)') : '')
         : h('li', {}, '✉️ Lá thư có thêm nét chữ (📅 Hôm nay)')),
     h('div', { class: 'row' },
       due.length ? h('button', { class: 'primary', onclick: () => { m.close(); void practice(ctx, '🌱 Tưới lại từ cũ', due, { summary: true }); } }, `Ôn ${due.length} mục`) : '',
+      h('button', { class: due.length ? 'ghost' : 'primary', onclick: () => { m.close(); dailyBoard(ctx, beginActivity); } }, '🎲 Chơi trò hôm nay'),
       h('button', { class: 'ghost', onclick: () => m.close() }, 'Để sau')),
   );
 }

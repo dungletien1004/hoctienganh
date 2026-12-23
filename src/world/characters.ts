@@ -246,6 +246,10 @@ function bakeCharacter(look: Look, role: Role | undefined) {
   if (hat === 'cap') face.push(mesh(cyl(0.45, 0.5, 0.26, 10), '#2f6fb0', 0, 0.46, 0), mesh(box(0.5, 0.08, 0.4), '#2f6fb0', 0, 0.36, 0.5));
   if (hat === 'straw') face.push(mesh(cyl(0.85, 0.85, 0.07, 12), '#e3c56a', 0, 0.38, 0), mesh(cyl(0.34, 0.45, 0.34, 10), '#e3c56a', 0, 0.55, 0), mesh(cyl(0.455, 0.47, 0.09, 10), '#b8433a', 0, 0.45, 0));
   if (hat === 'wizard') face.push(mesh(cyl(0.8, 0.8, 0.07, 12), '#5b4b9a', 0, 0.36, 0), mesh(cone(0.46, 1.1, 10), '#5b4b9a', 0, 0.9, 0), mesh(ball(0.09, 0), '#ffd24a', 0, 0.7, 0.34));
+  if (hat === 'chef') face.push(mesh(cyl(0.42, 0.42, 0.3, 12), '#f7f7f2', 0, 0.5, 0), mesh(ball(0.5, 1), '#ffffff', 0, 0.86, 0));
+  if (hat === 'pirate') face.push(mesh(box(1.25, 0.34, 0.16), '#2b2630', 0, 0.52, 0.34), mesh(cyl(0.44, 0.5, 0.34, 10), '#2b2630', 0, 0.5, 0), mesh(ball(0.1, 1), '#f4f0e4', 0, 0.55, 0.45));
+  if (hat === 'flower') for (let i = 0; i < 8; i++) face.push(mesh(ball(0.13, 0), ['#f27aa8', '#ffd24a', '#ffffff', '#b48af0'][i % 4], Math.sin(i * Math.PI / 4) * 0.5, 0.36, Math.cos(i * Math.PI / 4) * 0.5));
+  if (hat === 'crown') { face.push(mesh(cyl(0.47, 0.45, 0.2, 10), '#f0bd2e', 0, 0.45, 0)); for (let i = 0; i < 6; i++) face.push(mesh(cone(0.1, 0.26, 4), '#f0bd2e', Math.sin(i * Math.PI / 3) * 0.42, 0.66, Math.cos(i * Math.PI / 3) * 0.42)); }
   if (hat === 'bun') face.push(mesh(ball(0.24, 1), look.hair, 0, 0.55, -0.2));
   if (role?.head) face.push(...role.head());
 

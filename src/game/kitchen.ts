@@ -1,7 +1,7 @@
 /** Today's dish: a heard recipe, fetched from around the island in the right order. */
 import { INGREDIENTS, RECIPES, type ActionId, type Recipe } from '../content/kitchen';
 import type { Line } from '../content/types';
-import { seeded, shuffled } from './daily';
+import { inTurn, seeded, shuffled } from './daily';
 
 export interface Need { word: string; qty: 1 | 2; line: Line }
 
@@ -20,7 +20,7 @@ const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 export function makeDish(day: string, level: number, have: ReadonlySet<string>): Dish | null {
   const rand = seeded(`kitchen:${day}`);
   const count = level === 0 ? 2 : level <= 2 ? 3 : 4;
-  const fits = shuffled(RECIPES, rand).map((recipe) => ({ recipe, ready: recipe.uses.filter((w) => have.has(w)) }))
+  const fits = inTurn(RECIPES, day, 'kitchen').map((recipe) => ({ recipe, ready: recipe.uses.filter((w) => have.has(w)) }))
     .filter((r) => r.ready.length >= Math.min(count, 3));
   // the recipe of the day, even if a zone still shut leaves it one thing short
   const found = fits[0];

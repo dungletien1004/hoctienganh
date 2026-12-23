@@ -11,7 +11,7 @@ import { clamp } from '../core/util';
 import { finish, today } from './daily';
 import { h, modal } from './dom';
 import { level, speak, speakButton, type Ctx } from './context';
-import { SHOP } from './panels';
+import { WEARABLE } from './panels';
 
 const clockText = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
 const fineText = (ms: number) => `${clockText(ms)},${Math.floor(ms / 100) % 10}`;
@@ -32,7 +32,7 @@ export function raceGame(c: Ctx, world: World) {
     return new Race({ words, pool: c.words, band, voice: canSpeak(), best: c.save.race.best[band] ?? null });
   };
 
-  const pet = SHOP.find((s) => s.slot === 'pet' && c.save.owned.includes(`wear:${s.id}`))?.value ?? '#45c4b0';
+  const pet = WEARABLE.find((s) => s.slot === 'pet' && c.save.owned.includes(`wear:${s.id}`))?.value ?? '#45c4b0';
   const scene = world.setStage((s) => new RaceScene(s, newRace(), c.save.look, pet))!;
   const m = modal('🚤 Đua thuyền Tiếng Vọng', { closable: false });
   m.el.classList.add('race');

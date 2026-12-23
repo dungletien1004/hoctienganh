@@ -9,9 +9,12 @@ Bắt đầu 2026-12-23. Hướng đi: trò sâu, mỗi cư dân có lý do đ�
 - [x] Kho của Rosa: a, the, another, the other, the others dẫn tới việc khác nhau (ý số 3)
 - [x] Trạm gác bến phà: đọc luật, chọn đúng người, tới B2 (ý số 2)
 - [x] Đèn thời gian: vặn buổi chiều tới lúc mọi câu cùng đúng, tới B2 (ý số 1)
-- [x] Tình bạn: 18 trò chia về 10 cư dân; giúp họ thì mở dần 30 câu chuyện ngắn A1–C1. Góc trò chơi chỉ còn nêu ba trò mỗi ngày
+- [x] Tình bạn: 20 trò chia về 10 cư dân; giúp họ thì mở dần 30 câu chuyện ngắn A1–C1. Góc trò chơi chỉ còn nêu ba trò mỗi ngày
 - [x] Đua thuyền Tiếng Vọng: trò hành động 3D đầu tiên, hai vòng quanh đảo, Turbo, thuyền mờ của kỷ lục cũ
 - [x] Momo làm theo lời (ý số 4): tự dựng câu lệnh, Momo làm đúng từng chữ (bản đầu là sân vẽ, chưa làm trong cảnh 3D)
+- [x] Người đưa lời (ý số 9): nghe rồi thuật lại, A1–B2
+- [x] Nói sao cho phải: chọn câu hợp tình huống trong ba câu đều đúng ngữ pháp, trả lời được bằng micro, A2–C1, 8 cảnh
+- [x] Sửa đánh giá lần 12: cốt truyện cho người vào ở B1, đề không lặp trong tuần, hàng theo tuần, quà ghé đảo
 - [ ] Đánh giá khắt khe toàn sản phẩm (phiên reviewer, `PLAYTEST_REPORT.md`)
 
 
@@ -19,7 +22,7 @@ Bắt đầu 2026-12-23. Hướng đi: trò sâu, mỗi cư dân có lý do đ�
 Theo thứ tự ưu tiên, xem lại khi có `PLAYTEST_REPORT.md`:
 1. Sửa các lỗi và chỗ chán mà báo cáo chỉ ra.
 2. Đưa Momo làm theo lời và Trạm gác ra cảnh 3D thật.
-3. Cuộc gọi từ hải đăng (ý số 8) và Người đưa lời (ý số 9): nghe điều kiện, thuật lại.
+3. Cuộc gọi từ hải đăng (ý số 8): nghe điều kiện.
 4. Danh tiếng dùng được vào việc khác: giảm giá, quà, cảnh riêng khi thân hẳn.
 
 ## Luật chọn

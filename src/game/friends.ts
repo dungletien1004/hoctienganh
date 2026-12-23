@@ -12,7 +12,7 @@ export const HOST: Record<GameId, string> = {
   kitchen: 'n_nana', dictation: 'n_nana',
   store: 'n_rosa', groups: 'n_rosa',
   lost: 'n_fern',
-  order: 'n_quill', journal: 'n_odile', lamp: 'n_bram', tower: 'n_ione', momo: 'n_fern',
+  order: 'n_quill', journal: 'n_odile', lamp: 'n_bram', tower: 'n_ione', momo: 'n_fern', messenger: 'n_odile', tact: 'n_quill',
 };
 
 /** Points at which the first, second and third story open. */

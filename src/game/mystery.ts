@@ -1,5 +1,5 @@
 /** The missing thing: three clues about the culprit, a few neighbours to question. */
-import { seeded, shuffled } from './daily';
+import { inTurn, seeded, shuffled } from './daily';
 
 export const ATTRS = ['place', 'thing', 'doing'] as const;
 export type Attr = (typeof ATTRS)[number];
@@ -8,7 +8,9 @@ export const VALUES: Record<Attr, string[]> = {
   thing: ['a bag', 'a box', 'a basket', 'a map'],
   doing: ['reading', 'cooking', 'fishing', 'sleeping'],
 };
-const STOLEN = [['the bell', 'cái chuông'], ['the blue cup', 'cái cốc xanh'], ['the old key', 'chiếc chìa khoá cũ'], ['the apple pie', 'chiếc bánh táo'], ['the red kite', 'con diều đỏ']];
+const STOLEN = [['the bell', 'cái chuông'], ['the blue cup', 'cái cốc xanh'], ['the old key', 'chiếc chìa khoá cũ'], ['the apple pie', 'chiếc bánh táo'], ['the red kite', 'con diều đỏ'],
+  ['the garden key', 'chìa khoá vườn'], ['the big spoon', 'chiếc thìa lớn'], ['the green lamp', 'cái đèn xanh lá'], ['the picnic basket', 'giỏ dã ngoại'],
+  ['the library stamp', 'con dấu thư viện'], ['the silver whistle', 'chiếc còi bạc'], ['the captain’s hat', 'mũ của thuyền trưởng'], ['the story book', 'cuốn truyện'], ['the paint brush', 'cây cọ vẽ']];
 
 export interface Suspect { id: string; place: string; thing: string; doing: string }
 export interface Clue { attr: Attr; value: string; negated: boolean; from: string }
@@ -25,7 +27,7 @@ export function makeCase(day: string, lv: number, others: readonly string[]): Ca
   const names = people.slice(0, 4);
   const witnesses = people.slice(4);
   const attrs: readonly Attr[] = lv === 0 ? ['place', 'thing'] : ATTRS;
-  const [item, itemVi] = pick(STOLEN);
+  const [item, itemVi] = inTurn(STOLEN, day, 'stolen')[0];
   for (let attempt = 0; ; attempt++) {
     // after many failed draws, give everyone different answers, which always works
     const distinct = attempt > 300;

@@ -222,3 +222,7 @@ label.check { grid-template-columns: auto 1fr; gap: 10px; align-items: start; fo
 .momo-goal { border: 2px dashed #b7860b; border-radius: 14px; padding: 6px; display: grid; gap: 4px; }
 .momo-ground { font-size: 14px; padding: 4px 2px; }
 .momo-words { gap: 4px; }
+.tact-head { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; }
+.tact-face { font-size: 46px; line-height: 1; }
+.tact-head .bar i { transition: width .5s; }
+.option.dim { opacity: .75; border-color: #b7860b; }

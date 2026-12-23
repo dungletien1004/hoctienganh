@@ -9,7 +9,7 @@ export const ZONE_INFO: Record<ZoneId, Zone> = {
   village:    { x: 0,   z: 17,  r: 21, en: 'Village',    vi: 'Làng',        need: 5,  level: 'A1',    ground: 0x8fc15c },
   farm:       { x: -44, z: 20,  r: 21, en: 'Farm',       vi: 'Nông trại',   need: 14, level: 'A2',    ground: 0xb7b94f },
   forest:     { x: 44,  z: 10,  r: 23, en: 'Forest',     vi: 'Rừng',        need: 26, level: 'B1',    ground: 0x4f9457 },
-  town:       { x: -22, z: -34, r: 25, en: 'Old Town',   vi: 'Phố cổ',      need: 40, level: 'B2',    ground: 0xb9ad9a },
+  town:       { x: -22, z: -34, r: 25, en: 'Old Town',   vi: 'Phố cổ',      need: 40, level: 'B1',    ground: 0xb9ad9a },
   lighthouse: { x: 32,  z: -48, r: 24, en: 'Lighthouse', vi: 'Hải đăng',    need: 56, level: 'C1',    ground: 0x8aa58f },
 };
 
@@ -31,7 +31,10 @@ export function zoneAt(x: number, z: number): ZoneId | null {
 }
 
 /** A zone opens by restoring words on the island, or by testing in at its level. */
-export function zoneUnlocked(id: ZoneId, awakened: number, placed: Level | null): boolean {
-  const z = ZONE_INFO[id];
-  return awakened >= z.need || (placed !== null && LEVELS.indexOf(placed) >= LEVELS.indexOf(z.level));
-}
+/** Words a tested player is taken to know: what the zones open to them would have asked for. */
+const credit = (placed: Level | null) => (placed === null ? 0 : Math.max(0, ...Object.values(ZONE_INFO).filter((z) => LEVELS.indexOf(z.level) <= LEVELS.indexOf(placed)).map((z) => z.need)));
+
+/** How many more words have to be woken before the zone opens; 0 when it is open. */
+export const wordsTo = (id: ZoneId, awakened: number, placed: Level | null) => Math.max(0, ZONE_INFO[id].need - credit(placed) - awakened);
+
+export const zoneUnlocked = (id: ZoneId, awakened: number, placed: Level | null) => wordsTo(id, awakened, placed) === 0;

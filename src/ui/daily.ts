@@ -1,3 +1,5 @@
+import { tactGame } from './tact';
+import { canCarry, messengerActivity } from './messenger';
 import { momoGame } from './momo';
 import { HOST } from '../game/friends';
 import { lampGame } from './lamp';
@@ -298,9 +300,14 @@ const store: Game = { id: 'store', name: '🧺 Kho của Rosa', hint: 'a, the ha
 const gate: Game = { id: 'gate', name: '⛴️ Trạm gác bến phà', hint: 'Đọc luật hôm nay, chọn đúng người được lên phà', play: gateGame };
 const lamp: Game = { id: 'lamp', name: '🏮 Đèn thời gian', hint: 'Vặn buổi chiều tới lúc mọi câu cùng đúng', play: lampGame };
 const momo: Game = { id: 'momo', name: '🦜 Momo làm theo lời', hint: 'Tự ra lệnh bằng tiếng Anh, Momo làm đúng từng chữ', play: momoGame };
+const messenger: Game = {
+  id: 'messenger', name: '💌 Người đưa lời', hint: 'Nghe người này nhắn, kể lại cho người kia',
+  locked: (c) => (canCarry(c) ? '' : '🔒 Cần mở khu Làng'), start: messengerActivity,
+};
+const tact: Game = { id: 'tact', name: '🎭 Nói sao cho phải', hint: 'Câu nào cũng đúng ngữ pháp, câu nào hợp tình?', play: tactGame };
 const tower: Game = { id: 'tower', name: '🏰 Tháp Sương', hint: 'Chọn cửa, trả lời, leo cao nhất có thể', anytime: true };
 
-export const GAMES: readonly Game[] = [guest, mystery, radio, secret, pairs, order, dictation, groups, market, kitchen, journal, lost, race, tower, store, gate, lamp, momo];
+export const GAMES: readonly Game[] = [guest, mystery, radio, secret, pairs, order, dictation, groups, market, kitchen, journal, lost, race, tower, store, gate, lamp, momo, messenger, tact];
 
 export const today = (c: Ctx) => {
   const day = dayKey();

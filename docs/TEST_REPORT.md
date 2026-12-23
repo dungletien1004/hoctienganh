@@ -18,3 +18,7 @@
 - `npm test`: 136/136. `npm run e2e`: 31/31 nhiệm vụ, không lỗi trang.
 - `npm run e2e:games`, 18 trò: B1 304/304. Pre-A1 lượt đầu hỏng 2 kiểm tra ở Momo làm theo lời; đã sửa và chạy lại riêng trò đó (18/18) cùng Tháp Sương (39/39), chưa chạy lại cả bộ Pre-A1.
 - Test bắt được một lỗi có từ trước: bấm Enter ở ô gõ thì bấm luôn nút Tiếp tục, người chơi không kịp thấy kết quả. Đã sửa ở mọi ô gõ.
+
+## Cập nhật 2026-12-23, 11:01
+- `npm run e2e`: 31/31. `e2e:games` cả bộ: Pre-A1 308/308; B1 307/309, hai lỗi đều do kịch bản Người đưa lời chưa biết gõ khi trình độ lên B2, đã sửa và chạy riêng lại ở B1, B2.
+- Nói sao cho phải chạy riêng: 16/16 ở Pre-A1 và B1. Phần nói bằng micro mới kiểm bằng unit test so câu, chưa thử với giọng thật.

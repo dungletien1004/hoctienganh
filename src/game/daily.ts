@@ -3,7 +3,7 @@ import { GROUP_PUZZLES, type GroupPuzzle } from '../content/daily';
 import { LEVELS, type Level, type Word } from '../content/types';
 import { levelIndex } from '../learning/proficiency';
 
-export type GameId = 'secret' | 'order' | 'dictation' | 'pairs' | 'groups' | 'radio' | 'mystery' | 'market' | 'guest' | 'kitchen' | 'journal' | 'lost' | 'race' | 'tower' | 'store' | 'gate' | 'lamp' | 'momo';
+export type GameId = 'secret' | 'order' | 'dictation' | 'pairs' | 'groups' | 'radio' | 'mystery' | 'market' | 'guest' | 'kitchen' | 'journal' | 'lost' | 'race' | 'tower' | 'store' | 'gate' | 'lamp' | 'momo' | 'messenger' | 'tact';
 export const GAME_PAY = 15;
 /** games a day that earn the bonus: enough for a visit, never the whole list */
 export const BONUS_GAMES = 3;
@@ -28,6 +28,14 @@ export function shuffled<T>(list: readonly T[], rand: () => number): T[] {
     [out[i], out[j]] = [out[j], out[i]];
   }
   return out;
+}
+
+/** The list in one fixed mixed order, starting a step further on each day: nothing comes back before everything has had its turn. */
+export function inTurn<T>(list: readonly T[], day: string, key: string): T[] {
+  const [y, m, d] = day.split('-').map(Number);
+  const n = Number.isFinite(y + m + d) ? Math.floor(Date.UTC(y, m - 1, d) / 86_400_000) : Math.floor(seeded(`${key}:${day}`)() * list.length);
+  const order = shuffled(list, seeded(key)), at = n % list.length;
+  return [...order.slice(at), ...order.slice(0, at)];
 }
 
 /** What each word game can use, and how many words it takes. Which words is decided by learning/pick.ts. */
@@ -70,8 +78,9 @@ const length = (w: Word) => tokens(w.ex).length;
 /** One puzzle a day from the player's level, or the nearest level below that has any. */
 export function groupRound(lv: Level, day: string): GroupPuzzle {
   for (let i = Math.max(0, levelIndex(lv)); i >= 0; i--) {
-    const list = GROUP_PUZZLES.filter((p) => p.level === LEVELS[i]);
-    if (list.length) return shuffled(list, seeded(`groups:${day}`))[0];
+    // the level below joins in, so that a week does not bring the same baskets back
+    const list = GROUP_PUZZLES.filter((p) => p.level === LEVELS[i] || p.level === LEVELS[i - 1]);
+    if (list.length) return inTurn(list, day, `groups:${lv}`)[0];
   }
   return GROUP_PUZZLES[0];
 }

@@ -1,3 +1,4 @@
+import { GIFTS, WEEKLY, thisWeek, type ShopItem } from '../game/shelf';
 /** Menus: notebook, shop, settings, garden, daily goals. */
 import { canSpeak } from '../audio/audio';
 import { applyAttempt } from '../game/rules';
@@ -108,7 +109,6 @@ export function notebook(c: Ctx) {
   m.body.append(bar, content);
 }
 
-export interface ShopItem { id: string; name: string; icon: string; price: number; slot: 'hat' | 'top' | 'pet'; value: string; }
 export const SHOP: ShopItem[] = [
   { id: 'hat_cap', name: 'a blue cap', icon: '🧢', price: 40, slot: 'hat', value: 'cap' },
   { id: 'hat_straw', name: 'a straw hat', icon: '👒', price: 80, slot: 'hat', value: 'straw' },
@@ -119,6 +119,9 @@ export const SHOP: ShopItem[] = [
   { id: 'pet_pink', name: 'pink feathers for Momo', icon: '🌸', price: 100, slot: 'pet', value: '#f27aa8' },
   { id: 'pet_gold', name: 'golden feathers for Momo', icon: '✨', price: 300, slot: 'pet', value: '#e8b830' },
 ];
+
+/** Everything that can be worn, from whichever shelf it came. */
+export const WEARABLE: readonly ShopItem[] = [...SHOP, ...WEEKLY, ...GIFTS];
 
 /** Buying is done in English: the clerk asks, and you must pick the item that was named. */
 const YARD_PRICE = 20;
@@ -147,9 +150,7 @@ function yardShelf(c: Ctx, draw: () => void, onChange: () => void) {
 export function shop(c: Ctx, onChange: () => void) {
   const m = modal('🛍️ Island Shop', { wide: true });
   const draw = () => {
-    m.body.replaceChildren(
-      h('p', {}, `Bạn có 🪙 ${c.save.coins}. Chạm vào món để mua hoặc mặc.`),
-      h('div', { class: 'shop' }, ...SHOP.map((it) => {
+    const shelf = (list: readonly ShopItem[]) => h('div', { class: 'shop' }, ...list.map((it) => {
         const owned = c.save.owned.includes(it.id);
         const worn = it.slot === 'hat' ? c.save.look.hat === it.value : it.slot === 'top' ? c.save.look.top === it.value : c.save.owned.includes(`wear:${it.id}`);
         return h('div', { class: 'item' }, h('div', { class: 'big-icon' }, it.icon), h('div', {}, it.name, speakButton(c, `I'd like ${it.name}, please.`)),
@@ -162,7 +163,14 @@ export function shop(c: Ctx, onChange: () => void) {
             onChange();
             draw();
           } }, worn ? 'Đang dùng' : owned ? 'Dùng' : `🪙 ${it.price}`));
-      })),
+      }));
+    const gifts = GIFTS.filter((g) => c.save.owned.includes(g.id)), next = GIFTS.find((g) => !c.save.owned.includes(g.id));
+    m.body.replaceChildren(
+      h('p', {}, `Bạn có 🪙 ${c.save.coins}. Chạm vào món để mua hoặc mặc.`),
+      h('h3', {}, '🗓️ Hàng tuần này'), shelf(thisWeek(dayKey(), c.save.owned)),
+      h('h3', {}, '🧢 Hàng quen'), shelf(SHOP),
+      h('h3', {}, '🎁 Quà ghé đảo'), gifts.length ? shelf(gifts) : '',
+      next ? h('p', { class: 'hint' }, `Ngày ghé đảo thứ ${next.days}: ${next.icon} ${next.name} (đã ghé ${c.save.streak.days} ngày, không cần liên tục).`) : '',
       yardShelf(c, draw, onChange),
     );
   };

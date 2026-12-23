@@ -653,6 +653,49 @@ async function run(level) {
     await finished('momo', 'Momo làm theo lời');
   });
 
+  await play('messenger', 'Người đưa lời', async () => {
+    const list = await at(async () => {
+      const [g, util, prof] = await Promise.all([import('/src/game/messenger.ts'), import('/src/core/util.ts'), import('/src/learning/proficiency.ts')]);
+      const s = window.__game.save;
+      return g.todaysMessages(util.dayKey(), prof.levelIndex(prof.workingLevel(s.evidence, s.placed)), new Set(window.__game.world.npcs.map((o) => o.npc.id)));
+    });
+    await start('Người đưa lời');
+    const before = await reviews();
+    for (const [i, m] of list.entries()) {
+      await meet(m.from);
+      if (!i) await fits('message');
+      await button(/Đã nhớ/).click();
+      await meet(m.to);
+      const pieces = await at(async (told) => (await import('/src/game/daily.ts')).loosePieces(told, window.__game.WORDS), m.told);
+      // from B2 on the report is typed, and a long run can lift the player that far
+      const box = overlay().locator('input');
+      if (await box.count()) { await box.fill(m.told); await box.press('Enter'); } else await chips(pieces);
+      await fits('told');
+      check(await overlay().getByText('Đưa lời đúng').count() === 1, `report ${i + 1} was marked wrong`);
+      await button(/^Tiếp tục/).click();
+    }
+    check((await reviews()) === before + list.length, 'each message should record one answer');
+    await finished('messenger', 'Người đưa lời');
+  });
+
+  await play('tact', 'Nói sao cho phải', async () => {
+    const best = await at(async () => {
+      const [g, util, prof] = await Promise.all([import('/src/game/tact.ts'), import('/src/core/util.ts'), import('/src/learning/proficiency.ts')]);
+      const s = window.__game.save;
+      return g.todaysScene(util.dayKey(), prof.levelIndex(prof.workingLevel(s.evidence, s.placed))).turns.map((t) => t.replies.find((r) => r.mood === 2).text);
+    });
+    await start('Nói sao cho phải');
+    await button(/Bắt chuyện/).click();
+    for (const [i, text] of best.entries()) {
+      if (!i) await fits('talk');
+      await overlay().getByRole('button', { name: text, exact: true }).click();
+      await fits('answered');
+      await button(/^Tiếp tục/).click();
+    }
+    check(await overlay().getByText('rất phải phép').count() === 1, 'the best replies did not win');
+    await finished('tact', 'Nói sao cho phải');
+  });
+
   await play('tower', 'Tháp Sương', async () => {
     /** the right answer to the question on screen: an option's value, or what to type */
     const solve = () => at(async () => {

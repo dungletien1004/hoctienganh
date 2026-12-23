@@ -6,7 +6,7 @@ import './map.css';
 import { ZONES, type ZoneId } from '../content/types';
 import { openZones } from '../game/rules';
 import { mulberry32 } from '../core/util';
-import { ISLAND_RADIUS, SPOT_POS, ZONE_INFO, zoneAt } from '../world/layout';
+import { ISLAND_RADIUS, SPOT_POS, ZONE_INFO, wordsTo, zoneAt } from '../world/layout';
 import { ARCADE } from '../world/landmarks';
 import { coastRadius, groundZoneAt, roadDistance, roadWarp, ROADS } from '../world/scenery';
 import { h, modal } from './dom';
@@ -552,7 +552,7 @@ function paintCompass(g: G, x: number, y: number) {
 interface Box { x: number; y: number; w: number; h: number; }
 const hits = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
-export interface MapState { player: Pt; heading: number; target: Pt | null; open: ReadonlySet<ZoneId>; hover: ZoneId | null; }
+export interface MapState { player: Pt; heading: number; target: Pt | null; open: ReadonlySet<ZoneId>; hover: ZoneId | null; /** words still to wake before a zone opens */ toOpen(id: ZoneId): number; }
 
 /** Paint the whole chart into a square of `size` CSS pixels. */
 export function drawMap(g: G, size: number, dpr: number, s: MapState) {
@@ -621,7 +621,7 @@ export function drawMap(g: G, size: number, dpr: number, s: MapState) {
   // area names on ribbons, towards the top of each area so the middle stays visible
   for (const id of ZONES) {
     const z = ZONE_INFO[id], locked = !s.open.has(id);
-    const sub = locked ? `🔒 ${z.need} từ` : z.vi;
+    const sub = locked ? `🔒 thêm ${s.toOpen(id)} từ` : z.vi;
     g.font = `700 ${big}px ${SERIF}`;
     const w = g.measureText(z.en).width;
     g.font = `600 ${small}px ${SERIF}`;
@@ -709,7 +709,7 @@ export function zoneNear(x: number, z: number): ZoneId | null {
 export function map(c: Ctx, player: Pt, target: Pt | null, onTravel: (z: ZoneId) => void, heading = Math.PI) {
   const m = modal('🗺️ Bản đồ', { wide: true });
   m.el.classList.add('map-overlay');
-  const state: MapState = { player, heading, target, open: openZones(c.save), hover: null };
+  const state: MapState = { player, heading, target, open: openZones(c.save), hover: null, toOpen: (id) => wordsTo(id, c.save.awakened.length, c.save.placed) };
   const canvas = h('canvas', { class: 'isle-map', role: 'img', 'aria-label': 'Bản đồ đảo Echo. Bấm vào một khu đã mở để đi tới đó.' });
   const g = canvas.getContext('2d')!;
   const note = h('p', { class: 'hint map-note', 'aria-live': 'polite' }, 'Bấm vào một khu trên bản đồ để đi tới đó.');
@@ -727,7 +727,7 @@ export function map(c: Ctx, player: Pt, target: Pt | null, onTravel: (z: ZoneId)
   const go = (id: ZoneId) => {
     const z = ZONE_INFO[id];
     if (!state.open.has(id)) {
-      note.textContent = `🔒 ${z.vi} còn phủ sương: đánh thức đủ ${z.need} từ (đang có ${c.save.awakened.length}) hoặc kiểm tra đầu vào đạt ${LEVEL_NAMES[z.level]}.`;
+      note.textContent = `🔒 ${z.vi} còn phủ sương: đánh thức thêm ${wordsTo(id, c.save.awakened.length, c.save.placed)} từ hoặc kiểm tra đầu vào đạt ${LEVEL_NAMES[z.level]}.`;
       return;
     }
     m.close();
@@ -744,7 +744,7 @@ export function map(c: Ctx, player: Pt, target: Pt | null, onTravel: (z: ZoneId)
   const key = (mark: string, text: string) => h('span', {}, h('i', { class: `key ${mark}` }), text);
   const legend = h('div', { class: 'map-legend' }, key('you', 'Bạn'), target ? key('goal', 'Đích') : null, key('road', 'Đường đi'), key('fog', 'Chưa mở'));
   const travel = h('div', { class: 'map-travel' }, ...ZONES.map((id) => h('button', { class: `ghost${state.open.has(id) ? '' : ' locked'}`, onclick: () => go(id) },
-    state.open.has(id) ? `Đến ${ZONE_INFO[id].vi}` : `🔒 ${ZONE_INFO[id].vi} · ${ZONE_INFO[id].need} từ`)));
+    state.open.has(id) ? `Đến ${ZONE_INFO[id].vi}` : `🔒 ${ZONE_INFO[id].vi} · thêm ${wordsTo(id, c.save.awakened.length, c.save.placed)} từ`)));
   m.body.append(canvas, legend, note, travel);
   const watch = new ResizeObserver(paint);
   watch.observe(canvas);
