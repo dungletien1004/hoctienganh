@@ -24,6 +24,7 @@ describe('lost in the fog', () => {
     for (const day of days) for (let level = 0; level <= 6; level++) for (const open of [beginner, spots]) {
       const lost = makeLost(day, level, open)!;
       expect(lost.at).not.toBe(lost.home);
+      expect(lost.at).not.toBe('fountain');
       expect(new Set(lost.choices).size).toBe(4);
       expect(lost.choices).toContain(lost.home);
       for (const s of [lost.at, ...lost.choices]) expect(open).toContain(s);

@@ -44,6 +44,15 @@ describe('the course', () => {
     }
   });
 
+  it('passes the sea stacks, the whale and the ship at a distance', () => {
+    // [x, z, how far it reaches], from landmarks.ts and critters.ts
+    for (const [x, z, r] of [[60, -74, 9], [67, -66, 6], [47, -84, 7], [72, -70, 10], [-17, 93, 9]]) {
+      let near = Infinity;
+      for (let s = 0; s < LOOP; s += 2) { const [px, pz] = place(s, HALF); near = Math.min(near, Math.hypot(px - x, pz - z)); }
+      expect(near, `${x},${z}`).toBeGreaterThan(r);
+    }
+  });
+
   it('puts right on the right hand', () => {
     const p = trackAt(50), [x, z] = place(50, 1);
     expect((x - p.x) * -p.tz + (z - p.z) * p.tx).toBeCloseTo(1);
@@ -99,6 +108,15 @@ describe('questions', () => {
     expect(q.choices.every((c) => c.icon && !c.label)).toBe(true);
     expect(q.say).toBe('apple');
     expect(q.text).toBe('');
+  });
+
+  it('never offers a second meaning that the sentence also names, nor one from the same family', () => {
+    const list = WORDS.filter((w) => usable('sentence')(w) && ['B1', 'B2'].includes(w.level));
+    for (const w of list.slice(0, 60)) for (const c of makeQuestion(w, WORDS, 'sentence', 3, 1, true, mulberry32(3)).choices.filter((x) => !x.ok)) {
+      const other = WORDS.find((x) => x.id === c.id)!;
+      expect(other.topic, `${w.en} / ${other.en}`).not.toBe(w.topic);
+      expect(` ${w.ex.toLowerCase().replace(/[^a-z]+/g, ' ')} `).not.toContain(` ${other.en.toLowerCase()} `);
+    }
   });
 
   it('sets look-alikes against each other when spelling is asked', () => {

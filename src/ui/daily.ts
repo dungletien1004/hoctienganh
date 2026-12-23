@@ -1,3 +1,8 @@
+import { momoGame } from './momo';
+import { HOST } from '../game/friends';
+import { lampGame } from './lamp';
+import { gateGame } from './gate';
+import { storeGame } from './store';
 import { pickWords } from '../learning/pick';
 import { levelIndex } from '../learning/proficiency';
 /** The game corner: short games that change every day. */
@@ -8,7 +13,7 @@ import {
   BONUS_GAMES, DAY_BONUS, GAME_PAY, loosePieces, firstToday, groupRound, markGuess, plain, ROUNDS, seeded, shuffled, tokens, type GameId,
 } from '../game/daily';
 import { canSpeak, sfx } from '../audio/audio';
-import { h, modal, toast, type Modal } from './dom';
+import { onEnter, h, modal, toast, type Modal } from './dom';
 import { level, speak, type Ctx } from './context';
 import type { Activity, Host } from './activity';
 import { radioActivity } from './radio';
@@ -24,9 +29,11 @@ interface Game {
   id: GameId; name: string; hint: string; needsVoice?: boolean;
   /** why it cannot be played yet */
   locked?(c: Ctx): string;
-  play?(c: Ctx, m: Modal, day: string, done: (line: string) => void): void;
+  play?(c: Ctx, m: Modal, day: string, done: (line: string, won?: boolean) => void): void;
   /** games that are walked through the island */
   start?(c: Ctx, day: string, host: Host): Activity;
+  /** has a scene of its own and can be played as often as you like; only the first time a day pays */
+  anytime?: boolean;
 }
 
 const attempt = (c: Ctx, where: GameId, w: Word, skill: Skill, ok: boolean, given: string, expected: string, hinted = false) =>
@@ -50,7 +57,7 @@ const feedbackEl = () => h('div', { class: 'feedback', 'aria-live': 'polite' });
 const typed = (label: string, onSend: (value: string) => void) => {
   const input = h('input', { type: 'text', 'aria-label': label, placeholder: label, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
   const send = () => { const v = input.value.trim(); if (v) onSend(v); };
-  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') send(); });
+  onEnter(input, () => send());
   return { input, row: h('div', { class: 'row' }, input, h('button', { class: 'primary', onclick: send }, 'Gửi')) };
 };
 
@@ -285,9 +292,17 @@ const lost: Game = {
   start: lostActivity,
 };
 
-export const GAMES: readonly Game[] = [guest, mystery, radio, secret, pairs, order, dictation, groups, market, kitchen, journal, lost];
+const race: Game = { id: 'race', name: '🚤 Đua thuyền Tiếng Vọng', hint: 'Lái thuyền quanh đảo, nghe rồi lao qua cổng đúng', anytime: true };
 
-const today = (c: Ctx) => {
+const store: Game = { id: 'store', name: '🧺 Kho của Rosa', hint: 'a, the hay the others: lấy đúng thứ Rosa cần', play: storeGame };
+const gate: Game = { id: 'gate', name: '⛴️ Trạm gác bến phà', hint: 'Đọc luật hôm nay, chọn đúng người được lên phà', play: gateGame };
+const lamp: Game = { id: 'lamp', name: '🏮 Đèn thời gian', hint: 'Vặn buổi chiều tới lúc mọi câu cùng đúng', play: lampGame };
+const momo: Game = { id: 'momo', name: '🦜 Momo làm theo lời', hint: 'Tự ra lệnh bằng tiếng Anh, Momo làm đúng từng chữ', play: momoGame };
+const tower: Game = { id: 'tower', name: '🏰 Tháp Sương', hint: 'Chọn cửa, trả lời, leo cao nhất có thể', anytime: true };
+
+export const GAMES: readonly Game[] = [guest, mystery, radio, secret, pairs, order, dictation, groups, market, kitchen, journal, lost, race, tower, store, gate, lamp, momo];
+
+export const today = (c: Ctx) => {
   const day = dayKey();
   if (c.save.games.day !== day) c.save.games = { ...c.save.games, day, done: [], tried: [], rounds: {} };
   return day;
@@ -303,6 +318,7 @@ export function finish(c: Ctx, id: GameId, won = true): number {
   if (c.save.games.done.includes(id)) return 0;
   if (!c.save.games.done.length) c.save.games.stamps++;
   c.save.games.done.push(id);
+  c.save.friends.games[HOST[id]] = (c.save.friends.games[HOST[id]] ?? 0) + 1;
   let pay = won ? GAME_PAY : 5;
   if (c.save.games.done.length === BONUS_GAMES) pay += DAY_BONUS;
   c.save.coins += pay;
@@ -311,47 +327,67 @@ export function finish(c: Ctx, id: GameId, won = true): number {
   return pay;
 }
 
-export function dailyBoard(c: Ctx, begin: (id: GameId, make: (host: Host) => Activity) => void) {
+export type Begin = (id: GameId, make?: (host: Host) => Activity) => void;
+
+/** One game as a button in panel `m`; `back` redraws that panel when the game is over. */
+export function gameCard(c: Ctx, g: Game, m: Modal, begin: Begin, back: () => void) {
+  const day = today(c);
+  const played = c.save.games.done.includes(g.id);
+  const mute = g.needsVoice && !canSpeak();
+  const locked = g.locked?.(c) ?? '';
+  return h('button', { class: 'option quest', disabled: (played && !g.anytime) || mute || !!locked, onclick: () => {
+    if (g.anytime) {
+      m.close();
+      return begin(g.id);
+    }
+    if (g.start) {
+      m.close();
+      return begin(g.id, (host) => g.start!(c, day, host));
+    }
+    g.play!(c, m, day, (line, won) => {
+      const pay = finish(c, g.id, won);
+      c.commit();
+      if (pay) toast(`🎲 +${pay} 🪙`);
+      m.body.replaceChildren(h('div', { class: 'big-icon' }, '🎉'), h('p', { class: 'prompt' }, line),
+        h('button', { class: 'primary', onclick: back }, 'Trò khác'));
+    });
+  } }, h('span', {}, `${played ? '✅ ' : ''}${g.name}`), h('small', {}, mute ? 'Máy này không có giọng đọc' : locked || (played && g.anytime ? 'Chơi lại bao nhiêu lần cũng được' : g.hint)));
+}
+
+/** What an islander has for the player to do, the unplayed ones first. */
+export const gamesOf = (c: Ctx, npc: string) => {
+  today(c);
+  return GAMES.filter((g) => HOST[g.id] === npc && !g.locked?.(c)).sort((a, b) => Number(c.save.games.done.includes(a.id)) - Number(c.save.games.done.includes(b.id)));
+};
+
+/** Three games a day, played differently from each other and the same all day. */
+export function picksOf(c: Ctx, day: string): Game[] {
+  const list = shuffled(GAMES.filter((g) => !g.locked?.(c) && (!g.needsVoice || canSpeak())), seeded(`picks:${day}`));
+  const kinds = [list.find((g) => g.start), list.find((g) => g.play), list.find((g) => g.anytime)].filter((g): g is Game => !!g);
+  return [...kinds, ...list.filter((g) => !kinds.includes(g))].slice(0, 3);
+}
+
+export function dailyBoard(c: Ctx, begin: Begin) {
   const day = today(c);
   const m = modal('🎲 Góc trò chơi hôm nay', { wide: true });
-  const card = (g: Game) => {
-    const played = c.save.games.done.includes(g.id);
-    const mute = g.needsVoice && !canSpeak();
-    const locked = g.locked?.(c) ?? '';
-    return h('button', { class: 'option quest', disabled: played || mute || !!locked, onclick: () => {
-      if (g.start) {
-        m.close();
-        return begin(g.id, (host) => g.start!(c, day, host));
-      }
-      g.play!(c, m, day, (line) => {
-        const pay = finish(c, g.id);
-        c.commit();
-        if (pay) toast(`🎲 +${pay} 🪙`);
-        m.body.replaceChildren(h('div', { class: 'big-icon' }, '🎉'), h('p', { class: 'prompt' }, line),
-          h('button', { class: 'primary', onclick: menu }, 'Trò khác'));
-      });
-    } }, h('span', {}, `${played ? '✅ ' : ''}${g.name}`), h('small', {}, mute ? 'Máy này không có giọng đọc' : locked || g.hint));
-  };
-  // eleven games in one list is a wall: one stands out each day, the rest are sorted by how they are played
-  const sections = () => {
-    const open = GAMES.filter((g) => !g.locked?.(c));
-    const shut = GAMES.filter((g) => !open.includes(g));
-    // the same star all day, played or not
-    const star = shuffled(open.filter((g) => !g.needsVoice || canSpeak()), seeded(`star:${day}`))[0];
-    const rest = open.filter((g) => g !== star);
-    const section = (title: string, list: readonly Game[]) => [h('h3', { class: 'games-head' }, title), ...list.map(card)];
-    return [
-      ...section('⭐ Trò hôm nay', [star]),
-      ...section('🚶 Đi dạo trên đảo', rest.filter((g) => g.start)),
-      ...section('🪑 Chơi tại chỗ', rest.filter((g) => !g.start)),
-      ...(shut.length ? [h('p', { class: 'hint' }, `🔒 Mở khu Làng để chơi thêm: ${shut.map((g) => g.name).join(', ')}`)] : []),
-    ];
-  };
+  let all = false;
   const menu = () => {
+    const picks = picksOf(c, day);
+    const rest = GAMES.filter((g) => !picks.includes(g) && !g.locked?.(c));
+    const shut = GAMES.filter((g) => g.locked?.(c));
+    const section = (title: string, list: readonly Game[]) => (list.length ? [h('h3', { class: 'games-head' }, title), ...list.map((g) => gameCard(c, g, m, begin, menu))] : []);
     m.body.replaceChildren(
       h('p', {}, c.save.games.done.length < BONUS_GAMES ? `Mỗi ngày một ván mới. Chơi ${BONUS_GAMES} trò bất kỳ được thưởng thêm ${DAY_BONUS} 🪙 (${c.save.games.done.length}/${BONUS_GAMES}).`
         : gamesLeft(c) ? 'Đã nhận thưởng hôm nay. Thích thì chơi tiếp nhé.' : 'Bạn đã chơi hết hôm nay. Mai có ván mới!'),
-      ...sections(),
+      ...section('⭐ Ba trò hôm nay', picks),
+      // a wall of every game is no invitation; the rest are found with the people they belong to, or here
+      ...(all ? [
+        ...section('🏁 Chơi lại không giới hạn', rest.filter((g) => g.anytime)),
+        ...section('🚶 Đi dạo trên đảo', rest.filter((g) => g.start)),
+        ...section('🪑 Chơi tại chỗ', rest.filter((g) => g.play)),
+        ...(shut.length ? [h('p', { class: 'hint' }, `🔒 Mở khu Làng để chơi thêm: ${shut.map((g) => g.name).join(', ')}`)] : []),
+      ] : [h('p', { class: 'hint' }, 'Mỗi cư dân trên đảo cũng có trò riêng: đến nói chuyện để giúp họ và làm thân.'),
+        h('button', { class: 'ghost', onclick: () => { all = true; menu(); } }, `Xem tất cả ${GAMES.length} trò`)]),
       h('p', { class: 'vi' }, `📮 Số ngày đã ghé: ${c.save.games.stamps}`),
     );
   };

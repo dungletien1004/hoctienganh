@@ -55,7 +55,8 @@ const HERDS: Herd[] = [
   // the waterfall's spray: falls in front of the ribbon built in landmarks.ts
   { kind: 'drop', gait: 'fall', x: 49.9, z: 30.7, spread: 1.2, n: 22, size: 1, shy: 0 },
   { kind: 'whale', gait: 'whale', x: 72, z: -70, spread: 20, n: 1, size: 1.3, shy: 0 },
-  { kind: 'buoy', gait: 'bob', x: 4, z: 97, spread: 26, n: 5, size: 1, shy: 0, y: -1.5 },
+  // kept inside the boat race's channel (game/race.ts) and off the ferry's way in
+  { kind: 'buoy', gait: 'bob', x: 1.8, z: 99.5, spread: 14, n: 5, size: 1, shy: 0, y: -1.5 },
   { kind: 'crab', gait: 'side', x: -27, z: 75, spread: 6, n: 6, size: 1, shy: 3 },
   { kind: 'pigeon', gait: 'peck', x: 0, z: 17, spread: 7.5, n: 12, size: 1, shy: 3.5 },
   { kind: 'dog', gait: 'circle', x: 6.5, z: 25.5, spread: 3, n: 1, size: 1, shy: 0 },

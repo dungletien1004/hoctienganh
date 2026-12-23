@@ -74,3 +74,15 @@ export function toast(text: string, ms = 2600) {
   while (box.children.length > 3) box.firstElementChild!.remove();
   setTimeout(() => t.remove(), ms);
 }
+
+/**
+ * Enter in a text box. The answer usually moves focus to a "continue" button, and without stopping
+ * the key there the same press would push that button and hide the result before it was read.
+ */
+export function onEnter(input: HTMLInputElement, send: () => void) {
+  input.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    if (!e.repeat) send();
+  });
+}

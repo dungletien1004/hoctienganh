@@ -5,7 +5,7 @@ import { firstToday } from '../game/daily';
 import { applyAttempt } from '../game/rules';
 import { levelIndex } from '../learning/proficiency';
 import { sfx } from '../audio/audio';
-import { h, type Modal } from './dom';
+import { onEnter, h, type Modal } from './dom';
 import { level, speak, speakButton, viMode, type Ctx } from './context';
 
 const HELP: Record<Exclude<Verdict, 'ok'>, string> = {
@@ -65,7 +65,7 @@ export function journalGame(c: Ctx, m: Modal, day: string, done: (line: string) 
     speak(c, a);
     done(`📖 Đã ghi vào Nhật ký đảo: “${a}” Câu mẫu để so: “${q.sample}” (Đọc lại trong 📒 Sổ tay.)`);
   };
-  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') send(); });
+  onEnter(input, () => send());
 
   const show = () => { peeked = true; sample.textContent = `Câu mẫu: ${q.sample}`; };
 

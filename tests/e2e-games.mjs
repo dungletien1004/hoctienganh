@@ -48,6 +48,8 @@ async function run(level) {
     const menu = page.getByRole('button', { name: 'Trò chơi' });
     if (!(await menu.isVisible())) await page.getByRole('button', { name: /Thêm/ }).click();
     await menu.click();
+    const more = page.getByRole('button', { name: /Xem tất cả/ });
+    if (await more.count()) await more.click();
   };
   const entry = (name) => page.locator('.overlay button.option').filter({ has: page.locator('span', { hasText: name }) });
   const start = async (name) => { await openBoard(); await fits('board'); await entry(name).click(); await wait(); };
@@ -91,7 +93,7 @@ async function run(level) {
     for (const w of words) await overlay().locator(`${root} button:not([disabled])`).filter({ hasText: new RegExp(`^${w.replace(/[.!?]+$/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[.!?]*$`, 'i') }).first().click();
   };
 
-  await page.goto(url);
+  await page.goto(url, { timeout: 120000 }); // the first load is slow while the machine is busy
   await page.getByRole('button', { name: /Bắt đầu/ }).click();
   await page.getByRole('textbox').fill('Tester');
   await page.getByRole('button', { name: /Xong/ }).click();
@@ -120,6 +122,7 @@ async function run(level) {
   });
 
   const play = async (id, name, body) => {
+    if (process.env.ONLY && process.env.ONLY !== id) return;
     game = id;
     console.log(`[${level}] ${id}`);
     try { await body(); } catch (e) {
@@ -457,6 +460,248 @@ async function run(level) {
     await finished('lost', 'Lạc trong Sương');
   });
 
+  await play('race', 'Đua thuyền', async () => {
+    const boat = () => at(() => { const { scene } = window.__race, r = scene.race; return { s: r.boat.s, lat: r.boat.lat, time: r.time, gate: r.gate, running: scene.running, over: r.over, ...r.result(), missed: r.missed.map((w) => w.id) }; });
+    const fitsRace = async (where) => {
+      const out = await at(() => [...document.querySelectorAll('.race-hud *, .race .modal')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && !e.closest('.race-line') && (r.right > innerWidth + 1 || r.left < -1 || r.bottom > innerHeight + 1); }).map((e) => e.className || e.tagName));
+      check(!out.length, `${where}: off the screen: ${out.slice(0, 4).join(', ')}`);
+    };
+    /** sail on without drawing: `wrong` lists the gates to miss; stops after gate `until` */
+    const sail = (wrong = [], until = 99, idle = false) => at(({ wrong, until, idle }) => {
+      const { scene } = window.__race, r = scene.race, camera = window.__game.world.camera;
+      for (let i = 0; i < 9000 && !r.over && r.gate <= until; i++) {
+        let goal = 0;
+        const rock = r.course.find((t) => t.kind === 'rock' && t.s > r.boat.s && t.s < r.boat.s + 15);
+        if (r.question && r.gateS - r.boat.s < 34) { const n = r.question.choices.length; goal = -10 + ((r.question.choices.findIndex((c) => c.ok !== wrong.includes(r.gate)) + 0.5) * 20) / n; }
+        else if (rock) goal = rock.lat > 0 ? rock.lat - 5 : rock.lat + 5;
+        scene.helm = { steer: idle ? 1 : Math.max(-1, Math.min(1, (goal - r.boat.lat) / 2.5)), brake: idle, turbo: false };
+        scene.update(1 / 30, i / 30, camera);
+      }
+    }, { wrong, until, idle });
+    const begin = async (button) => { await overlay().getByRole('button', { name: button }).click(); await page.waitForFunction(() => window.__race.scene.running, null, { timeout: 60000 }); };
+    const result = async () => { await page.locator('.race-stars').waitFor(); await wait(300); await fits('result'); await fitsRace('result'); };
+    const memory = () => at(() => ({ ...window.__game.world.renderer.info.memory }));
+
+    // from the boat by the pier, with real fingers and keys first
+    await closeAll();
+    await at(() => { const g = window.__game; g.world.teleport(6, 80); window.__stood = [g.world.pos.x, g.world.pos.z]; });
+    await wait(600);
+    await page.locator('button.interact').filter({ hasText: 'Đua thuyền' }).click();
+    await fits('how to play');
+    await fitsRace('how to play');
+    check(!(await page.locator('.hud').isVisible()), 'the island buttons show over the race');
+    await begin('Xuất phát');
+    await page.keyboard.down('ArrowRight');
+    await page.waitForFunction(() => window.__race.scene.race.boat.lat > 1.5);
+    await page.keyboard.up('ArrowRight');
+    const swipe = (type, x) => at(([type, x]) => document.querySelector('.race-sea').dispatchEvent(new PointerEvent(type, { pointerId: 1, clientX: x, clientY: 420, bubbles: true })), [type, x]);
+    await at(() => { document.querySelector('.race-sea').setPointerCapture = () => {}; });
+    await swipe('pointerdown', 120);
+    await swipe('pointermove', 60);
+    await page.waitForFunction(() => window.__race.scene.race.boat.lat < 0);
+    await swipe('pointerup', 60);
+    await page.keyboard.press('Escape');
+    await overlay().getByRole('button', { name: 'Đua tiếp' }).waitFor();
+    const still = await boat();
+    await wait(500);
+    check((await boat()).s === still.s, 'the boat goes on while paused');
+    await fits('paused');
+    await overlay().getByRole('button', { name: 'Đua tiếp' }).click();
+
+    // up to the first question, read it the way the player sees it
+    await at(() => { const { scene } = window.__race; for (let i = 0; i < 600 && !scene.race.question; i++) { scene.helm = { steer: 0, brake: false, turbo: false }; scene.update(1 / 30, i / 30, window.__game.world.camera); } });
+    await page.locator('.race-ways').waitFor();
+    await fitsRace('question');
+    check((await page.locator('.race-ways > div[data-ok="true"]').count()) === 1, 'not exactly one right gate on the screen');
+    check(await at(() => { const q = window.__race.scene.race.question; return window.__said.at(-1) === q.say; }), 'the question was not said');
+    const start = await reviews();
+    await sail([1]);
+    let r = await boat();
+    check(r.finished && r.right === r.gates - 1 && r.missed.length === 1, `first race: ${r.right}/${r.gates}, missed ${r.missed}`);
+    check(r.stars >= 2, `only ${r.stars} stars for a good race`);
+    const answered = (await reviews()) - start;
+    check(answered > 0 && answered < r.gates, `${answered} answers recorded for ${r.gates} gates, one of them a repeat`);
+    await result();
+    const paid = await pays();
+    const amount = (await state()).done.length === 3 ? 40 : 15;
+    check(paid.length === 1 && paid[0] === amount, `expected one reward of ${amount}, saw [${paid}]`);
+    check(await at((r) => { const best = Object.values(window.__game.save.race.best)[0]; return best.ms === r.ms && best.splits.length === r.gates; }, r), 'the record was not kept');
+
+    // at once again, wrong everywhere and never at the helm: out of time, no pay, the record stays
+    const coins = await at(() => window.__game.save.coins);
+    const asked = await reviews();
+    await begin('Đua lại');
+    await sail([], 99, true);
+    r = await boat();
+    check(r.over && !r.finished && r.stars === 0, 'a boat held on the brake still finished');
+    await result();
+    check(!(await pays()).length, 'the second race of the day paid too');
+    check(await at(() => { const s = window.__game.save; return s.race.runs === 2 && Object.values(s.race.best)[0].stars >= 2 && s.games.done.filter((d) => d === 'race').length === 1; }), 'a lost race changed the record');
+    check((await at(() => window.__game.save.coins)) - coins <= 2 * ((await reviews()) - asked), 'coins came from more than answers');
+    await overlay().getByRole('button', { name: 'Về bến' }).click();
+    await wait(600);
+    const once = await memory();
+    check(await at(() => { const g = window.__game, w = g.world; return !w.frozen && w.pos.x === window.__stood[0] && w.pos.z === window.__stood[1]; }), 'the player is not back on the pier');
+    check(await page.locator('.hud').isVisible(), 'the island buttons did not come back');
+    // the game corner opens it too, as often as wanted
+    await openBoard();
+    await entry('Đua thuyền').click();
+    await wait(600);
+    await overlay().getByRole('button', { name: 'Về bến' }).click();
+    await wait(600);
+    const twice = await memory();
+    // the first trip also uploads parts of the island never seen before, so only the second one tells
+    check(twice.geometries <= once.geometries + 2 && twice.textures <= once.textures + 1, `left behind on the graphics card: ${JSON.stringify(once)} → ${JSON.stringify(twice)}`);
+  });
+
+  await play('store', 'Kho của Rosa', async () => {
+    const plan = await at(async () => {
+      const [st, util, prof] = await Promise.all([import('/src/game/store.ts'), import('/src/core/util.ts'), import('/src/learning/proficiency.ts')]);
+      const save = window.__game.save, day = util.dayKey();
+      const band = Math.min(2, Math.max(0, prof.levelIndex(prof.workingLevel(save.evidence, save.placed)) - 1));
+      const rounds = [0, 1, 2].map((i) => st.makeStore(`store:${day}:${i}`, band));
+      return { asks: rounds.flatMap((r) => r.requests.map((q) => q.want)), says: st.makeOrders(rounds[2], band, `orders:${day}`, 3).map((o) => st.noun(o.choices.find((d) => st.says(rounds[2], o, d)), o.kind)) };
+    });
+    await start('Kho của Rosa');
+    await button(/Vào kho/).click();
+    const before = await reviews();
+    for (const [i, want] of plan.asks.entries()) {
+      if (want.any) await button(/Cái nào cũng được/).click();
+      else {
+        for (const id of want.exact) await overlay().locator('.card').filter({ hasText: id.includes(' ') ? id : new RegExp(` ${id}$`) }).click();
+        await button(/^Đưa/).click();
+      }
+      if (i < 2) await fits('answered');
+      check(await overlay().getByText('Đúng ý Rosa').count() === 1 && !(await overlay().getByText('Chưa đúng').count()), `request ${i + 1} was marked wrong`);
+      await button(/^Tiếp tục/).click();
+    }
+    check((await reviews()) > before, 'no answer was recorded');
+    for (const [i, words] of plan.says.entries()) {
+      if (!i) await fits('order');
+      await overlay().getByRole('button', { name: words, exact: true }).click();
+      check(await overlay().getByText('Pip mang đúng').count() === 1, `order ${i + 1} was marked wrong`);
+      await button(/^Tiếp tục/).click();
+    }
+    await finished('store', 'Kho của Rosa');
+  });
+
+  await play('gate', 'Trạm gác bến phà', async () => {
+    const answers = await at(async () => {
+      const [g, util, prof] = await Promise.all([import('/src/game/gate.ts'), import('/src/core/util.ts'), import('/src/learning/proficiency.ts')]);
+      const save = window.__game.save, band = Math.min(4, prof.levelIndex(prof.workingLevel(save.evidence, save.placed)));
+      return [0, 1, 2, 3].map((n) => g.makeGate(`gate:${util.dayKey()}:${n}`, band).answer);
+    });
+    await start('Trạm gác bến phà');
+    await button(/Ra cổng/).click();
+    for (const [n, answer] of answers.entries()) {
+      // the first trip is got wrong twice: the ferry still leaves and the game can still be won
+      if (!n) for (let k = 0; k < 2; k++) await button('Mở cổng').click();
+      else {
+        for (const [i, ok] of answer.entries()) if (ok) await overlay().locator('.card').nth(i).click();
+        await button('Mở cổng').click();
+      }
+      if (n < 2) await fits(n ? 'answered' : 'missed');
+      check(await overlay().getByText('Đúng người rồi').count() === (n ? 1 : 0), `trip ${n + 1} was judged wrongly`);
+      await button(/^Tiếp tục/).click();
+    }
+    await finished('gate', 'Trạm gác bến phà');
+  });
+
+  await play('lamp', 'Đèn thời gian', async () => {
+    const right = await at(async () => {
+      const [l, util, prof] = await Promise.all([import('/src/game/lamp.ts'), import('/src/core/util.ts'), import('/src/learning/proficiency.ts')]);
+      const save = window.__game.save, band = l.bandOf(prof.levelIndex(prof.workingLevel(save.evidence, save.placed)));
+      return [0, 1, 2, 3, 4].map((n) => l.makeLamp(`lamp:${util.dayKey()}:${n}`, band).ok[0]);
+    });
+    await start('Đèn thời gian');
+    await button(/Cầm đèn/).click();
+    const before = await reviews();
+    for (const [n, t] of right.entries()) {
+      // the first afternoon is got wrong twice: the lamp shows the hour and the game goes on
+      if (!n) { await fits('lamp'); await button(/Thắp đèn/).click(); await fits('missed'); await button(/Thắp đèn/).click(); }
+      else {
+        await overlay().locator('.lamp-slider').fill(String(t - (n === 1 && t ? 1 : 0)));
+        if (n === 1 && t) await button('Tới 10 phút').click();
+        await button(/Thắp đèn/).click();
+      }
+      check(await overlay().getByText('Đèn sáng!').count() === (n ? 1 : 0), `afternoon ${n + 1} was judged wrongly`);
+      await button(/^Tiếp tục/).click();
+    }
+    check((await reviews()) === before + 5, 'each afternoon should record one answer');
+    await finished('lamp', 'Đèn thời gian');
+  });
+
+  await play('momo', 'Momo làm theo lời', async () => {
+    const lines = await at(async () => {
+      const [g, util, prof] = await Promise.all([import('/src/game/momo.ts'), import('/src/core/util.ts'), import('/src/learning/proficiency.ts')]);
+      const save = window.__game.save, lv = prof.levelIndex(prof.workingLevel(save.evidence, save.placed));
+      return [0, 1, 2].map((n) => g.model(g.makeTask(`momo:${util.dayKey()}:${n}`, lv <= 1 ? 0 : lv === 2 ? 1 : 2)));
+    });
+    await start('Momo làm theo lời');
+    await button(/Gọi Momo/).click();
+    await fits('yard');
+    if (await button('⌨️ Tự gõ').count()) await button('⌨️ Tự gõ').click();
+    const say = async (text) => { await overlay().locator('input').fill(text); await overlay().locator('input').press('Enter'); };
+    await say('Please juggle the fish');
+    check(await overlay().getByText('understand').count() === 1, 'nonsense was not questioned');
+    for (const line of lines) {
+      await say(line);
+      check(await overlay().getByText('Giống hệt tranh').count() === 1, `not done after “${line}”`);
+      await fits('done');
+      await button(/^Tiếp tục/).click();
+    }
+    await finished('momo', 'Momo làm theo lời');
+  });
+
+  await play('tower', 'Tháp Sương', async () => {
+    /** the right answer to the question on screen: an option's value, or what to type */
+    const solve = () => at(async () => {
+      const [{ WORDS }, { DRILLS }] = await Promise.all([import('/src/content/words.ts'), import('/src/content/drills.ts')]);
+      const box = [...document.querySelectorAll('.overlay')].at(-1);
+      const text = (box.querySelector('.prompt')?.textContent ?? '').replace('🔊', '').trim();
+      const options = [...box.querySelectorAll('.option')].map((o) => o.dataset.v);
+      const drill = DRILLS.find((d) => d.prompt === text && options.includes(d.answer));
+      if (drill) return { option: drill.answer };
+      const word = WORDS.find((w) => options.includes(w.id) && w.en === (text || window.__said.at(-1)));
+      if (word) return { option: word.id };
+      const typed = WORDS.find((w) => `${w.icon} ${w.vi}`.trim() === text) ?? WORDS.find((w) => text.includes('_____') && w.ex.replace(new RegExp(`(?<![A-Za-z])${w.en}(?![A-Za-z])`, 'i'), '_____') === text);
+      return { type: typed?.en };
+    });
+    const paid = [];
+    let climbed = 0;
+    const climb = async (rights) => {
+      await overlay().getByRole('button', { name: /Leo thôi/ }).click();
+      for (let i = 0; i < 40 && !(await button('Leo lại').count()); i++) {
+        await fits('climbing');
+        if (await overlay().getByText('Chiếu nghỉ').count()) { await overlay().locator('.option').first().click(); continue; }
+        await overlay().locator('.door').first().click();
+        await overlay().locator('.challenge').waitFor();
+        await wait(250);
+        await fits('question');
+        const r = i < rights ? await solve() : {};
+        if (r.option) await overlay().locator(`.option[data-v="${r.option.replace(/"/g, '\\"')}"]`).click();
+        else if (r.type) { await overlay().locator('input').fill(r.type); await overlay().locator('input').press('Enter'); check(await button(/^Tiếp tục/).count() === 1, 'Enter skipped past the result of a typed answer'); }
+        else await overlay().getByRole('button', { name: /Chưa nhớ/ }).click();
+        await button(/^Tiếp tục/).click();
+      }
+      await wait(300);
+      await fits('result');
+      climbed = await at(() => window.__game.save.tower.best);
+    };
+    await start('Tháp Sương');
+    const coins = (await state()).coins;
+    await climb(8);
+    check(climbed >= 5, `eight right answers only climbed to ${climbed}`);
+    check((await state()).done.includes('tower') && (await state()).coins > coins, 'the first climb of the day did not pay');
+    const after = (await state()).done.length;
+    await button('Leo lại').click();
+    await climb(0);
+    check((await state()).done.length === after, 'a second climb counted as another game');
+    check(climbed >= 5, 'a poor climb lowered the record');
+    await closeAll();
+    await pays();
+  });
+
   game = 'after reload';
   const s = await state();
   await page.reload();
@@ -465,8 +710,8 @@ async function run(level) {
   const after = await state();
   check(after.coins === s.coins && after.done.length === s.done.length, `reward state changed: ${s.coins}/${s.done.length} → ${after.coins}/${after.done.length}`);
   await openBoard();
-  const left = await page.locator('.overlay button.option:not([disabled]) span').allInnerTexts();
-  check(!left.length, `not finished (no script for it in this test, or it failed above): ${left.join(', ')}`);
+  const left = await page.locator('.overlay button.option:not([disabled]) span').allInnerTexts().then((all) => all.filter((t) => !t.includes('Đua thuyền') && !t.includes('Tháp Sương')));
+  check(!!process.env.ONLY || !left.length, `not finished (no script for it in this test, or it failed above): ${left.join(', ')}`);
   await closeAll();
   game = 'page';
   check(!errors.length, `errors: ${errors.join(' | ')}`);

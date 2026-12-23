@@ -1,0 +1,293 @@
+/** "Đua thuyền Tiếng Vọng": the screens and controls round the race on the water (world/race.ts, game/race.ts). */
+import './race.css';
+import type { World } from '../world/world';
+import { progress, RaceScene, WAY_COLOURS } from '../world/race';
+import { BANDS, bandOf, gateAt, goals, keepBest, LAPS, Race, rightNeeded, TOTAL, usable, wayOf, type Band, type RaceEvent } from '../game/race';
+import { applyAttempt } from '../game/rules';
+import { firstToday } from '../game/daily';
+import { pickWords } from '../learning/pick';
+import { canSpeak, sfx } from '../audio/audio';
+import { clamp } from '../core/util';
+import { finish, today } from './daily';
+import { h, modal } from './dom';
+import { level, speak, speakButton, type Ctx } from './context';
+import { SHOP } from './panels';
+
+const clockText = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
+const fineText = (ms: number) => `${clockText(ms)},${Math.floor(ms / 100) % 10}`;
+const secondsText = (ms: number) => (Math.abs(ms) / 1000).toFixed(1).replace('.', ',');
+const BAND_VI: Record<Band, string> = { picture: 'Nghe từ, chọn hình', word: 'Nghe từ dễ nhầm', sentence: 'Nghe cả câu' };
+
+let open = false;
+
+export function raceGame(c: Ctx, world: World) {
+  if (open) return;
+  open = true;
+  const lv = level(c), band = bandOf(lv), rules = BANDS[band];
+  const newRace = () => {
+    today(c);
+    // words a complete beginner has never met start with the very first ones
+    const fit = usable(band), start = band === 'picture' ? (id: string, at: string) => !!c.save.cards[id] || at === 'PreA1' : () => true;
+    const words = pickWords(c.save, c.words, lv, rules.gates, { fit: (w) => fit(w) && start(w.id, w.level) });
+    return new Race({ words, pool: c.words, band, voice: canSpeak(), best: c.save.race.best[band] ?? null });
+  };
+
+  const pet = SHOP.find((s) => s.slot === 'pet' && c.save.owned.includes(`wear:${s.id}`))?.value ?? '#45c4b0';
+  const scene = world.setStage((s) => new RaceScene(s, newRace(), c.save.look, pet))!;
+  const m = modal('🚤 Đua thuyền Tiếng Vọng', { closable: false });
+  m.el.classList.add('race');
+
+  // ---------- what is on the water's edge ----------
+
+  const clock = h('div', { class: 'race-clock' });
+  const done = h('i'), me = h('span', {}, '🚤'), rival = h('span', { class: 'ghost' }, '🚤');
+  const line = h('div', { class: 'race-line', 'aria-hidden': 'true' }, done, ...Array.from({ length: LAPS - 1 }, (_, i) => h('b', { style: `left:${((i + 1) / LAPS) * 100}%` })), rival, me);
+  const near = h('i');
+  const ask = h('div', { class: 'race-ask', 'aria-live': 'polite', hidden: true });
+  const flash = h('div', { class: 'race-flash', 'aria-live': 'polite' });
+  const count = h('div', { class: 'race-count' });
+  const turbo = h('button', { class: 'race-turbo', 'aria-label': 'Tăng tốc' }, h('span', {}, '🔥'), 'Turbo');
+  const knob = h('i'), stick = h('div', { class: 'race-stick', 'aria-hidden': 'true' }, knob);
+  const sea = h('div', { class: 'race-sea' });
+  const hud = h('div', { class: 'race-hud' }, sea, h('div', { class: 'race-top' }, clock, line, h('button', { class: 'race-pause', 'aria-label': 'Tạm dừng', onclick: () => pause() }, 'II')),
+    h('div', { class: 'race-mid' }, ask, flash), count, stick, turbo);
+  m.el.prepend(hud);
+  let ways: HTMLElement[] = [];
+  let flashTimer = 0;
+  const show = (kind: 'good' | 'bad' | '', ...what: (Node | string)[]) => {
+    clearTimeout(flashTimer);
+    flash.className = `race-flash ${kind}`;
+    flash.replaceChildren(...what);
+    // restart the little pop even when two of the same kind follow each other
+    flash.style.animation = 'none';
+    void flash.offsetWidth;
+    flash.style.animation = '';
+    flashTimer = window.setTimeout(() => flash.replaceChildren(), 2300);
+  };
+
+  // ---------- helm: keys, or a thumb anywhere on the water ----------
+
+  const keys = new Set<string>();
+  let drag: { id: number; x: number; y: number; dx: number; dy: number } | null = null;
+  let pushing = false;
+  const letGo = () => {
+    keys.clear();
+    drag = null;
+    pushing = false;
+    stick.classList.remove('held');
+    stick.style.cssText = knob.style.cssText = '';
+  };
+  const has = (...k: string[]) => k.some((x) => keys.has(x));
+  const steerNow = () => {
+    const key = Number(has('KeyD', 'ArrowRight')) - Number(has('KeyA', 'ArrowLeft'));
+    scene.helm.steer = clamp(key + (drag ? drag.dx / 46 : 0), -1, 1);
+    scene.helm.brake = has('KeyS', 'ArrowDown') || (!!drag && drag.dy > 48 && drag.dy > Math.abs(drag.dx));
+    scene.helm.turbo = pushing || has('Space', 'KeyW', 'ArrowUp', 'ShiftLeft');
+  };
+  const onKey = (e: KeyboardEvent) => {
+    if (e.type === 'keyup') { keys.delete(e.code); return; }
+    if (!m.el.classList.contains('sailing')) return;
+    if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) return pause();
+    if (e.code === 'KeyR' && !e.repeat) return again();
+    if (/^(Arrow|Space|Key[WASD]$|ShiftLeft)/.test(e.code)) { keys.add(e.code); e.preventDefault(); }
+  };
+  const away = () => { letGo(); pause(); };
+  const hidden = () => { if (document.hidden) away(); };
+  addEventListener('keydown', onKey, true);
+  addEventListener('keyup', onKey, true);
+  addEventListener('blur', letGo);
+  document.addEventListener('visibilitychange', hidden);
+  sea.addEventListener('pointerdown', (e) => {
+    if (drag) return;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 };
+    sea.setPointerCapture(e.pointerId);
+    // the stick jumps under the thumb, wherever that is
+    stick.classList.add('held');
+    stick.style.cssText = `left:${clamp(e.clientX - 52, 4, innerWidth - 108)}px;bottom:auto;top:${clamp(e.clientY - 52, 4, innerHeight - 108)}px`;
+  });
+  sea.addEventListener('pointermove', (e) => {
+    if (drag?.id !== e.pointerId) return;
+    drag.dx = e.clientX - drag.x;
+    drag.dy = e.clientY - drag.y;
+    // the origin follows a thumb that wanders off, so turning back is always immediate
+    if (Math.abs(drag.dx) > 60) { drag.x += drag.dx - Math.sign(drag.dx) * 60; drag.dx = Math.sign(drag.dx) * 60; }
+    knob.style.transform = `translate(${clamp(drag.dx, -44, 44)}px, ${clamp(drag.dy, -30, 44)}px)`;
+  });
+  for (const type of ['pointerup', 'pointercancel']) sea.addEventListener(type, (e) => {
+    if (drag?.id !== (e as PointerEvent).pointerId) return;
+    drag = null;
+    stick.classList.remove('held');
+    stick.style.cssText = knob.style.cssText = '';
+  });
+  turbo.addEventListener('pointerdown', (e) => { pushing = true; turbo.setPointerCapture(e.pointerId); });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) turbo.addEventListener(type, () => (pushing = false));
+  turbo.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  // ---------- the question ahead ----------
+
+  let repeated = false;
+  const again = () => { const q = scene.race.question; if (q?.say) speak(c, q.say); };
+
+  const onEvent = (e: RaceEvent) => {
+    if (e.type === 'ask') {
+      const q = e.question, colours = WAY_COLOURS[q.choices.length];
+      repeated = false;
+      ways = q.choices.map((x, i) => h('div', { style: `--way:${colours[i]}`, 'data-ok': import.meta.env.DEV ? String(x.ok) : null }, x.icon ? h('span', { class: 'pic' }, x.icon) : x.label));
+      ask.replaceChildren(
+        h('div', { class: 'race-task' }, q.say ? h('button', { class: 'speak', 'aria-label': 'Nghe lại', onclick: again }, '🔊') : null, h('span', {}, q.task)),
+        q.text ? h('div', { class: 'race-text' }, q.text) : '',
+        h('div', { class: 'race-ways' }, ...ways), h('div', { class: 'race-near' }, near));
+      ask.hidden = false;
+      again();
+    } else if (e.type === 'gate') {
+      ask.hidden = true;
+      const { word } = e.question, chosen = c.words.find((w) => w.id === e.question.choices[e.way].id);
+      const two = e.question.choices.length === 2;
+      if (!e.again && firstToday(c.save.games, `${e.question.skill}:${word.id}`)) {
+        applyAttempt(c.save, {
+          id: word.id, level: word.level, skill: e.question.skill, ok: e.ok, where: 'race', given: chosen?.en, expected: word.en,
+          // one in two is too easy to guess to say anything about ability, and a slip of the helm says nothing either
+          hinted: two, noEvidence: e.close,
+        });
+      }
+      const split = e.delta === null ? '' : h('small', {}, `${e.delta <= 0 ? '▲ nhanh hơn' : '▼ chậm hơn'} kỷ lục ${secondsText(e.delta)} giây`);
+      const what = `${word.icon} ${word.en} = ${word.vi}`;
+      if (e.ok) { sfx.good(); show('good', e.streak > 1 ? `✨ ${what} · x${e.streak}` : `✨ ${what}`, split); }
+      else { sfx.bad(); show('bad', `Đó là: ${what}`, split); if (canSpeak()) speak(c, word.en); }
+    } else if (e.type === 'pearl') sfx.pearl();
+    else if (e.type === 'rock' || e.type === 'edge') sfx.bump();
+    else if (e.type === 'lap') show('', '🏁 Vòng cuối! Nhanh hơn nào!');
+    else if (e.type === 'finish' || e.type === 'timeout') over();
+  };
+  scene.onEvent = onEvent;
+
+  let last = '';
+  let drawn = 0;
+  const draw = () => {
+    if (!open) return;
+    drawn = requestAnimationFrame(draw);
+    if (!m.el.classList.contains('sailing')) return;
+    steerNow();
+    const race = scene.race, b = race.boat;
+    const text = clockText(race.time * 1000);
+    if (text !== last) { clock.textContent = last = text; clock.classList.toggle('late', race.time > rules.limit - 15); }
+    const at = progress(race) * 100, g = race.ghost();
+    done.style.width = me.style.left = `${at}%`;
+    rival.hidden = g === null;
+    if (g !== null) rival.style.left = `${clamp(g / TOTAL, 0, 1) * 100}%`;
+    turbo.style.setProperty('--full', b.turbo.toFixed(2));
+    turbo.classList.toggle('on', b.turboOn);
+    turbo.classList.toggle('empty', b.turbo < 0.03);
+    if (race.question) {
+      const from = gateAt(band, race.gate) - b.s, k = clamp(from / (race.cruise * rules.lead), 0, 1), way = wayOf(b.lat, ways.length);
+      near.style.width = `${k * 100}%`;
+      ways.forEach((w, i) => w.classList.toggle('at', i === way));
+      // said once more on the run up, when there is time for it
+      if (!repeated && k < 0.5 && band !== 'sentence' && scene.running) { repeated = true; again(); }
+    }
+  };
+  draw();
+
+  // ---------- before, during and after ----------
+
+  const timers = new Set<number>();
+  const later = (f: () => void, ms: number) => { const id = window.setTimeout(() => { timers.delete(id); f(); }, ms); timers.add(id); };
+  const clearTimers = () => { timers.forEach(clearTimeout); timers.clear(); };
+
+  function countdown() {
+    letGo();
+    scene.showOff = false;
+    ask.hidden = true;
+    clearTimeout(flashTimer);
+    flash.replaceChildren();
+    m.el.classList.add('sailing');
+    (document.activeElement as HTMLElement | null)?.blur();
+    const beats = ['3', '2', '1', 'Go!'];
+    beats.forEach((text, i) => later(() => {
+      count.textContent = text;
+      count.classList.remove('beat');
+      void count.offsetWidth;
+      count.classList.add('beat');
+      if (i < 3) return sfx.count();
+      sfx.go();
+      scene.running = true;
+      if (document.hidden) pause();
+    }, i * 750));
+    later(() => (count.textContent = ''), 3 * 750 + 700);
+  }
+
+  const start = () => {
+    scene.restart(newRace());
+    countdown();
+  };
+
+  function pause() {
+    if (!scene.running || scene.race.over) return;
+    scene.running = false;
+    letGo();
+    m.el.classList.remove('sailing');
+    m.body.replaceChildren(
+      h('p', { class: 'prompt' }, '⏸ Tạm dừng'),
+      h('button', { class: 'primary', onclick: () => { m.el.classList.add('sailing'); (document.activeElement as HTMLElement | null)?.blur(); scene.running = true; again(); } }, 'Đua tiếp'),
+      h('div', { class: 'row' }, h('button', { class: 'ghost', onclick: start }, '↺ Đua lại từ đầu'), h('button', { class: 'ghost', onclick: leave }, 'Về bến')));
+    m.body.querySelector('button')!.focus();
+  }
+
+  function over() {
+    const race = scene.race, r = race.result();
+    const old = c.save.race.best[band]?.ms ?? null;
+    const record = keepBest(c.save.race.best, band, r);
+    c.save.race.runs++;
+    const pay = finish(c, 'race', r.finished);
+    r.finished ? sfx.quest() : sfx.bad();
+    ask.hidden = true;
+    show(r.finished ? 'good' : 'bad', r.finished ? '🏁 Về đích!' : '⏰ Hết giờ!');
+    c.commit();
+    later(() => {
+      scene.showOff = true;
+      m.el.classList.remove('sailing');
+      const g = goals(band, r.finished, r.ms, r.right);
+      const goal = (ok: boolean, text: string) => h('li', {}, `${ok ? '⭐' : '☆'} ${text}`);
+      m.body.replaceChildren(
+        h('div', { class: 'race-stars', role: 'img', 'aria-label': `${r.stars} trên 3 sao` }, ...[1, 2, 3].map((n) => h('i', { class: n <= r.stars ? 'on' : '' }, '★'))),
+        h('div', { class: 'race-time' }, r.finished ? fineText(r.ms) : 'Hết giờ mất rồi',
+          h('small', {}, !r.finished ? `Đi được ${Math.round(progress(race) * 100)}% đường đua. Nhặt ngọc để có Turbo nhé.`
+            : record ? (old ? `🏅 Kỷ lục mới! Nhanh hơn ${secondsText(old - r.ms)} giây` : '🏅 Kỷ lục đầu tiên của bạn') : `Kỷ lục ${fineText(old!)} · chậm hơn ${secondsText(r.ms - old!)} giây`)),
+        h('ul', { class: 'race-goals' }, goal(g.home, 'Về đích'), goal(g.ears, `Đúng ít nhất ${rightNeeded(band)}/${r.gates} cổng (bạn: ${r.right})`), goal(g.speed, `Dưới ${clockText(rules.par * 1000)}`)),
+        pay ? h('p', { class: 'instruction' }, `🎲 +${pay} 🪙`) : '',
+        h('div', { class: 'row' }, h('button', { class: 'primary', onclick: start }, '↺ Đua lại'), h('button', { class: 'ghost', onclick: leave }, 'Về bến')),
+        r.missed.length ? h('div', { class: 'race-missed' }, h('b', {}, 'Nghe lại những từ đã trượt'),
+          ...r.missed.map((w) => h('div', {}, speakButton(c, w.en), h('b', {}, w.en), h('span', { class: 'vi' }, w.vi)))) : '');
+      m.body.scrollTop = 0;
+      m.body.querySelector<HTMLElement>('.primary')!.focus({ preventScroll: true });
+    }, 1700);
+  }
+
+  function leave() {
+    if (!open) return;
+    open = false;
+    clearTimers();
+    clearTimeout(flashTimer);
+    cancelAnimationFrame(drawn);
+    removeEventListener('keydown', onKey, true);
+    removeEventListener('keyup', onKey, true);
+    removeEventListener('blur', letGo);
+    document.removeEventListener('visibilitychange', hidden);
+    world.setStage(null);
+    scene.dispose();
+    m.close();
+    c.commit();
+  }
+
+  const best = c.save.race.best[band];
+  const touch = matchMedia('(pointer: coarse)').matches;
+  m.body.replaceChildren(
+    h('ul', { class: 'race-how' },
+      h('li', {}, h('span', {}, '👂'), h('span', {}, canSpeak() ? `${BAND_VI[band]}, rồi lái qua cổng đúng để tăng tốc.` : 'Đọc chữ trên màn hình, rồi lái qua cổng đúng để tăng tốc.')),
+      h('li', {}, h('span', {}, touch ? '👆' : '⌨️'), h('span', {}, touch ? 'Kéo ngón tay sang trái, phải để lái. Kéo xuống để phanh.' : 'A D hoặc ← → để lái, S để phanh.')),
+      h('li', {}, h('span', {}, '🔥'), h('span', {}, `Nhặt ngọc vàng rồi giữ ${touch ? 'nút Turbo' : 'phím cách'} để vọt lên. Né đá ngầm!`))),
+    h('div', { class: 'race-time' }, h('small', {}, best ? `🏅 Kỷ lục ${fineText(best.ms)} · ${'★'.repeat(best.stars)}${'☆'.repeat(3 - best.stars)}. Thuyền mờ là lượt ấy.` : `Hai vòng quanh đảo, dưới ${clockText(rules.limit * 1000)}.`)),
+    h('div', { class: 'row' }, h('button', { class: 'primary big', onclick: () => countdown() }, 'Xuất phát'), h('button', { class: 'ghost', onclick: leave }, 'Về bến')));
+  m.body.querySelector<HTMLElement>('.primary')!.focus({ preventScroll: true });
+  if (import.meta.env.DEV) Object.assign(window, { __race: { scene, clear: clearTimers } });
+}

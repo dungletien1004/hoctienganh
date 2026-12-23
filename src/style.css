@@ -176,3 +176,49 @@ label.check { grid-template-columns: auto 1fr; gap: 10px; align-items: start; fo
 .card.picked { background: #ffe3a6; border-color: #b7860b; }
 .basket { background: #dff3e2; border-radius: 12px; padding: 6px 10px; margin-bottom: 6px; text-align: center; }
 .games-head { margin: 8px 0 0; font-size: 14px; color: #6b5b43; }
+.tower-status { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; justify-content: center; }
+.tower-row { display: grid; grid-template-columns: 64px 1fr; gap: 14px; align-items: stretch; }
+.tower-pic { position: relative; min-height: 190px; border-radius: 30px 30px 6px 6px; border: 3px solid #5b4a36; overflow: hidden; background: repeating-linear-gradient(#e8d9bd 0 17px, #cdb994 17px 19px); }
+.tower-pic i { position: absolute; left: 0; right: 0; font-style: normal; text-align: center; }
+.tower-fog { bottom: 0; background: linear-gradient(#8d93b000, #6d7396 40%); transition: height .8s; }
+.tower-best { border-top: 3px dashed #c98a00; }
+.tower-you { font-size: 22px; line-height: 24px; animation: tower-climb .6s ease-out; }
+@keyframes tower-climb { from { transform: translateY(18px); opacity: .4; } }
+.door.hard { border-color: #b7860b; background: #fff3d6; }
+@media (prefers-reduced-motion: reduce) { .tower-you { animation: none; } .tower-fog { transition: none; } }
+.cards.store { grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); }
+.cards.store { gap: 6px; }
+.cards.store .card { display: grid; justify-items: center; gap: 0; padding: 4px 2px; min-height: 0; line-height: 1.2; }
+.store-give { position: sticky; bottom: 0; }
+.cards.store .card:disabled { opacity: .75; }
+.store-ask { background: #fff3d6; border-radius: 12px; padding: 8px 10px; font-weight: 700; }
+.gate-rules { margin: 0; padding-left: 22px; font-weight: 700; }
+.gate-stop { color: #a33a2a; }
+.lamp-claims { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.lamp-claims .false { opacity: .45; text-decoration: line-through; }
+.lamp-claims .true { color: #23703c; }
+.lamp-sky { --dusk: 0; position: relative; overflow: hidden; border-radius: 16px; padding: 44px 6px 8px; color: #22324a;
+  background: linear-gradient(color-mix(in srgb, #8fd0f2, #59508f calc(var(--dusk) * 100%)), color-mix(in srgb, #e9f6ef, #ffb27a calc(var(--dusk) * 100%)) 62%, #5fa8b8 62%, #3f8296); transition: box-shadow .5s; }
+.lamp-sky.lit { box-shadow: 0 0 0 4px #ffd76a, 0 0 34px #ffd76a; }
+.lamp-sun { position: absolute; width: 30px; height: 30px; border-radius: 50%; background: #ffe27a; box-shadow: 0 0 18px #ffd76a; }
+.lamp-clock { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); background: #fffaf0e6; border-radius: 10px; padding: 2px 12px; font-size: 18px; }
+.lamp-row { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.lamp-act { --part: 0%; display: grid; justify-items: center; background: #fffaf0d9; border-radius: 12px; padding: 6px 2px 8px; position: relative; overflow: hidden; }
+.lamp-act span { font-size: 24px; white-space: nowrap; transition: transform .2s; }
+.lamp-act::after { content: ''; position: absolute; left: 0; bottom: 0; height: 5px; width: var(--part); background: #2f8f4e; }
+.lamp-slider { width: 100%; accent-color: #e8684a; height: 34px; }
+.friend { display: grid; gap: 6px; border-top: 1px solid #e5dac3; padding-top: 8px; }
+.momo-yard { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; background: linear-gradient(#cfeaf5 38%, #a9d58a 38%); border-radius: 12px; padding: 14px 4px 4px; }
+.momo-place { position: relative; display: grid; justify-items: center; }
+.momo-spot { font-size: 30px; line-height: 40px; position: relative; z-index: 1; }
+.momo-place small { background: #fffaf0d9; border-radius: 6px; padding: 0 5px; margin-top: 12px; }
+.momo-thing { position: absolute; font-size: 18px; z-index: 2; animation: tower-climb .4s ease-out; }
+.momo-thing.in { top: 11px; font-size: 15px; filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff); }
+.momo-thing.on { top: -13px; }
+.momo-thing.under { top: 32px; }
+.momo-thing.behind { top: -2px; right: 2px; z-index: 0; opacity: .8; }
+.momo-thing.next-to { top: 20px; right: -6px; }
+.momo-bird { position: absolute; left: -2px; top: -10px; font-size: 20px; z-index: 3; }
+.momo-goal { border: 2px dashed #b7860b; border-radius: 14px; padding: 6px; display: grid; gap: 4px; }
+.momo-ground { font-size: 14px; padding: 4px 2px; }
+.momo-words { gap: 4px; }

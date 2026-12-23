@@ -48,6 +48,11 @@ export const sfx = {
   awaken: () => play([523, 659, 784, 1047, 1319], 0.1, 0.55),
   quest: () => play([392, 523, 659, 784], 0.14, 0.6),
   wisp: () => play([311, 233, 175], 0.1, 0.4, 'sawtooth'),
+  // the race: short, so that they never cover the voice
+  pearl: () => play([1175], 0, 0.07, 'sine'),
+  bump: () => play([110, 82], 0.05, 0.16, 'triangle'),
+  count: () => play([392], 0, 0.18),
+  go: () => play([784, 1047], 0.05, 0.4),
 };
 
 /** Small sounds that tell where you are; called every few seconds, follows the music volume. */

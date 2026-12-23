@@ -1,4 +1,6 @@
-import { dailyBoard, finish, gamesLeft } from './ui/daily';
+import { dailyBoard, finish, gameCard, gamesLeft, gamesOf } from './ui/daily';
+import { friendEl } from './ui/friends';
+import { hasNews } from './game/friends';
 import type { Activity, Host } from './ui/activity';
 import type { GameId } from './game/daily';
 import { LETTER_AFTER } from './content/letter';
@@ -34,6 +36,8 @@ import type { Errand } from './game/jobs';
 import { dayKey, shuffle } from './core/util';
 import { daily, garden, LEVEL_NAMES, notebook, settings, shop, SHOP } from './ui/panels';
 import { map } from './ui/map';
+import { raceGame } from './ui/race';
+import { towerGame } from './ui/tower';
 import { creator, placementTest, titleScreen } from './ui/intro';
 
 const stored = load();
@@ -116,7 +120,8 @@ let errands: Errand[] = [];
 /** a daily game being walked through the island */
 let activity: Activity | null = null;
 
-function beginActivity(id: GameId, make: (host: Host) => Activity) {
+function beginActivity(id: GameId, make?: (host: Host) => Activity) {
+  if (!make) return id === 'tower' ? towerGame(ctx) : raceGame(ctx, world);
   endHunt();
   errands = [];
   if (placing) stopPlacing();
@@ -305,6 +310,10 @@ async function bossFight(zone: ZoneId) {
   commit();
 }
 
+/** Islanders with a story not yet heard, unless the main quest is waiting with them: that mark matters more. */
+const confidants = () => NPCS.filter((n) => hasNews(save, n.id, QUESTS) && !QUESTS.some((q) => q.main && q.npc === n.id && stateOf(q) === 'available'))
+  .map((n) => ({ npcId: n.id, badge: '💛' }));
+
 function commit() {
   if (started) {
     rollDay(save);
@@ -340,7 +349,7 @@ function commit() {
 function drawTracker() {
   // while putting things down the panel shrinks so the rings behind it stay visible
   tracker.classList.toggle('placing', !!placing);
-  world.setActors(activity?.actors?.() ?? []);
+  world.setActors(activity ? activity.actors?.() ?? [] : confidants());
   const quest = activeQuest();
   const walking = quest?.steps[save.quest!.step];
   world.setCarry(placing ? placing.queue[0].thing : walking?.type === 'find' ? walking.carry ?? null : null);
@@ -504,7 +513,7 @@ function ending() {
   m.body.append(
     h('p', { class: 'prompt' }, '“The island can speak again.”'),
     h('ul', { class: 'recap' },
-      gamesLeft(ctx) ? h('li', {}, `🎲 ${gamesLeft(ctx)} trò chơi mới hôm nay`) : '',
+      gamesLeft(ctx) ? h('li', {}, '🎲 Ba trò mới đang chờ ở Góc trò chơi') : '',
       h('li', {}, `🎨 ${words} từ đã trở lại`),
       h('li', {}, `📜 ${save.questsDone.length} nhiệm vụ đã hoàn thành`),
       h('li', {}, `📄 ${save.pages.length} trang sách đã đọc`),
@@ -560,6 +569,8 @@ async function interact() {
   if (target.kind === 'npc' && activity?.talk?.(target.id)) return void world.waveNpc(target.id);
   if (target.kind === 'garden') return garden(ctx);
   if (target.kind === 'arcade') return dailyBoard(ctx, beginActivity);
+  if (target.kind === 'boat') return raceGame(ctx, world);
+  if (target.kind === 'tower') return towerGame(ctx);
   if (target.kind === 'page') return readPage(ctx, PAGES.find((p) => p.id === target.id)!);
   if (target.kind === 'boss') return void (await bossFight(target.id as ZoneId));
   if (target.kind === 'word') return void (await wordOrb(target.id));
@@ -571,14 +582,15 @@ async function interact() {
   const offers = QUESTS.filter((q) => q.npc === npc.id && stateOf(q) === 'available').sort((a, b) => Number(b.main) - Number(a.main));
   speak(ctx, npc.greet.en);
   const m = modal(`${npc.name} · ${npc.roleVi}`);
-  m.body.append(
+  const draw = () => m.body.replaceChildren(
     h('div', { class: 'line' }, h('div', { class: 'en' }, speakButton(ctx, npc.greet.en), h('span', {}, npc.greet.en)), h('div', { class: 'vi' }, npc.greet.vi)),
     ...offers.map((q) => h('button', { class: 'option quest', onclick: () => {
       m.close();
       if (save.quest && save.quest.id !== q.id && !confirm('Bạn đang làm một nhiệm vụ khác. Bỏ dở để nhận nhiệm vụ này?')) return;
       void runQuest(q);
     } }, h('span', {}, `${q.main ? '❗' : '❔'} ${q.title.en}`), h('small', {}, `${q.title.vi} · ${LEVEL_NAMES[q.level]} · 🪙 ${q.reward.coins}`))),
-    offers.length ? '' : h('p', { class: 'hint' }, 'Hiện chưa có nhiệm vụ mới ở đây.'),
+    ...gamesOf(ctx, npc.id).map((g) => gameCard(ctx, g, m, beginActivity, draw)),
+    friendEl(ctx, npc, () => m.close()),
     h('button', { class: 'ghost', onclick: async () => {
       m.close();
       const ids = reviewQueue(save, knownIds, 4);
@@ -586,6 +598,7 @@ async function interact() {
       await practice(ctx, `💬 Trò chuyện ôn tập cùng ${npc.name}`, ids, { summary: true });
     } }, '💬 Ôn tập cùng nhau'),
   );
+  draw();
 }
 
 function wake(id: string) {
@@ -806,6 +819,8 @@ function frame(now: number) {
       const label = near.kind === 'npc' ? `💬 Nói chuyện với ${npcById(near.id).name}`
         : near.kind === 'garden' ? '🌱 Vào Vườn từ'
         : near.kind === 'arcade' ? '🎲 Góc trò chơi'
+        : near.kind === 'boat' ? '🚤 Đua thuyền'
+        : near.kind === 'tower' ? '🏰 Leo Tháp Sương'
         : near.kind === 'boss' ? '⚔️ Đấu Sương Chúa'
         : near.kind === 'page' ? '📄 Nhặt trang sách'
         : hunt ? '🎯 Chọn vật này'

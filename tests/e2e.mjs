@@ -18,7 +18,7 @@ page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 const shot = (name) => page.screenshot({ path: `test-results/${name}.png` });
 
-await page.goto(url);
+await page.goto(url, { timeout: 120000 }); // the first load is slow while the machine is busy
 await shot('01-title');
 await page.getByRole('button', { name: /Bắt đầu/ }).click();
 await page.getByRole('textbox').fill('Tester');

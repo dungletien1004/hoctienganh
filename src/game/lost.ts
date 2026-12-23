@@ -7,6 +7,8 @@ import { seeded, shuffled } from './daily';
 /** wrong calls and wrong answers allowed, together */
 export const LOST_TRIES = 3;
 export const CALL_RANGE = 8;
+/** nobody is found here: a visitor stands just off the spot, which at the fountain is in the water */
+const NOWHERE_TO_STAND: readonly SpotId[] = ['fountain'];
 
 export interface Lost {
   name: string;
@@ -24,7 +26,8 @@ export function makeLost(day: string, level: number, spots: readonly SpotId[]): 
   const rand = seeded(`lost:${day}`);
   const known = shuffled(spots.filter((s) => LOST_PLACES[s]), rand);
   if (known.length < 4) return null;
-  const [at, home, ...others] = known;
+  const at = known.find((s) => !NOWHERE_TO_STAND.includes(s))!;
+  const [home, ...others] = known.filter((s) => s !== at);
   const place = LOST_PLACES[at]!;
   return {
     name: LOST_PEOPLE[Math.floor(rand() * LOST_PEOPLE.length)],

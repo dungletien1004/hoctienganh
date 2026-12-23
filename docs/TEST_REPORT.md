@@ -13,3 +13,8 @@
 - `npm test`: 89/89. `npm run e2e`: 31/31 nhiệm vụ, không lỗi trang.
 - `npm run e2e:games`: 309/309 kiểm tra, chơi hết 11 trò ở 360×640, mức Pre-A1 và B1, tắt tiếng.
 - Cả hai chạy bằng Edge ẩn với SwiftShader. Đáp án lấy từ dữ liệu game, nên kết quả này chứng minh trò chơi chạy đúng, không chứng minh độ khó hay độ vui.
+
+## Cập nhật 2026-12-23, 10:48
+- `npm test`: 136/136. `npm run e2e`: 31/31 nhiệm vụ, không lỗi trang.
+- `npm run e2e:games`, 18 trò: B1 304/304. Pre-A1 lượt đầu hỏng 2 kiểm tra ở Momo làm theo lời; đã sửa và chạy lại riêng trò đó (18/18) cùng Tháp Sương (39/39), chưa chạy lại cả bộ Pre-A1.
+- Test bắt được một lỗi có từ trước: bấm Enter ở ô gõ thì bấm luôn nút Tiếp tục, người chơi không kịp thấy kết quả. Đã sửa ở mọi ô gõ.

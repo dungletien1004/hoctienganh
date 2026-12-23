@@ -5,7 +5,7 @@ import { drillChallenge, isCorrect, wordChallenge } from '../learning/challenge'
 import { stage } from '../learning/srs';
 import { applyAttempt } from '../game/rules';
 import { canRecognise, canSpeak, listen, sfx } from '../audio/audio';
-import { h, modal, toast } from './dom';
+import { onEnter, h, modal, toast } from './dom';
 import { level, speak, speakButton, viMode, type Ctx } from './context';
 import { levelIndex } from '../learning/proficiency';
 
@@ -99,7 +99,7 @@ export function ask(c: Ctx, ch: Challenge, body: HTMLElement, opts: { grade?: bo
 
     const typeBox = () => {
       const input = h('input', { type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: false, 'aria-label': 'Câu trả lời', placeholder: 'Gõ tiếng Anh…' });
-      input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && input.value.trim()) submit(input.value); });
+      onEnter(input, () => { if (input.value.trim()) submit(input.value); });
       const first = h('button', { class: 'ghost small', onclick: () => { hinted = true; input.value = ch.answer.slice(0, Math.ceil(ch.answer.length / 3)); input.focus(); } }, 'Gợi ý');
       area.append(input, h('div', { class: 'row' }, first, h('button', { class: 'primary', onclick: () => input.value.trim() && submit(input.value) }, 'Kiểm tra')));
       setTimeout(() => input.focus(), 30);

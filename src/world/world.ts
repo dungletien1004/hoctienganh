@@ -13,8 +13,10 @@ import { createFinale } from './finale';
 import { clamp, lerp, mulberry32 } from '../core/util';
 import { ZONES, type Npc, type SpotId, type Word, type ZoneId } from '../content/types';
 
-export interface Near { kind: 'npc' | 'word' | 'garden' | 'arcade' | 'boss' | 'page'; id: string; }
+export interface Near { kind: 'npc' | 'word' | 'garden' | 'arcade' | 'tower' | 'boat' | 'boss' | 'page'; id: string; }
 export interface MoveInput { x: number; y: number; }
+/** A game with a scene of its own, such as the boat race: it moves the camera, the island goes on living round `focus`. */
+export interface Stage { readonly focus: THREE.Vector3; update(dt: number, clock: number, camera: THREE.PerspectiveCamera): void; }
 
 interface WordObj { word: Word; node: THREE.Group; model: THREE.Group | null; icon: THREE.Sprite; label: THREE.Sprite | null; awake: boolean; x: number; z: number; }
 interface NpcObj { npc: Npc; ch: Character; mark: THREE.Sprite; markText: string; badge?: THREE.Sprite; badgeText?: string; x: number; z: number; home: [number, number]; block: { x: number; z: number; r: number }; }
@@ -781,8 +783,10 @@ export class World {
     if (npc && !(word && !word.awake && d(word.x, word.z) < d(npc.x, npc.z))) return { kind: 'npc', id: npc.npc.id };
     if (word) return { kind: 'word', id: word.word.id };
     if (d(...ARCADE) < 4.8) return { kind: 'arcade', id: 'arcade' };
+    if (d(...SPOT_POS.boat) < 5) return { kind: 'boat', id: 'boat' };
     for (const [id, b] of this.bosses) if (d(b.position.x, b.position.z) < 5.5) return { kind: 'boss', id };
     for (const [id, p] of this.pages) if (p.visible && d(p.position.x, p.position.z) < 2.6) return { kind: 'page', id };
+    if (d(...SPOT_POS.lighthouse) < 8) return { kind: 'tower', id: 'tower' };
     if (d(...SPOT_POS.garden) < 8) return { kind: 'garden', id: 'garden' };
     return null;
   }
@@ -848,9 +852,34 @@ export class World {
     if (this.goalRing) this.goalRing.visible = false;
   }
 
+  private stage: Stage | null = null;
+
+  /** Hand the picture over to a game; `setStage(null)` brings the player back where they stood. */
+  setStage<T extends Stage | null>(make: ((scene: THREE.Scene) => T) | null): T | null {
+    const next = make ? make(this.scene) : null;
+    this.stage = next;
+    this.player.root.visible = this.pet.root.visible = !next;
+    this.resize();
+    return next;
+  }
+
+  private playStage(stage: Stage, dt: number) {
+    stage.update(dt, this.clock, this.camera);
+    // sun, rain and birds follow the game, while the player's own place stays untouched
+    const home = this.pos;
+    this.pos = stage.focus;
+    this.updateEffects(dt);
+    this.updateSky();
+    this.life.update(dt, this.clock, this.pos, this.night);
+    this.fadeBigSigns();
+    this.playerInView.value.set(this.pos.x, 1.4, this.pos.z).applyMatrix4(this.camera.matrixWorldInverse);
+    this.pos = home;
+  }
+
   update(dt: number, input: MoveInput) {
     this.clock += dt;
     this.time += dt;
+    if (this.stage) return this.playStage(this.stage, dt);
     let speed = 0;
     const mag = Math.min(1, Math.hypot(input.x, input.y));
     if (this.frozen || mag > 0.08) this.stopWalking();

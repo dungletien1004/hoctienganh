@@ -3,7 +3,7 @@ import { firstToday } from '../game/daily';
 import { AXES, KIND_VI, KINDS, type Kind, type Option } from '../content/guest';
 import type { Line, SpotId } from '../content/types';
 import { fits, makeVisit, suggestion, complaint } from '../game/guest';
-import { seeded, shuffled, tokens } from '../game/daily';
+import { seeded, shuffled, loosePieces, plain } from '../game/daily';
 import { applyAttempt, openZones } from '../game/rules';
 import { levelIndex } from '../learning/proficiency';
 import { SPOT_POS, zoneAt } from '../world/layout';
@@ -59,9 +59,9 @@ export function guestActivity(c: Ctx, day: string, host: Host): Activity {
   /** The suggestion has to be said: put the sentence together. */
   const say = (o: Option, box: HTMLElement) => {
     const sentence = suggestion(o, lv);
-    const words = tokens(sentence);
+    const words = loosePieces(sentence, c.words);
     let bank = shuffled(words, seeded(`${day}:${sentence}`));
-    if (bank.join(' ') === sentence) bank = [...bank.slice(1), bank[0]];
+    if (plain(bank.join(' ')) === plain(sentence)) bank = [...bank.slice(1), bank[0]];
     const picks: number[] = [];
     let slipped = false;
     const paint = (note = '') => box.replaceChildren(
@@ -71,7 +71,7 @@ export function guestActivity(c: Ctx, day: string, host: Host): Activity {
         picks.push(k);
         if (picks.length < bank.length) return paint();
         const given = picks.map((i) => bank[i]).join(' ');
-        const ok = given === sentence;
+        const ok = plain(given) === plain(sentence);
         const target = word(o.wordId);
         if (target && !slipped && firstToday(c.save.games, `guest:grammar:${target.id}`)) applyAttempt(c.save, { id: target.id, level: target.level, skill: 'grammar', ok, hinted: false, given, expected: sentence, where: 'guest' });
         if (ok) { speak(c, sentence); return right(o); }

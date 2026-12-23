@@ -19,7 +19,8 @@ export const HALF = 10;
 
 const SAMPLES = 900;
 const START = Math.PI / 2 + 0.16; // just past the pier
-const radius = (a: number) => 119 + 7.5 * Math.sin(3 * a + 0.6) + 4.5 * Math.sin(5 * a + 2);
+// swings widest past the sea stacks and the whale off the lighthouse, and clear of the ship by the pier
+const radius = (a: number) => 116 + 5.5 * Math.sin(3 * a + 3.88) + 3.5 * Math.sin(5 * a + 5.42);
 
 const loop = (() => {
   const at = (i: number) => {
@@ -76,9 +77,9 @@ export interface BandRules {
   par: number; limit: number;
 }
 export const BANDS: Record<Band, BandRules> = {
-  picture: { gates: 12, slow: 13, fast: 16.5, lead: 5, twoWay: 4, par: 102, limit: 150 },
-  word: { gates: 13, slow: 14, fast: 18.5, lead: 5, twoWay: 2, par: 94, limit: 140 },
-  sentence: { gates: 11, slow: 14, fast: 18.5, lead: 7.5, twoWay: 1, par: 96, limit: 140 },
+  picture: { gates: 12, slow: 12.5, fast: 16, lead: 5, twoWay: 4, par: 106, limit: 150 },
+  word: { gates: 13, slow: 13, fast: 17.5, lead: 5, twoWay: 2, par: 100, limit: 140 },
+  sentence: { gates: 11, slow: 13, fast: 17.5, lead: 6.2, twoWay: 1, par: 100, limit: 140 },
 };
 
 export const gateAt = (band: Band, i: number) => ((i + 1) * TOTAL) / (BANDS[band].gates + 0.6);
@@ -105,9 +106,11 @@ export interface Question {
 
 /** Words a kind of race can use at all. */
 export const usable = (band: Band) => (w: Word): boolean =>
-  band === 'picture' ? !!w.icon
+  // “left” on a gate would read as a road sign, and so would a pointing hand
+  !['left', 'right'].includes(w.en) && (
+  band === 'picture' ? !!w.icon && !/[👆👇👈👉⬅➡⬆⬇]/u.test(w.icon)
     : band === 'word' ? w.en.length <= 16 && w.vi.length <= 24
-      : w.en.length <= 18 && w.ex.length <= 72 && !!blank(w.ex, w.en);
+      : w.en.length <= 18 && w.ex.length <= 72 && !!blank(w.ex, w.en));
 
 /** How easily two words are mistaken for each other by ear or eye: 0 nothing alike, 1 the same. */
 export function likeness(a: string, b: string): number {
@@ -134,7 +137,8 @@ export function makeQuestion(word: Word, words: readonly Word[], band: Band, way
   // spelling and hearing are tested against look-alikes, meaning against words of the same family
   const ranked = kind === 'look' || kind === 'gap'
     ? others.map((w) => ({ w, k: likeness(word.en, w.en) + rand() * 0.12 })).sort((a, b) => b.k - a.k).map((x) => x.w)
-    : others;
+    // abstract words of one family are often near-synonyms (regret, remorse), and a sentence may name a second thing
+    : band === 'sentence' ? others.filter((w) => w.topic !== word.topic && !blank(word.ex, w.en)) : others;
   const wrong: Word[] = [];
   for (const w of ranked) {
     if (wrong.length === ways - 1) break;
@@ -206,7 +210,7 @@ export interface Boat {
 }
 export type RaceEvent =
   | { type: 'ask'; question: Question }
-  | { type: 'gate'; index: number; question: Question; way: number; ok: boolean; streak: number; again: boolean; delta: number | null }
+  | { type: 'gate'; index: number; question: Question; way: number; ok: boolean; streak: number; again: boolean; /** wrong by less than a boat's width: a slip of the helm, not of the ear */ close: boolean; delta: number | null }
   | { type: 'pearl' | 'rock' | 'edge' | 'jump' | 'land' | 'lap' | 'finish' | 'timeout' };
 
 export interface RaceResult { finished: boolean; ms: number; right: number; gates: number; stars: number; splits: number[]; missed: Word[]; }
@@ -274,8 +278,17 @@ export class Race {
 
   step(dt: number, helm: Helm): RaceEvent[] {
     const out: RaceEvent[] = [];
-    if (this.over) return out;
     const b = this.boat;
+    if (this.over) {
+      // past the line the boat runs on and settles
+      b.v *= Math.exp(-dt * 0.7);
+      b.s += b.v * dt;
+      b.y = Math.max(0, b.y - dt * 4);
+      b.helm = b.boost = b.drag = b.safe = 0;
+      b.turboOn = false;
+      b.yaw *= Math.exp(-dt * 3);
+      return out;
+    }
     this.time += dt;
     const flying = b.y > 0.05;
 
@@ -363,7 +376,7 @@ export class Race {
           if (!this.missed.includes(q.word)) this.missed.push(q.word);
           if (!this.again) this.retry.push({ word: q.word, from: this.gate + 2 });
         }
-        out.push({ type: 'gate', index: this.gate, question: q, way, ok, streak: this.streak, again: this.again, delta: old === null ? null : ms - old });
+        out.push({ type: 'gate', index: this.gate, question: q, way, ok, streak: this.streak, again: this.again, close: !ok && [-1.4, 1.4].some((d) => q.choices[wayOf(b.lat + d, this.ways)].ok), delta: old === null ? null : ms - old });
         this.gate++;
         this.question = null;
       }

@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest';
+import { DRILLS } from '../src/content/drills';
+import { LEVELS } from '../src/content/types';
+import { WORDS } from '../src/content/words';
+import { newSave } from '../src/core/save';
+import { seeded } from '../src/game/daily';
+import { applyAttempt } from '../src/game/rules';
+import { atLanding, doors, floorLevel, newClimb, pass, takeCharm } from '../src/game/tower';
+
+const shelf = { words: WORDS, drills: DRILLS, voice: true };
+
+describe('the fog tower', () => {
+  it('offers two different doors on every floor of a long climb, for beginners and experts', () => {
+    for (const base of LEVELS) {
+      const s = newSave(), climb = newClimb(), rand = seeded(base);
+      while (climb.height < 60) {
+        const list = doors(s, climb, shelf, base, rand);
+        expect(list).toHaveLength(2);
+        expect(list[0].room).not.toBe(list[1].room);
+        expect(climb.used).not.toContain(list[0].id);
+        pass(climb, list[Math.floor(rand() * 2)], true);
+      }
+    }
+  });
+
+  it('never asks anyone to write a word they have not met', () => {
+    const s = newSave(), rand = seeded('new');
+    for (let i = 0; i < 200; i++) for (const d of doors(s, newClimb(), shelf, 'A2', rand)) expect(['write', 'context']).not.toContain(d.room);
+    for (const w of WORDS.filter((x) => x.level === 'A1')) applyAttempt(s, { id: w.id, level: w.level, skill: 'reading', ok: true });
+    const rooms = new Set(Array.from({ length: 200 }, () => doors(s, newClimb(), shelf, 'A2', rand).map((d) => d.room)).flat());
+    expect(rooms.has('write')).toBe(true);
+  });
+
+  it('gets harder on the way up and stops at the top level', () => {
+    expect(floorLevel(0, 'B1')).toBe('A2');
+    expect(floorLevel(3, 'B1')).toBe('B1');
+    expect(floorLevel(11, 'B1')).toBe('B2');
+    expect(floorLevel(500, 'B1')).toBe('C2');
+    expect(floorLevel(0, 'PreA1')).toBe('PreA1');
+  });
+
+  it('takes a shield before a heart, and ends when the hearts are gone', () => {
+    const climb = newClimb();
+    const door = { room: 'meaning', level: 'A1', climb: 2, id: 'x' } as const;
+    pass(climb, door, true); pass(climb, door, true); pass(climb, door, true);
+    expect(climb.height).toBe(6);
+    expect(atLanding(climb)).toBe(true);
+    takeCharm(climb, 'shield');
+    expect(atLanding(climb)).toBe(false);
+    expect([1, 2, 3, 4].map(() => pass(climb, door, false))).toEqual(['shielded', 'hurt', 'hurt', 'over']);
+    expect(climb.height).toBe(6);
+  });
+});

@@ -3,7 +3,7 @@ import { GROUP_PUZZLES, type GroupPuzzle } from '../content/daily';
 import { LEVELS, type Level, type Word } from '../content/types';
 import { levelIndex } from '../learning/proficiency';
 
-export type GameId = 'secret' | 'order' | 'dictation' | 'pairs' | 'groups' | 'radio' | 'mystery' | 'market' | 'guest' | 'kitchen' | 'journal' | 'lost';
+export type GameId = 'secret' | 'order' | 'dictation' | 'pairs' | 'groups' | 'radio' | 'mystery' | 'market' | 'guest' | 'kitchen' | 'journal' | 'lost' | 'race' | 'tower' | 'store' | 'gate' | 'lamp' | 'momo';
 export const GAME_PAY = 15;
 /** games a day that earn the bonus: enough for a visit, never the whole list */
 export const BONUS_GAMES = 3;

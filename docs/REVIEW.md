@@ -590,3 +590,47 @@ Test chưa kiểm: bấm micro, điện thoại thật, trò đang làm chưa co
 5. **Giới thiệu đúng lúc:** sau nhiệm vụ thứ hai, một lời của Momo kèm chấm đỏ trên "Thêm"/"Trò chơi"; khi mở Làng, toast nêu thêm "+3 trò mới".
 
 Việc 3 và 1 rẻ nhất mà đỡ ngợp nhiều nhất.
+
+## Lần 12 — người vào B1, và người chơi ngày thứ 7 (HEAD 6681e0e, 2026-12-23)
+
+Server riêng cổng 5203 từ `git archive` HEAD, Edge không đầu, tắt tiếng, màn 360×640.
+
+**Cách làm và giới hạn**
+- (a) Chơi 20 phút bằng script bấm giao diện thật: làm bài đầu vào (đúng đến B1, bỏ trên B1) rồi đi theo dòng nhiệm vụ. Đoạn đi bộ thay bằng chờ 6 giây rồi dịch chuyển. Script không đi đánh thức từ, và kẹt 4,5 phút cuối ở bài sắp xếp công thức vì không biết giải (lỗi của script, không phải của game).
+- (b) Từ save của người mới chơi 15 phút (lần 11), giả ngày bằng cách đổi `Date`. Ôn qua giao diện ở ngày +1 đến +3; ngày +4 đến +6 **không chạy được** (hết giờ); ngày +7 mở lời chào, góc trò chơi, mục tiêu, vườn, cửa hàng. Lặp đề: gọi trực tiếp hàm ra đề cho 14 ngày ở A1 và B1.
+- Cảm giác "hay/chán" là đánh giá của tôi, chưa hỏi người chơi thật.
+
+**Kết quả chính**
+- Bài đầu vào: 12 câu, khoảng 25 giây máy, xếp đúng B1.
+- 20 phút vai B1: 8 nhiệm vụ, 635 xu. Thẻ và câu hỏi đếm được: PreA1 16, A1 23, A2 11, **B1 0**. Câu B1 chỉ gặp trong hội thoại và bài viết của nhiệm vụ cầu.
+- Sau nhiệm vụ cầu (phút 8:47), mọi nhiệm vụ chính từ `q_library` trở đi đều khoá (đã kiểm bằng `questState`): Phố cổ đòi 40 từ đã đánh thức hoặc xếp B2. Bảng chỉ đường quay về "Chào hòn đảo" (Pre-A1), dù `q_side_fern_trail` (B1) đang mở.
+- Trong 42 từ rừng + nông trại không có từ B1 nào; B1 chỉ có 8 từ ở Phố cổ và 1 ở Hải đăng. Vì vậy đường mở Phố cổ toàn là từ PreA1–A2.
+- Ngày quay lại: lời chào chỉ nêu "Ôn 5 mục" và "lá thư có thêm nét chữ". Không nhắc góc trò chơi, trò hôm nay hay thưởng 3 trò. Đốm Sương có chặn ngay khi vừa vào.
+
+**Lặp đề trong 14 ngày** (số khác nhau)
+
+| Trò | A1 | B1 |
+|---|---|---|
+| Chữ bí mật | 14/14 | 14/14 |
+| Nhật ký | 14/14 | 10/14 (hết câu, lặp từ ngày 11) |
+| Bốn giỏ | 6/14 | 6/14 |
+| Bếp Nana | 5/14 | 7/14 |
+| Hàng ở chợ | 12 món, lượt nào cũng quay vòng | 12 món |
+| Khách phà (tên) | 11/14 | 11/14 |
+| Vụ mất đồ (đồ bị mất) | 4–5 món | 4–5 món |
+| Ghép câu / Nghe gõ (câu) | 63/70, 64/70 | 55/70, 64/70 |
+
+**Xu**: cửa hàng tổng 1010 xu, cộng đồ trang trí sân 20 xu/từ đã đánh thức. Thu nhập: 3 trò 70 + mục tiêu ngày 60 = khoảng 130/ngày, chưa kể nhiệm vụ (tổng 3405 xu). Người B1 có hơn nửa giá cả cửa hàng sau 20 phút, nên từ giữa game xu không còn gì đáng mua (suy ra từ bảng giá, chưa chơi đến đó).
+
+**Tối đa 8 việc, xếp theo tác động/công sức**
+
+| # | Việc | Tác động | Công |
+|---|---|---|---|
+| 1 | `nextMain`: khi không còn nhiệm vụ chính ở trình độ người chơi, chỉ nhiệm vụ phụ cùng trình độ, hoặc "Đánh thức thêm N từ để mở Phố cổ", không quay về Pre-A1 | Cao | Nhỏ |
+| 2 | Người xếp B1 được mở Phố cổ (hoặc hạ ngưỡng từ theo trình độ đã xếp). Hiện cốt truyện đứt sau 9 phút | Cao | Nhỏ, cần cân lại nhịp |
+| 3 | Lời chào ngày mới thêm một dòng và một nút: "⭐ Trò hôm nay: … · chơi 3 trò +25 🪙" | Cao | Nhỏ |
+| 4 | Thẻ từ và câu ôn của người B1 phải có B1: gói đánh thức hoặc "Gieo hạt" kèm 1–2 từ đúng trình độ; thêm từ B1 đặt ở Rừng | Cao | Vừa |
+| 5 | Thêm câu nhật ký B1 (ít nhất 14), công thức và giỏ để không quay vòng trong một tuần; đồ bị mất đổi theo trình độ | Vừa | Vừa (nội dung) |
+| 6 | Mốc theo ngày ghé (3, 7, 14): tặng đồ chỉ có ở mốc, hoặc một đoạn thư/kỷ niệm. Lá thư chỉ có 14 câu | Vừa | Vừa |
+| 7 | Chỗ tiêu xu lặp lại: đồ theo mùa/tuần (mỗi tuần 1–2 món đổi), vẫn mua bằng câu tiếng Anh | Vừa | Vừa |
+| 8 | Bài sắp xếp công thức: sau 2 lần sai nên tô bước đã đúng, tránh phải đoán lại từ đầu (chưa kiểm xem đã có gợi ý nào; cần người thử) | Thấp | Nhỏ |

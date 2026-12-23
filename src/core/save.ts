@@ -59,6 +59,10 @@ export interface SaveData {
   journal: { day: string; q: string; a: string }[];
   /** the echo race: runs sailed and the best finished one of each kind (game/race.ts) */
   race: { runs: number; best: Record<string, RaceBest> };
+  /** the fog tower: climbs started and the highest floor reached */
+  tower: { runs: number; best: number };
+  /** games played for each islander, and the ids of their stories already heard */
+  friends: { games: Record<string, number>; read: string[] };
 }
 
 export function newSave(): SaveData {
@@ -97,6 +101,8 @@ export function newSave(): SaveData {
     playSeconds: 0,
     journal: [],
     race: { runs: 0, best: {} },
+    tower: { runs: 0, best: 0 },
+    friends: { games: {}, read: [] },
   };
 }
 
@@ -115,6 +121,8 @@ export function migrate(raw: unknown): SaveData | null {
     streak: { ...base.streak, ...r.streak },
     games: { ...base.games, ...r.games },
     race: { ...base.race, ...r.race },
+    friends: { games: { ...r.friends?.games }, read: Array.isArray(r.friends?.read) ? r.friends.read : [] },
+    tower: { runs: Number(r.tower?.runs) || 0, best: Number(r.tower?.best) || 0 },
     settings: { ...base.settings, ...r.settings },
   };
   // a damaged or hand-edited file must not leave a field the game cannot read

@@ -21,7 +21,7 @@ dialogue (chọn lời đáp) · practice (luyện từ, ngữ pháp) · find (n
 Khu vực mở khi đủ số từ (`src/world/layout.ts`) hoặc khi bài đầu vào đạt cấp tương ứng.
 
 ## Nguyên tắc
-Sai thì giải thích và cho làm lại · mic luôn là tuỳ chọn · không đồng hồ đếm ngược.
+Sai thì giải thích và cho làm lại · mic luôn là tuỳ chọn · không đồng hồ đếm ngược khi trả lời câu hỏi (riêng Đua thuyền có giờ vì là trò đua, trả lời sai không bị trừ giờ mà chỉ chậm lại).
 
 ## Chưa làm
 Nhà ở và trang trí, chiến đấu boss, sự kiện, bảng xếp hạng, nhiều người chơi, tài khoản và đồng bộ.

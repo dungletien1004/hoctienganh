@@ -1,19 +1,26 @@
 # Lộ trình mở rộng gameplay
 
-Bắt đầu 2026-12-23. Hướng đi: ít trò hơn nhưng sâu hơn, mỗi khu trên đảo có lý do để tới, mọi trò dùng chung hệ thống học (`LEARNING_SYSTEM.md`).
+Bắt đầu 2026-12-23. Hướng đi: trò sâu, mỗi cư dân có lý do để ghé, mọi trò dùng chung hệ thống học (`LEARNING_SYSTEM.md`). Ý tưởng và điểm: `MINI_GAME_IDEAS.md`, `MINI_GAME_PRIORITY.md`; nguồn: `GAMEPLAY_RESEARCH.md`.
 
-## Vòng 1 (đang làm)
-- [x] Bộ chọn từ chung, theo dõi từ dùng được ở mấy trò, bớt chuỗi thẻ trong nhiệm vụ đầu (đã push)
-- [ ] Đua thuyền Tiếng Vọng: trò hành động 3D đầu tiên (phiên boat-race)
-- [ ] Lạc trong Sương (phiên research, đang sửa lỗi cuối)
-- [ ] Nghiên cứu, 50+ ý tưởng chấm điểm, 10 ý ưu tiên (phiên gameplay-research)
+## Vòng 1
+- [x] Bộ chọn từ chung, theo dõi từ dùng được ở mấy trò, bớt chuỗi thẻ trong nhiệm vụ đầu, Lạc trong Sương (đã push `77f8f1f`)
+- [x] Nghiên cứu 55 sản phẩm, 57 ý tưởng chấm điểm, 10 ý ưu tiên
+- [x] Tháp Sương (hải đăng): chọn cửa vừa sức hoặc khó, ba mạng, khó dần tới C2, chơi lại không giới hạn
+- [x] Kho của Rosa: a, the, another, the other, the others dẫn tới việc khác nhau (ý số 3)
+- [x] Trạm gác bến phà: đọc luật, chọn đúng người, tới B2 (ý số 2)
+- [x] Đèn thời gian: vặn buổi chiều tới lúc mọi câu cùng đúng, tới B2 (ý số 1)
+- [x] Tình bạn: 18 trò chia về 10 cư dân; giúp họ thì mở dần 30 câu chuyện ngắn A1–C1. Góc trò chơi chỉ còn nêu ba trò mỗi ngày
+- [x] Đua thuyền Tiếng Vọng: trò hành động 3D đầu tiên, hai vòng quanh đảo, Turbo, thuyền mờ của kỷ lục cũ
+- [x] Momo làm theo lời (ý số 4): tự dựng câu lệnh, Momo làm đúng từng chữ (bản đầu là sân vẽ, chưa làm trong cảnh 3D)
 - [ ] Đánh giá khắt khe toàn sản phẩm (phiên reviewer, `PLAYTEST_REPORT.md`)
 
-## Vòng 2 (chọn sau khi có nghiên cứu và đánh giá)
-Ứng viên của phiên chính, chờ đối chiếu điểm:
-- **Tháp Sương:** leo tầng, mỗi tầng một kỹ năng, càng cao càng khó, thua thì giữ phần thưởng đã có. Dành cho người giỏi và việc chơi lại lâu dài.
-- **Danh tiếng với cư dân:** giúp ai nhiều thì người đó mở chuyện riêng, giảm giá, tặng đồ.
-- **Khu ít việc nhất** theo đánh giá sẽ có hoạt động riêng trước.
+
+## Vòng 2
+Theo thứ tự ưu tiên, xem lại khi có `PLAYTEST_REPORT.md`:
+1. Sửa các lỗi và chỗ chán mà báo cáo chỉ ra.
+2. Đưa Momo làm theo lời và Trạm gác ra cảnh 3D thật.
+3. Cuộc gọi từ hải đăng (ý số 8) và Người đưa lời (ý số 9): nghe điều kiện, thuật lại.
+4. Danh tiếng dùng được vào việc khác: giảm giá, quà, cảnh riêng khi thân hẳn.
 
 ## Luật chọn
 Không làm trò mới khi trò đang có còn lỗi nặng. Trò nào không buộc hiểu tiếng Anh thì sửa hoặc bỏ. Không API trả phí, không asset ngoài chưa ghi phép.

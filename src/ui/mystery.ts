@@ -1,6 +1,6 @@
 import { SPOT_POS, zoneAt } from '../world/layout';
 import { ATTRS, answerLine, clueLine, fits, makeCase, questionFor, type Attr } from '../game/mystery';
-import { seeded, shuffled, tokens } from '../game/daily';
+import { seeded, shuffled, loosePieces, plain } from '../game/daily';
 import { openZones } from '../game/rules';
 import { levelIndex } from '../learning/proficiency';
 import { sfx } from '../audio/audio';
@@ -40,16 +40,16 @@ export function mysteryActivity(c: Ctx, day: string, host: Host): Activity {
   /** From A2 the question has to be put together before anyone answers it. */
   const ask = (question: string, box: HTMLElement, answer: () => void) => {
     if (lv < 2) return answer();
-    const words = tokens(question);
+    const words = loosePieces(question, c.words);
     let bank = shuffled(words, seeded(`${day}:${question}`));
-    if (bank.join(' ') === question) bank = [...bank.slice(1), bank[0]];
+    if (plain(bank.join(' ')) === plain(question)) bank = [...bank.slice(1), bank[0]];
     const chosen: number[] = [];
     const draw = () => box.replaceChildren(
       h('div', { class: 'built' }, chosen.map((k) => bank[k]).join(' ')),
       h('div', { class: 'row chips' }, ...bank.map((w, k) => h('button', { class: 'ghost', disabled: chosen.includes(k), onclick: () => {
         chosen.push(k);
         if (chosen.length < bank.length) return draw();
-        if (chosen.map((i) => bank[i]).join(' ') === question) return answer();
+        if (plain(chosen.map((i) => bank[i]).join(' ')) === plain(question)) return answer();
         sfx.bad();
         chosen.length = 0;
         draw();
