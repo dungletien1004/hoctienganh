@@ -169,7 +169,7 @@ export function shop(c: Ctx, onChange: () => void) {
 
 export function garden(c: Ctx) {
   const m = modal('🌱 Vườn từ');
-  const known = new Set([...c.words, ...c.drills].map((x) => x.id));
+  const known = new Set(c.words.map((x) => x.id));
   const planted = c.words.filter((w) => c.save.cards[w.id]);
   const due = dueIds(c.save.cards).filter((id) => known.has(id));
   const fresh = newWords(c.save, c.words, 5);
@@ -179,7 +179,7 @@ export function garden(c: Ctx) {
     h('button', { class: 'primary', disabled: !due.length && !planted.length, onclick: async () => {
       m.close();
       const ids = reviewQueue(c.save, known, 10);
-      const r = await practice(c, '💧 Tưới cây', ids);
+      const r = await practice(c, '💧 Tưới cây', ids, { summary: true });
       if (r.finished) toast(`Đã tưới ${r.total} cây, đúng ${r.right}.`);
     } }, due.length ? `💧 Tưới ${Math.min(10, due.length)} cây` : '💧 Ôn thêm cây yếu nhất'),
     h('button', { class: 'ghost', disabled: !fresh.length, onclick: async () => {

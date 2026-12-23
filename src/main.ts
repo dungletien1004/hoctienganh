@@ -290,6 +290,7 @@ async function bossFight(zone: ZoneId) {
   const r = await practice(ctx, `⚔️ Sương Chúa ở ${ZONE_INFO[zone].vi}`, [...words, ...drills].map((x) => x.id), {
     intro: h('div', {}, h('div', { class: 'big-icon' }, '🌪️'), h('p', {}, 'Sương Chúa gom hết những gì bạn đã trả lại cho khu này. Đúng từ 7 trên 10 để giải phóng nó.')),
     kinds: words.map((_, i) => (['recall', 'listen', 'spell'] as const)[i % 3]),
+    summary: true,
   });
   busy--;
   if (r.finished && r.total && r.right / r.total >= 0.7) {
@@ -315,7 +316,7 @@ function commit() {
   world.setPages(PAGES, new Set(save.pages));
   const open = openZones(save);
   world.setZones(open, zoneSaturation(WORDS, new Set(save.awakened)));
-  const due = dueIds(save.cards).filter((id) => knownIds.has(id)).length;
+  const due = dueIds(save.cards).filter((id) => WORDS.some((w) => w.id === id)).length;
   hudStats.replaceChildren(
     h('span', { title: 'Cấp nhân vật (không phải trình độ tiếng Anh)' }, `⭐ ${charLevel(save.xp)}`),
     h('span', { title: 'Mức tiếng Anh đang luyện' }, `🎓 ${LEVEL_NAMES[level(ctx)]}`),
@@ -414,7 +415,7 @@ function drawTracker() {
     tracker.replaceChildren(h('b', {}, `🌟 Làm ${ZONE_INFO[d.zone].vi} rực rỡ`),
       h('div', {}, `${d.strong}/${d.total} từ đã nhớ vững.`),
       d.due.length
-        ? h('button', { class: 'primary small', onclick: () => void practice(ctx, `🌟 ${ZONE_INFO[d.zone].vi}`, d.due).then(() => commit()) }, `Ôn ${d.due.length} từ đến hạn`)
+        ? h('button', { class: 'primary small', onclick: () => void practice(ctx, `🌟 ${ZONE_INFO[d.zone].vi}`, d.due, { summary: true }).then(() => commit()) }, `Ôn ${d.due.length} từ đến hạn`)
         : h('small', {}, 'Chưa có từ nào đến hạn. Mai quay lại nhé.'));
   } else {
     world.setMarker(null);
@@ -481,10 +482,11 @@ async function finishQuest(q: Quest) {
   save.coins += q.reward.coins;
   save.xp += q.reward.xp;
   if (q.reward.item) save.owned.push(q.reward.item);
-  sfx.awaken();
-  world.burst(world.pos.x, 2.5, world.pos.z);
   commit();
   await dialogue(ctx, npcById(q.npc), q.outro);
+  // after the talk, so the fireworks are not hidden behind it
+  sfx.awaken();
+  world.burst(world.pos.x, 2.5, world.pos.z);
   toast(`✅ ${q.title.vi} · +${q.reward.coins} 🪙 · +${q.reward.xp} XP`, 4500);
   if (q.id === 'q_last_letter') ending();
 }
@@ -577,7 +579,7 @@ async function interact() {
       m.close();
       const ids = reviewQueue(save, knownIds, 4);
       if (!ids.length) return toast('Hãy học vài từ trước đã nhé.');
-      await practice(ctx, `💬 Trò chuyện ôn tập cùng ${npc.name}`, ids);
+      await practice(ctx, `💬 Trò chuyện ôn tập cùng ${npc.name}`, ids, { summary: true });
     } }, '💬 Ôn tập cùng nhau'),
   );
 }
@@ -656,6 +658,7 @@ async function encounter(zone: ZoneId) {
   sfx.wisp();
   const r = await practice(ctx, '👻 Đốm Sương chặn đường!', ids, {
     intro: h('div', {}, h('div', { class: 'big-icon' }, '👻'), h('p', {}, 'Đốm Sương đang cố xoá trí nhớ của bạn. Nhớ lại đúng để xua nó đi!')),
+    summary: true,
   });
   busy--;
   if (r.finished && r.total && r.right / r.total >= 0.5) {
@@ -862,7 +865,7 @@ function welcomeBack() {
       storyOver(save) ? (save.afterDay !== dayKey() && save.afterLetter < LETTER_AFTER.length ? h('li', {}, '🕊️ Wren có câu thư mới (📅 Hôm nay)') : '')
         : h('li', {}, '✉️ Lá thư có thêm nét chữ (📅 Hôm nay)')),
     h('div', { class: 'row' },
-      due.length ? h('button', { class: 'primary', onclick: () => { m.close(); void practice(ctx, '🌱 Tưới lại từ cũ', due); } }, `Ôn ${due.length} mục`) : '',
+      due.length ? h('button', { class: 'primary', onclick: () => { m.close(); void practice(ctx, '🌱 Tưới lại từ cũ', due, { summary: true }); } }, `Ôn ${due.length} mục`) : '',
       h('button', { class: 'ghost', onclick: () => m.close() }, 'Để sau')),
   );
 }

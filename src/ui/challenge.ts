@@ -5,7 +5,7 @@ import { drillChallenge, isCorrect, wordChallenge } from '../learning/challenge'
 import { stage } from '../learning/srs';
 import { applyAttempt } from '../game/rules';
 import { canRecognise, canSpeak, listen, sfx } from '../audio/audio';
-import { h, modal } from './dom';
+import { h, modal, toast } from './dom';
 import { level, speak, speakButton, viMode, type Ctx } from './context';
 import { levelIndex } from '../learning/proficiency';
 
@@ -187,9 +187,10 @@ export function record(c: Ctx, ch: Challenge, r: Answer, rehearsal = false) {
 }
 
 /** `finished` is false if the player closed the panel early; answers already given still count. */
-export function practice(c: Ctx, title: string, ids: string[], opts: { intro?: Node; kinds?: Challenge['kind'][] } = {}): Promise<PracticeResult> {
+export function practice(c: Ctx, title: string, ids: string[], opts: { intro?: Node; kinds?: Challenge['kind'][]; summary?: boolean } = {}): Promise<PracticeResult> {
   return new Promise((resolve) => {
-    let right = 0, total = 0, closed = false, finished = false;
+    let right = 0, total = 0, streak = 0, closed = false, finished = false;
+    const before = c.save.coins;
     const m = modal(title, { onClose: () => { closed = true; c.commit(); resolve({ finished, right, total }); } });
     const run = async () => {
       if (opts.intro) {
@@ -214,6 +215,8 @@ export function practice(c: Ctx, title: string, ids: string[], opts: { intro?: N
         if (!item.retry) {
           total++;
           if (r.ok) right++;
+          streak = r.ok ? streak + 1 : 0;
+          if (streak >= 3) toast(`🔥 Đúng ${streak} liền!`, 1600);
           record(c, ch, r, rehearsal);
           c.commit();
         }
@@ -221,10 +224,21 @@ export function practice(c: Ctx, title: string, ids: string[], opts: { intro?: N
         if (!r.ok && tries < 3) {
           // missing the same sentence twice calls for another with the same grammar, not an echo
           const other = tries > 1 && drill ? c.drills.find((d) => d.point === drill.point && d.level === drill.level && d.id !== drill.id) : undefined;
+          // asked again at once, the answer is only remembered from a moment ago
+          const between = i === queue.length - 1 ? queue.find((q) => q.id !== item.id) : undefined;
+          if (between) queue.push({ id: between.id, retry: true, tries: 2 });
           queue.push({ id: other?.id ?? item.id, retry: true, kind: undefined, tries });
         }
       }
       finished = true;
+      if (opts.summary && total && !closed) {
+        const coins = c.save.coins - before;
+        await new Promise<void>((next) => m.body.replaceChildren(
+          h('div', { class: 'big-icon' }, right === total ? '🌟' : '🌱'),
+          h('p', { class: 'prompt' }, `Đúng ${right}/${total} câu ngay lần đầu${coins > 0 ? ` · +${coins} 🪙` : ''}`),
+          h('p', { class: 'vi' }, right === total ? 'Không sai câu nào!' : 'Những câu chưa đúng sẽ quay lại sớm.'),
+          h('button', { class: 'primary', onclick: () => next() }, 'Tiếp tục →')));
+      }
       m.close();
     };
     void run();

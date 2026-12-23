@@ -656,8 +656,9 @@ export class World {
   near(): Near | null {
     const d = (x: number, z: number) => Math.hypot(x - this.pos.x, z - this.pos.z);
     const npc = this.npcs.filter((n) => d(n.x, n.z) < 3.4).sort((a, b) => d(a.x, a.z) - d(b.x, b.z))[0];
-    if (npc) return { kind: 'npc', id: npc.npc.id };
     const word = this.words.filter((w) => d(w.x, w.z) < 2.6).sort((a, b) => d(a.x, a.z) - d(b.x, b.z))[0];
+    // a grey word the player is standing closer to wins over a neighbour a few steps off
+    if (npc && !(word && !word.awake && d(word.x, word.z) < d(npc.x, npc.z))) return { kind: 'npc', id: npc.npc.id };
     if (word) return { kind: 'word', id: word.word.id };
     for (const [id, b] of this.bosses) if (d(b.position.x, b.position.z) < 5.5) return { kind: 'boss', id };
     for (const [id, p] of this.pages) if (p.visible && d(p.position.x, p.position.z) < 2.6) return { kind: 'page', id };
