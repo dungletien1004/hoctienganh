@@ -75,6 +75,18 @@ async function run(level) {
     await interact();
   };
   const goSpot = async (spot) => { await closeAll(); await at((s) => window.__game.world.teleport(...window.__game.SPOT_POS[s]), spot); await wait(600); };
+  const touchThing = async (wordId) => {
+    await closeAll();
+    // stand on the side away from any neighbour, so the button offers the object
+    await at((id) => {
+      const g = window.__game;
+      const w = g.world.wordPositions().find((o) => o.id === id);
+      const n = [...g.world.npcs].sort((a, b) => Math.hypot(a.x - w.x, a.z - w.z) - Math.hypot(b.x - w.x, b.z - w.z))[0];
+      const d = Math.hypot(w.x - n.x, w.z - n.z) || 1;
+      g.world.teleport(w.x + ((w.x - n.x) / d) * 1.8, w.z + ((w.z - n.z) / d) * 1.8);
+    }, wordId);
+    await interact();
+  };
   const chips = async (words, root = '.chips') => {
     for (const w of words) await overlay().locator(`${root} button:not([disabled])`).filter({ hasText: new RegExp(`^${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) }).first().click();
   };
@@ -256,18 +268,7 @@ async function run(level) {
       const before = await tracker();
       if (task.kind === 'talk') await meet(task.id);
       else if (task.kind === 'go') await goSpot(task.id);
-      else {
-        await closeAll();
-        // stand on the side away from any neighbour, so the button offers the object
-        await at((id) => {
-          const g = window.__game;
-          const w = g.world.wordPositions().find((o) => o.id === id);
-          const n = [...g.world.npcs].sort((a, b) => Math.hypot(a.x - w.x, a.z - w.z) - Math.hypot(b.x - w.x, b.z - w.z))[0];
-          const d = Math.hypot(w.x - n.x, w.z - n.z) || 1;
-          g.world.teleport(w.x + ((w.x - n.x) / d) * 1.8, w.z + ((w.z - n.z) / d) * 1.8);
-        }, task.id);
-        await interact();
-      }
+      else await touchThing(task.id);
       await wait(300);
       check(before !== (await tracker()) || (await overlay().count()) > 0, `the ${task.kind} task did not count`);
       return task.kind;
@@ -355,6 +356,64 @@ async function run(level) {
     for (const o of visit.slice(1)) await suggest(o);
     await goSpot(visit[1].spot);
     await finished('guest', 'Khách chuyến phà');
+  });
+
+  await play('kitchen', 'Bếp Nana', async () => {
+    const dish = await at(async () => {
+      const [{ makeDish }, { reachableFood }, { ACTIONS }] = await Promise.all(['game/kitchen', 'ui/kitchen', 'content/kitchen'].map((p) => import(`/src/${p}.ts`)));
+      const t = window.__t, g = window.__game;
+      const d = makeDish(t.day(), t.levelIndex(t.lv()), reachableFood({ words: g.WORDS, save: g.save }));
+      return { needs: d.needs.map((n) => ({ word: n.word, qty: n.qty })), steps: d.actions.map((a) => `${ACTIONS[a].icon} ${ACTIONS[a].vi}`) };
+    });
+    const open = async () => {
+      await start('Bếp Nana');
+      await fits('recipe');
+      await button(/Đi lấy nguyên liệu/).click();
+      await wait();
+      await fits('tracker');
+    };
+    await open();
+    await touchThing(dish.needs[0].word);
+    const once = await reviews();
+    await closeAll();
+    await page.locator('.tracker').getByRole('button', { name: 'Thôi' }).click();
+    await open();
+    await touchThing(dish.needs[0].word);
+    check((await reviews()) === once, `the same ingredient counted twice after quitting and restarting (${once} → ${await reviews()})`);
+    // one of the first ingredient is already in the basket
+    for (const [i, need] of dish.needs.entries()) for (let k = i ? 0 : 1; k < need.qty; k++) await touchThing(need.word);
+    await meet('n_nana');
+    await fits('cooking');
+    for (const step of dish.steps) await overlay().locator('.card').filter({ hasText: step }).click();
+    await wait(1200);
+    await finished('kitchen', 'Bếp Nana');
+  });
+
+  await play('journal', 'Một câu cho hôm nay', async () => {
+    const sample = await at(async () => {
+      const { todaysQuestion } = await import('/src/game/journal.ts');
+      const t = window.__t;
+      return todaysQuestion(t.day(), t.levelIndex(t.lv()), window.__game.save.journal).sample;
+    });
+    const write = async (text) => {
+      const toTyping = button(/Tự gõ/);
+      if (await toTyping.count()) await toTyping.click();
+      await overlay().locator('input').fill(text);
+      await button('Ghi vào nhật ký').click();
+      await wait(300);
+      await fits('writing');
+    };
+    await start('Một câu cho hôm nay');
+    await fits('question');
+    // a sentence that starts wrongly is sent back, but its words may already count
+    await write(`Zz ${sample}`);
+    const once = await reviews();
+    await start('Một câu cho hôm nay');
+    await write(`Zz ${sample}`);
+    check((await reviews()) === once, 'the same word counted twice after reopening');
+    await write(sample);
+    check((await at(() => window.__game.save.journal.length)) === 1, 'the sentence was not kept in the diary once');
+    await finished('journal', 'Một câu cho hôm nay');
   });
 
   game = 'after reload';

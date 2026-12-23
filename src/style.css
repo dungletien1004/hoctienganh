@@ -175,3 +175,4 @@ label.check { grid-template-columns: auto 1fr; gap: 10px; align-items: start; fo
 .cards.four .card { min-height: 52px; font-size: 14px; padding: 2px; }
 .card.picked { background: #ffe3a6; border-color: #b7860b; }
 .basket { background: #dff3e2; border-radius: 12px; padding: 6px 10px; margin-bottom: 6px; text-align: center; }
+.games-head { margin: 8px 0 0; font-size: 14px; color: #6b5b43; }

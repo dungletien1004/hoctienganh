@@ -293,27 +293,40 @@ export function finish(c: Ctx, id: GameId, won = true): number {
 export function dailyBoard(c: Ctx, begin: (id: GameId, make: (host: Host) => Activity) => void) {
   const day = today(c);
   const m = modal('🎲 Góc trò chơi hôm nay', { wide: true });
+  const card = (g: Game) => {
+    const played = c.save.games.done.includes(g.id);
+    const mute = g.needsVoice && !canSpeak();
+    const locked = g.locked?.(c) ?? '';
+    return h('button', { class: 'option quest', disabled: played || mute || !!locked, onclick: () => {
+      if (g.start) {
+        m.close();
+        return begin(g.id, (host) => g.start!(c, day, host));
+      }
+      g.play!(c, m, day, (line) => {
+        const pay = finish(c, g.id);
+        c.commit();
+        if (pay) toast(`🎲 +${pay} 🪙`);
+        m.body.replaceChildren(h('div', { class: 'big-icon' }, '🎉'), h('p', { class: 'prompt' }, line),
+          h('button', { class: 'primary', onclick: menu }, 'Trò khác'));
+      });
+    } }, h('span', {}, `${played ? '✅ ' : ''}${g.name}`), h('small', {}, mute ? 'Máy này không có giọng đọc' : locked || g.hint));
+  };
+  // eleven games in one list is a wall: one stands out each day, the rest are sorted by how they are played
+  const sections = () => {
+    const ready = GAMES.filter((g) => !c.save.games.done.includes(g.id) && !g.locked?.(c) && !(g.needsVoice && !canSpeak()));
+    const star = ready.length ? shuffled(ready, seeded(`star:${day}`))[0] : undefined;
+    const rest = GAMES.filter((g) => g !== star);
+    const section = (title: string, list: readonly Game[]) => [h('h3', { class: 'games-head' }, title), ...list.map(card)];
+    return [
+      ...(star ? section('⭐ Trò hôm nay', [star]) : []),
+      ...section('🚶 Đi dạo trên đảo', rest.filter((g) => g.start)),
+      ...section('🪑 Chơi tại chỗ', rest.filter((g) => !g.start)),
+    ];
+  };
   const menu = () => {
     m.body.replaceChildren(
       h('p', {}, gamesLeft(c) ? 'Mỗi ngày một ván mới. Chơi trò nào cũng được, bỏ lỡ cũng không mất gì.' : 'Bạn đã chơi hết hôm nay. Mai có ván mới!'),
-      ...GAMES.map((g) => {
-        const played = c.save.games.done.includes(g.id);
-        const mute = g.needsVoice && !canSpeak();
-        const locked = g.locked?.(c) ?? '';
-        return h('button', { class: 'option quest', disabled: played || mute || !!locked, onclick: () => {
-          if (g.start) {
-            m.close();
-            return begin(g.id, (host) => g.start!(c, day, host));
-          }
-          g.play!(c, m, day, (line) => {
-            const pay = finish(c, g.id);
-            c.commit();
-            if (pay) toast(`🎲 +${pay} 🪙`);
-            m.body.replaceChildren(h('div', { class: 'big-icon' }, '🎉'), h('p', { class: 'prompt' }, line),
-              h('button', { class: 'primary', onclick: menu }, 'Trò khác'));
-          });
-        } }, h('span', {}, `${played ? '✅ ' : ''}${g.name}`), h('small', {}, mute ? 'Máy này không có giọng đọc' : locked || g.hint));
-      }),
+      ...sections(),
       h('p', { class: 'vi' }, `📮 Số ngày đã ghé: ${c.save.games.stamps}`),
     );
   };
