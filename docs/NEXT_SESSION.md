@@ -10,6 +10,9 @@ Yêu cầu của chủ dự án: làm liên tục, tự quyết; không Extra Us
 - **8. Biển hiệu**: 48 biển đứng trên đảo theo mức của từng khu (`src/world/signs.ts`, `src/game/signposts.ts`); sửa tại chỗ thì biển đổi sang câu đúng; sửa hết một khu thì khu ăn mừng. Đứng yên vài giây thì Momo mời "kể chuyện" (một lần mỗi ngày).
 - **9. Micro**: hỏi một lần ở việc nói được đầu tiên (thẻ từ thứ năm trở đi, hoặc đầu "Nói sao cho phải"), nói rõ giọng đi đâu (`micOffer` trong `ui/challenge.ts`).
 
+## Lượt chơi giả lập (không phải người thật)
+`docs/PLAYTEST_SIMULATED.md`: năm script đóng năm kiểu người học, 30 phút ước tính mỗi người (`node tests/playtest.mjs`, `ONLY=<tên>`, `MINUTES=<n>`). Đã sửa hai chỗ nó chỉ ra (thứ tự nhiệm vụ ở cư dân, báo dốc lặp lại). Sáu đề xuất còn lại ở cuối file đó chưa làm; đáng làm nhất: người C2 hết nhiệm vụ đúng mức sau khoảng 19 phút rồi bị chỉ về việc Pre-A1.
+
 ## Việc kế tiếp
 1. Việc 10: cho người thật chơi (5 người mất gốc, 2 người B2). Mọi phán đoán trong báo cáo cần việc này.
 2. Chưa kiểm bằng người hay máy thật: micro thật, điện thoại thật, iOS/Firefox. Lượt đánh thức ngoài đảo mới chỉ có script chơi; chưa biết người thật thấy vui hay thấy mất công đi.
@@ -17,6 +20,6 @@ Yêu cầu của chủ dự án: làm liên tục, tự quyết; không Extra Us
 4. Nội dung còn mỏng: Đèn thời gian và Kho của Rosa sinh đề bằng máy từ ít khung câu; Khách chuyến phà, Vụ mất đồ chưa soát số lượt mỗi mức.
 
 ## Test
-- Server mới sau mỗi lần sửa: `NO_HMR=1 node node_modules/vite/bin/vite.js --port <cổng> --strictPort --bypass-lock`, cổng đã dùng tới 5326. `ONLY=<id>` và `LEVEL=PreA1|B1|B2` cho `tests/e2e-games.mjs`. Không dùng `timeout` của Git Bash cho Node. Mỗi lúc tối đa hai trình duyệt.
+- Server mới sau mỗi lần sửa: `NO_HMR=1 node node_modules/vite/bin/vite.js --port <cổng> --strictPort --bypass-lock`, cổng đã dùng tới 5328. `ONLY=<id>` và `LEVEL=PreA1|B1|B2` cho `tests/e2e-games.mjs`. Không dùng `timeout` của Git Bash cho Node. Mỗi lúc tối đa hai trình duyệt.
 - **Chạy `npx vitest run` bằng PowerShell.** Qua Git Bash, có lúc mọi file cùng báo `Cannot read properties of undefined (reading 'config')` dù mã không đổi; cùng lúc đó PowerShell chạy đạt. Chưa rõ nguyên nhân.
 - Dừng server test bằng cổng: tìm tiến trình đang nghe cổng đó rồi tắt đúng nó. Máy còn phiên khác đang chạy Node, đừng tắt nhầm.

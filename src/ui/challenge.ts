@@ -191,7 +191,10 @@ export function ask(c: Ctx, ch: Challenge, body: HTMLElement, opts: { grade?: bo
 
     // admitting it beats a lucky guess: it counts as a miss and shows the answer
     const forgot = opts.grade !== false && ch.kind !== 'speak' ? h('button', { class: 'ghost small forgot', onclick: () => { forgot!.remove(); submit('—'); } }, '🤷 Chưa nhớ') : null;
-    body.replaceChildren(h('div', { class: 'challenge' }, ...head, area, forgot ?? '', feedback));
+    const box = h('div', { class: 'challenge' }, ...head, area, forgot ?? '', feedback);
+    // development only: lets the simulated players in tests/playtest.mjs know what a right answer is
+    if (import.meta.env.DEV) Object.assign(box.dataset, { answer: ch.answer, level: ch.level, kind: ch.kind });
+    body.replaceChildren(box);
     if (opts.grade === false) return;
   });
 }

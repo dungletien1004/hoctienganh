@@ -444,7 +444,7 @@ function drawTracker() {
     world.setMarker({ npc: next.npc });
     const gap = stretch(next.level, level(ctx));
     tracker.replaceChildren(h('b', {}, `❗ ${npcById(next.npc).name} cần bạn`), h('div', {}, next.hookVi),
-      gap >= 1 ? h('small', {}, `⛰️ Mức ${LEVEL_NAMES[next.level]}, cao hơn mức bạn đang luyện ${gap} bậc. Sẽ có gợi ý luyện trước.`) : '');
+      gap >= 1 ? h('small', {}, `⛰️ Mức ${LEVEL_NAMES[next.level]}, cao hơn mức bạn đang luyện ${gap} bậc.`) : '');
   } else if (storyOver(save) && dimmest(save, WORDS)) {
     const d = dimmest(save, WORDS)!;
     world.setMarker(null);
@@ -514,12 +514,15 @@ async function runQuest(q: Quest) {
 
 /** quests the player was already told are a climb, so the warning comes once */
 const warned = new Set<string>();
+/** a single band up is announced once for each level: said before every quest it stops being read */
+const warnedLevels = new Set<string>();
 
 /** Before a quest above the player's level: say so plainly and offer a short run-up. Nothing is locked. */
 function offerQuest(q: Quest) {
   const mine = level(ctx), gap = stretch(q.level, mine);
-  if (gap < 1 || warned.has(q.id) || save.quest?.id === q.id) return void runQuest(q);
+  if (gap < 1 || warned.has(q.id) || save.quest?.id === q.id || (gap === 1 && warnedLevels.has(q.level))) return void runQuest(q);
   warned.add(q.id);
+  warnedLevels.add(q.level);
   const ids = warmUp(q, save, WORDS, DRILLS, mine);
   const easier = QUESTS.find((x) => x.id !== q.id && stateOf(x) === 'available' && stretch(x.level, mine) < 1);
   const m = modal('⛰️ Việc này cao hơn mức của bạn');
@@ -644,7 +647,9 @@ async function interact() {
   world.waveNpc(npc.id);
   const active = activeQuest();
   if (active?.npc === npc.id && active.steps[save.quest!.step]?.type !== 'find') return runQuest(active);
-  const offers = QUESTS.filter((q) => q.npc === npc.id && stateOf(q) === 'available').sort((a, b) => Number(b.main) - Number(a.main));
+  // the quest the tracker points at comes first: a strong player must not find the beginner's quest on top
+  const pointed = nextMain()?.id;
+  const offers = QUESTS.filter((q) => q.npc === npc.id && stateOf(q) === 'available').sort((a, b) => Number(b.id === pointed) - Number(a.id === pointed) || Number(b.main) - Number(a.main));
   speak(ctx, npc.greet.en);
   const m = modal(`${npc.name} · ${npc.roleVi}`);
   const draw = () => m.body.replaceChildren(
