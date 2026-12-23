@@ -22,6 +22,7 @@ import { radioActivity } from './radio';
 import { mysteryActivity, neighbours } from './mystery';
 import { marketGame } from './market';
 import { guestActivity } from './guest';
+import { rulesButton, withRules } from './howto';
 import { journalGame } from './journal';
 import { kitchenActivity } from './kitchen';
 import { lostActivity, lostSpots } from './lost';
@@ -362,7 +363,7 @@ export function gameCard(c: Ctx, g: Game, m: Modal, begin: Begin, back: () => vo
   const played = c.save.games.done.includes(g.id);
   const mute = g.needsVoice && !canSpeak();
   const locked = g.locked?.(c) ?? '';
-  return h('button', { class: 'option quest', disabled: (played && !g.anytime) || mute || !!locked, onclick: () => {
+  return h('button', { class: 'option quest', disabled: (played && !g.anytime) || mute || !!locked, onclick: () => withRules(c, g.id, () => {
     if (g.anytime) {
       m.close();
       return begin(g.id);
@@ -371,14 +372,17 @@ export function gameCard(c: Ctx, g: Game, m: Modal, begin: Begin, back: () => vo
       m.close();
       return begin(g.id, (host) => g.start!(c, day, host));
     }
+    const rules = rulesButton(g.id);
+    m.el.querySelector('header .x')?.before(rules);
     g.play!(c, m, day, (line, won) => {
+      rules.remove();
       const pay = finish(c, g.id, won);
       c.commit();
       if (pay) toast(`🎲 +${pay} 🪙`);
       m.body.replaceChildren(h('div', { class: 'big-icon' }, '🎉'), h('p', { class: 'prompt' }, line),
         h('button', { class: 'primary', onclick: back }, 'Trò khác'));
     });
-  } }, h('span', {}, `${played ? '✅ ' : ''}${g.name}`), h('small', {}, mute ? 'Máy này không có giọng đọc' : locked || (played && g.anytime ? 'Chơi lại bao nhiêu lần cũng được' : g.hint)));
+  }) }, h('span', {}, `${played ? '✅ ' : ''}${g.name}`), h('small', {}, mute ? 'Máy này không có giọng đọc' : locked || (played && g.anytime ? 'Chơi lại bao nhiêu lần cũng được' : g.hint)));
 }
 
 /** What an islander has for the player to do, the unplayed ones first. */

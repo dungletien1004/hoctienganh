@@ -1,6 +1,6 @@
 import { firstToday } from '../game/daily';
-/** The ferry guest: ask what they like, suggest three things, walk to the place. */
-import { AXES, KIND_VI, KINDS, type Kind, type Option } from '../content/guest';
+/** The ferry guest: three needs, one at a time (ask, then suggest), then walk to the place. */
+import { AXES, KIND_ICON, KIND_VI, KINDS, type Kind, type Option } from '../content/guest';
 import type { Line, SpotId } from '../content/types';
 import { fits, makeVisit, suggestion, complaint } from '../game/guest';
 import { seeded, shuffled, loosePieces, plain } from '../game/daily';
@@ -11,8 +11,6 @@ import { sfx } from '../audio/audio';
 import { h, modal, toast, type Modal } from './dom';
 import { level, lineEl, speak, viMode, type Ctx } from './context';
 import type { Activity, Host } from './activity';
-
-const QUESTIONS = 5;
 
 export function guestActivity(c: Ctx, day: string, host: Host): Activity {
   const lv = levelIndex(level(c));
@@ -51,6 +49,7 @@ export function guestActivity(c: Ctx, day: string, host: Host): Activity {
 
   const right = (o: Option) => {
     chosen[o.kind] = o;
+    view = 'ask'; // each need starts with its own questions
     sfx.good();
     tell({ en: 'Oh, lovely! Thank you.', vi: 'Ôi, hay quá! Cảm ơn bạn.' });
     if (!target()) return draw();
@@ -113,30 +112,39 @@ export function guestActivity(c: Ctx, day: string, host: Host): Activity {
 
   const draw = () => {
     if (!m) return;
-    const tab = (id: typeof view, text: string) => h('button', { class: view === id ? 'primary' : 'ghost', 'aria-pressed': String(view === id), onclick: () => { view = id; reply = null; draw(); } }, text);
-    const body: HTMLElement[] = [...hello.map(line), h('div', { class: 'row' }, tab('ask', '❓ Hỏi'), tab('suggest', '💡 Gợi ý'))];
+    const kind = KINDS.find((k) => !chosen[k])!;
+    const go = (id: typeof view, text: string, cls: string) => h('button', { class: cls, onclick: () => { view = id; reply = null; draw(); } }, text);
+    const body: HTMLElement[] = [
+      h('div', { class: 'instruction' }, `🎯 Chọn giúp ${visit.name} 3 thứ. Mỗi thứ: hỏi ${visit.name} thích gì, rồi chọn thứ hợp ý.`),
+      h('div', { class: 'row guest-steps' }, ...KINDS.map((k) => h('span', { class: k === kind ? 'now' : '' }, `${chosen[k] ? '✅' : KIND_ICON[k]} ${chosen[k]?.name ?? KIND_VI[k]}`))),
+      ...(kind === KINDS[0] && view === 'ask' ? hello.map(line) : []),
+      ...(reply ? [line(reply)] : []),
+      h('p', {}, h('b', {}, `${KINDS.indexOf(kind) + 1}/3 · ${KIND_VI[kind]}? ${view === 'ask' ? `Hỏi ${visit.name} đã nhé.` : `Chọn thứ hợp ý ${visit.name}.`}`)),
+    ];
     if (view === 'ask') {
-      const left = QUESTIONS - heard.length;
+      const form = lv >= 2 ? 1 : 0;
+      const asked = heard.filter((x) => x.kind === kind);
+      const all = asked.length === AXES[kind].length;
       body.push(
-        ...heard.map((x) => h('div', {}, h('small', {}, `You: ${x.q}`), line(x.a))),
-        h('p', { class: 'vi' }, left ? `Còn ${left} câu hỏi.` : 'Hết câu hỏi rồi, gợi ý thôi.'),
-        ...KINDS.flatMap((kind) => AXES[kind].map((a, i) => {
-          const q = a.ask[lv >= 2 ? 1 : 0];
-          return h('button', { class: 'option', disabled: !left || heard.some((x) => x.q === q), onclick: () => ask(kind, i as 0 | 1) }, q);
-        })),
+        // an answer takes the place of its question, so nothing dead is left on the panel
+        ...AXES[kind].map((a, i) => {
+          const q = a.ask[form], x = asked.find((y) => y.q === q);
+          return x
+            ? h('div', {}, h('small', {}, `Bạn hỏi: ${q}`), line(x.a))
+            : h('button', { class: 'option ask', onclick: () => ask(kind, i as 0 | 1) }, h('span', {}, `❓ ${q}`), viMode(c) === 'show' ? h('small', { class: 'vi' }, a.askVi[form]) : '');
+        }),
+        h('div', { class: 'row' }, go('suggest', all ? '💡 Gợi ý cho khách' : '💡 Gợi ý luôn', all ? 'primary' : 'ghost')),
       );
     } else {
-      const kind = KINDS.find((k) => !chosen[k])!;
       const box = h('div', { class: 'say' });
       const known = [...(visit.hint.kind === kind ? [hello[1]] : []), ...heard.filter((x) => x.kind === kind).map((x) => x.a)];
       body.push(
-        ...(reply ? [line(reply)] : []),
-        h('p', {}, h('b', {}, `${KINDS.indexOf(kind) + 1}/3 · ${KIND_VI[kind]}?`)),
-        ...(gentle ? [h('div', { class: 'known' }, h('small', {}, known.length ? `📝 ${visit.name} đã nói:` : `📝 Bạn chưa hỏi gì về việc này. Bấm ❓ Hỏi để hỏi ${visit.name}.`), ...known.map(line))] : []),
+        ...(gentle ? [h('div', { class: 'known' }, h('small', {}, known.length ? `📝 ${visit.name} đã nói:` : '📝 Bạn chưa hỏi gì về việc này. Bấm “Quay lại hỏi” nhé.'), ...known.map(line))] : []),
         ...visit.choices[kind].filter((o) => !refused.has(o.name)).map((o) => h('button', { class: 'option quest', onclick: () => suggest(o) },
           h('span', {}, o.name), h('small', {}, card(o).map((x) => x.en).join(' · ')),
           viMode(c) === 'show' ? h('small', { class: 'vi' }, `${o.vi}: ${card(o).map((x) => x.vi.replace(/\.$/, '')).join(', ')}`) : '')),
         box,
+        h('div', { class: 'row' }, go('ask', '❓ Quay lại hỏi', 'ghost small')),
       );
     }
     m.body.replaceChildren(...body);

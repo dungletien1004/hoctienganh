@@ -894,6 +894,7 @@ window.__persona = async function (cfg) {
       if (!entry || entry.disabled) { games.push({ name, played: false, why: entry ? entry.querySelector('small').textContent : 'không có trên bảng' }); continue; }
       const st = { n: 0, tried: 0, total: 0, right: 0 }, before = { clock, reviews: g.save.daily.reviews, coins: g.save.coins };
       entry.click();
+      document.querySelector('.howto .primary')?.click();
       let stuck = 0;
       // games in a panel are handed the panel; games out on the island are called with or without one
       const outdoors = ['Tháp Sương', 'Người đưa lời', 'Lạc trong Sương', 'Vụ mất đồ', 'Đài Tiếng Vọng', 'Khách chuyến phà', 'Bếp Nana', 'Đua thuyền'].includes(name);

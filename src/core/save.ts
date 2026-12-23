@@ -53,7 +53,7 @@ export interface SaveData {
   daily: { day: string; reviews: number; awakened: number; wisps: number; claimed: boolean; jobs: number };
   streak: { last: string; days: number };
   /** daily games finished on `day`, and how many days had at least one */
-  games: { day: string; done: string[]; stamps: number; /** items already answered today */ tried: string[]; /** words drawn for each game today, so reopening gives the same round */ rounds: Record<string, string[]> };
+  games: { day: string; done: string[]; stamps: number; /** items already answered today */ tried: string[]; /** words drawn for each game today, so reopening gives the same round */ rounds: Record<string, string[]>; /** games whose rules have been read */ known: string[] };
   settings: { music: number; sfx: number; voiceRate: number; viHints: 'auto' | 'always' | 'never'; quality: 'high' | 'low'; mic: boolean; bigText: boolean; /** the player has been asked once whether to turn the microphone on */ micAsked: boolean };
   playSeconds: number;
   /** the island diary: one answered question a day */
@@ -99,7 +99,7 @@ export function newSave(): SaveData {
     shifts: 0,
     daily: { day: dayKey(), reviews: 0, awakened: 0, wisps: 0, claimed: false, jobs: 0 },
     streak: { last: '', days: 0 },
-    games: { day: '', done: [], stamps: 0, tried: [], rounds: {} },
+    games: { day: '', done: [], stamps: 0, tried: [], rounds: {}, known: [] },
     settings: { music: 0.35, sfx: 0.7, voiceRate: 0.9, viHints: 'auto', quality: 'high', mic: false, bigText: false, micAsked: false },
     playSeconds: 0,
     journal: [],

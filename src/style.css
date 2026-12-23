@@ -90,6 +90,12 @@ label.check { grid-template-columns: auto 1fr; gap: 10px; align-items: start; fo
 .option small { color: var(--muted); margin-left: auto; }
 .option.quest { flex-direction: column; align-items: flex-start; gap: 0; height: auto; white-space: normal; }
 .option.quest small { margin-left: 0; }
+.option.ask { flex-direction: column; align-items: flex-start; gap: 0; height: auto; white-space: normal; }
+.option.ask small { margin-left: 0; }
+.modal header h2 { flex: 1; }
+.howto ol { margin: 0; padding-left: 22px; display: grid; gap: 10px; }
+.guest-steps span { font-size: 13px; color: var(--muted); }
+.guest-steps .now { color: inherit; font-weight: 700; }
 .option.right { border-color: var(--ok); background: #e3f6ec; opacity: 1; }
 .option.wrong { border-color: var(--no); background: #fdeaec; animation: shake .25s 2; }
 .opt-icon { font-size: 26px; }

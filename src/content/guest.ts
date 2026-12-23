@@ -11,6 +11,7 @@ export const GUESTS: readonly (readonly [name: string, from: string])[] = [
 
 export type Kind = 'food' | 'place' | 'activity';
 export const KINDS: readonly Kind[] = ['food', 'place', 'activity'];
+export const KIND_ICON: Record<Kind, string> = { food: '🍜', place: '📍', activity: '🎈' };
 export const KIND_VI: Record<Kind, string> = { food: 'Ăn, uống gì', place: 'Đi đâu', activity: 'Làm gì' };
 
 const l = (en: string, vi: string): Line => ({ en, vi });
@@ -18,6 +19,7 @@ const l = (en: string, vi: string): Line => ({ en, vi });
 export interface Axis {
   /** A1 asks "Do you like…?", from A2 "Would you like…?" */
   ask: [a1: string, a2: string];
+  askVi: [a1: string, a2: string];
   /** index 0 is the "no" side, 1 the "yes" side */
   answer: [a1: [Line, Line], a2: [Line, Line]];
   /** what the guest lets slip while saying hello */
@@ -33,6 +35,7 @@ export const AXES: Record<Kind, [Axis, Axis]> = {
   food: [
     {
       ask: ['Do you like hot things?', 'Would you like something hot?'],
+      askVi: ['Bạn có thích đồ nóng không?', 'Bạn muốn thứ gì nóng không?'],
       answer: [
         [l('No, I don’t. I like cold things.', 'Không, mình thích đồ lạnh.'), l('Yes, I do. I like hot things.', 'Có, mình thích đồ nóng.')],
         [l('No, I wouldn’t. I’d like something cold.', 'Không, mình muốn thứ gì lạnh.'), l('Yes, I would. Something hot, please.', 'Có, cho mình thứ gì nóng.')],
@@ -44,6 +47,7 @@ export const AXES: Record<Kind, [Axis, Axis]> = {
     },
     {
       ask: ['Are you thirsty?', 'Would you like a drink?'],
+      askVi: ['Bạn có khát không?', 'Bạn muốn uống gì không?'],
       answer: [
         [l('No, I’m not. I am hungry.', 'Không, mình đói.'), l('Yes, I am. I am very thirsty.', 'Có, mình khát lắm.')],
         [l('No, thanks. I’d like something to eat.', 'Không, mình muốn ăn gì đó.'), l('Yes, please. A drink would be lovely.', 'Có, được uống gì đó thì tuyệt.')],
@@ -57,6 +61,7 @@ export const AXES: Record<Kind, [Axis, Axis]> = {
   place: [
     {
       ask: ['Do you like quiet places?', 'Would you like a quiet place?'],
+      askVi: ['Bạn có thích chỗ yên tĩnh không?', 'Bạn muốn một chỗ yên tĩnh không?'],
       answer: [
         [l('No, I don’t. I like busy places.', 'Không, mình thích chỗ đông vui.'), l('Yes, I do. I like quiet places.', 'Có, mình thích chỗ yên tĩnh.')],
         [l('No, I wouldn’t. I’d like a busy place.', 'Không, mình muốn chỗ đông vui.'), l('Yes, I would. Somewhere quiet, please.', 'Có, chỗ nào yên tĩnh nhé.')],
@@ -68,6 +73,7 @@ export const AXES: Record<Kind, [Axis, Axis]> = {
     },
     {
       ask: ['Do you like the water?', 'Would you like to be near the water?'],
+      askVi: ['Bạn có thích nước không?', 'Bạn muốn ở gần nước không?'],
       answer: [
         [l('No, I don’t. I like dry places.', 'Không, mình thích chỗ khô ráo.'), l('Yes, I do. I love the water.', 'Có, mình rất thích nước.')],
         [l('No, I wouldn’t. No more water today!', 'Không, hôm nay đủ nước rồi!'), l('Yes, I would. I love the water.', 'Có, mình rất thích nước.')],
@@ -81,6 +87,7 @@ export const AXES: Record<Kind, [Axis, Axis]> = {
   activity: [
     {
       ask: ['Do you like to move?', 'Would you like to move around?'],
+      askVi: ['Bạn có thích vận động không?', 'Bạn muốn đi lại, vận động không?'],
       answer: [
         [l('No, I don’t. I like to sit still.', 'Không, mình thích ngồi yên.'), l('Yes, I do. I like to move.', 'Có, mình thích vận động.')],
         [l('No, I wouldn’t. I’d like to sit still.', 'Không, mình muốn ngồi yên.'), l('Yes, I would. I need to move.', 'Có, mình cần vận động.')],
@@ -92,6 +99,7 @@ export const AXES: Record<Kind, [Axis, Axis]> = {
     },
     {
       ask: ['Do you like doing things with friends?', 'Would you like some company?'],
+      askVi: ['Bạn có thích làm gì đó cùng bạn bè không?', 'Bạn muốn có người đi cùng không?'],
       answer: [
         [l('No, not today. I like to be alone.', 'Hôm nay thì không. Mình thích một mình.'), l('Yes, I do. Friends are fun.', 'Có, có bạn vui mà.')],
         [l('No, thanks. I’d like to be alone.', 'Không, mình muốn ở một mình.'), l('Yes, please. I’d love some company.', 'Có, mình rất muốn có người cùng.')],

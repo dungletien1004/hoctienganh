@@ -58,7 +58,19 @@ async function run(level) {
     if (await more.count()) await more.click();
   };
   const entry = (name) => page.locator('.overlay button.option').filter({ has: page.locator('span', { hasText: name }) });
-  const start = async (name) => { await openBoard(); await fits('board'); await entry(name).click(); await wait(); };
+  const shown = new Set();
+  const start = async (name) => { await openBoard(); await fits('board'); await entry(name).click(); await wait();
+    // the rules come up before the first go and never by themselves again
+    const rules = page.locator('.overlay.howto'), first = !shown.has(name);
+    if (await rules.count()) {
+      check(first, 'the rules came up twice');
+      await fits('rules');
+      await page.screenshot({ path: `test-results/rules-${level}-${game}.png` });
+      await rules.getByRole('button', { name: /Bắt đầu/ }).click();
+      await wait();
+    } else check(!first || ['Tháp Sương', 'Đua thuyền', 'Kho của Rosa', 'Trạm gác', 'Đèn thời gian', 'Momo'].some((n) => name.includes(n)), 'opened without its rules');
+    shown.add(name);
+  };
   /** the game is over: one reward, marked done, and no way to play it for pay again */
   const finished = async (id, name) => {
     await wait(400);
@@ -364,10 +376,12 @@ async function run(level) {
       await start('Khách chuyến phà');
       await meet('n_marlo');
       await fits('asking');
+      await page.screenshot({ path: `test-results/guest-ask-${level}.png` });
       await overlay().locator('button.option:not([disabled])').first().click();
       await fits('answer');
       await button(/Gợi ý/).click();
       await fits('suggesting');
+      await page.screenshot({ path: `test-results/guest-suggest-${level}.png` });
     };
     await open();
     await suggest(visit[0]);
@@ -384,7 +398,14 @@ async function run(level) {
     check((await cards.count()) === (gentle ? 3 : 4), `${await cards.count()} cards left after a refusal`);
     await suggest(visit[0]);
     check((await reviews()) === once, `the same suggestion counted twice after quitting and restarting (${once} → ${await reviews()})`);
-    for (const o of visit.slice(1)) await suggest(o);
+    for (const o of visit.slice(1)) {
+      // each need opens with its own two questions; an answered one leaves no dead button
+      { const n = await overlay().locator("button.option.ask").count(); check(n === 2, `the next need started with ${n} questions: ${(await overlay().innerText()).slice(0, 600)}`); };
+      while (await overlay().locator('button.option.ask').count()) await overlay().locator('button.option.ask').first().click();
+      await fits('both answers');
+      await button(/Gợi ý/).click();
+      await suggest(o);
+    }
     await goSpot(visit[1].spot);
     await finished('guest', 'Khách chuyến phà');
   });

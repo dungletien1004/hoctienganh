@@ -47,6 +47,7 @@ import { dayKey, shuffle } from './core/util';
 import { daily, garden, LEVEL_NAMES, notebook, settings, shop, WEARABLE } from './ui/panels';
 import { map } from './ui/map';
 import { raceGame } from './ui/race';
+import { rulesButton } from './ui/howto';
 import { towerGame } from './ui/tower';
 import { creator, placementTest, titleScreen } from './ui/intro';
 
@@ -145,7 +146,7 @@ function beginActivity(id: GameId, make?: (host: Host) => Activity) {
   errands = [];
   if (placing) stopPlacing();
   const over = () => { activity = null; drawTracker(); };
-  activity = make({
+  const game = make({
     where: (id) => world.wordPositions().find((p) => p.id === id) ?? null,
     redraw: () => drawTracker(),
     quit: over,
@@ -157,6 +158,7 @@ function beginActivity(id: GameId, make?: (host: Host) => Activity) {
       m.body.append(h('p', { class: 'prompt' }, line), pay ? h('p', {}, `🎲 +${pay} 🪙`) : '', h('button', { class: 'primary', onclick: m.close }, 'Tuyệt'));
     },
   });
+  activity = { ...game, panel: () => [...game.panel(), rulesButton(id)] };
   drawTracker();
 }
 let errandHinted = false;
