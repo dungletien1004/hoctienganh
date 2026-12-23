@@ -29,7 +29,8 @@ await page.getByRole('button', { name: /mới bắt đầu/ }).click();
 await page.waitForTimeout(1500);
 await shot('02-harbor');
 // random wisp encounters would interrupt scripted clicks
-await page.evaluate(() => { window.__game.world.onWisp = () => {}; });
+// so would a cart tipping over at a random moment (it has its own test in e2e-games)
+await page.evaluate(() => { window.__game.world.onWisp = () => {}; window.__game.world.spill = () => false; });
 
 for (const stage of ['card', 'question']) {
   await page.evaluate(() => {
@@ -78,6 +79,18 @@ for (let i = 0; i < 3; i++) {
 }
 await page.waitForTimeout(300);
 if ((await page.evaluate(() => window.__game.save.awakened.length)) !== outside + 3 || (await page.evaluate(() => !!window.__game.activity()))) errors.push('calling round did not wake its three words');
+
+// a round the player walks away from is dropped, and nothing is woken
+await page.evaluate(() => { const g = window.__game; const w = g.world.wordPositions().find((p) => !p.awake); g.world.teleport(w.x, w.z); });
+await page.getByRole('button', { name: /Đánh thức/ }).click();
+for (let i = 0; i < 3; i++) await page.getByRole('button', { name: /Mình nhớ rồi/ }).click();
+await page.waitForTimeout(300);
+if (!(await page.evaluate(() => !!window.__game.activity()))) errors.push('the second calling round did not start');
+await page.evaluate(() => window.__game.world.teleport(0, -40));
+await page.waitForTimeout(500);
+if (await page.evaluate(() => !!window.__game.activity() || window.__game.world.calling.size > 0)) errors.push('a calling round walked away from was not dropped');
+if ((await page.evaluate(() => window.__game.save.awakened.length)) !== outside + 3) errors.push('walking away from a calling round woke words');
+await page.evaluate(() => window.__game.world.teleport(0, 58));
 
 // a quest above the player's level is announced once, with a run-up on offer
 await page.evaluate(() => { const g = window.__game; g.offerQuest(g.QUESTS.find((q) => q.id === 'q_cafe')); });
@@ -149,7 +162,7 @@ await page.evaluate(() => {
   const g = window.__game;
   for (let x = -8; x <= 8; x += 2) for (let z = 44; z <= 70; z += 2) { g.world.teleport(x, z); if (!g.world.near()) return; }
 });
-await page.getByRole('button', { name: /Momo muốn nghe/ }).click({ timeout: 9000 }).catch(() => jobErrors.push('Momo never asked for a story'));
+await page.getByRole('button', { name: /Momo muốn nghe/ }).click({ timeout: 9000 }).catch(async () => jobErrors.push('Momo never asked for a story: ' + await page.evaluate(() => { const g = window.__game; return JSON.stringify({ near: g.world.near(), activity: !!g.activity(), busy: g.busy(), frozen: g.world.frozen, tried: g.save.games.tried, tracker: document.querySelector('.tracker').textContent.slice(0, 60) }); })));
 if (!(await page.locator('.overlay').innerText().catch(() => '')).length) jobErrors.push('Momo\'s story did not open');
 await close();
 await page.waitForTimeout(4600);

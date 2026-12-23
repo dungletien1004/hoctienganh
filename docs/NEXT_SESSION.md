@@ -17,6 +17,6 @@ Yêu cầu của chủ dự án: làm liên tục, tự quyết; không Extra Us
 4. Nội dung còn mỏng: Đèn thời gian và Kho của Rosa sinh đề bằng máy từ ít khung câu; Khách chuyến phà, Vụ mất đồ chưa soát số lượt mỗi mức.
 
 ## Test
-- Server mới sau mỗi lần sửa: `NO_HMR=1 node node_modules/vite/bin/vite.js --port <cổng> --strictPort --bypass-lock`, cổng đã dùng tới 5323. `ONLY=<id>` và `LEVEL=PreA1|B1|B2` cho `tests/e2e-games.mjs`. Không dùng `timeout` của Git Bash cho Node. Mỗi lúc tối đa hai trình duyệt.
+- Server mới sau mỗi lần sửa: `NO_HMR=1 node node_modules/vite/bin/vite.js --port <cổng> --strictPort --bypass-lock`, cổng đã dùng tới 5326. `ONLY=<id>` và `LEVEL=PreA1|B1|B2` cho `tests/e2e-games.mjs`. Không dùng `timeout` của Git Bash cho Node. Mỗi lúc tối đa hai trình duyệt.
 - **Chạy `npx vitest run` bằng PowerShell.** Qua Git Bash, có lúc mọi file cùng báo `Cannot read properties of undefined (reading 'config')` dù mã không đổi; cùng lúc đó PowerShell chạy đạt. Chưa rõ nguyên nhân.
 - Dừng server test bằng cổng: tìm tiến trình đang nghe cổng đó rồi tắt đúng nó. Máy còn phiên khác đang chạy Node, đừng tắt nhầm.

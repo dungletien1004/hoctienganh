@@ -35,6 +35,15 @@ export function wakeActivity(c: Ctx, family: readonly Word[], host: WakeHost): A
     // after two misses the arrow shows the way: nobody should be left wandering
     arrow: () => (misses >= 2 ? host.where(queue[0].id) : null),
     wants: (id) => !ended && family.some((w) => w.id === id) && !host.isAwake(id),
+    // walked right away from it: the round is dropped, so the island does not stay silent waiting for it
+    tick(x, z) {
+      if (ended) return;
+      const at = host.where(queue[0].id);
+      if (at && Math.hypot(at.x - x, at.z - z) > 55) {
+        toast('🎨 Những vật ấy vẫn chờ bạn. Lúc khác quay lại đánh thức nhé.', 4000);
+        end();
+      }
+    },
     touch(id) {
       if (ended) return false;
       const picked = family.find((w) => w.id === id);
