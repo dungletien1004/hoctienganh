@@ -4,12 +4,13 @@ import type { World } from '../world/world';
 import { progress, RaceScene, WAY_COLOURS } from '../world/race';
 import { BANDS, bandOf, goals, keepBest, LAPS, paidFrom, Race, rightNeeded, TOTAL, usable, wayOf, type Band, type RaceEvent } from '../game/race';
 import { applyAttempt } from '../game/rules';
-import { firstToday } from '../game/daily';
+import { easeOf, firstToday } from '../game/daily';
 import { pickWords } from '../learning/pick';
 import { canSpeak, sfx } from '../audio/audio';
 import { clamp } from '../core/util';
 import { finish, today } from './daily';
 import { h, modal } from './dom';
+import { easeRow } from './howto';
 import { level, speak, speakButton, type Ctx } from './context';
 import { WEARABLE } from './panels';
 
@@ -21,9 +22,11 @@ const BAND_VI: Record<Band, string> = { picture: 'Nghe từ, chọn hình', word
 let open = false;
 const touch = matchMedia('(pointer: coarse)').matches;
 
-export function raceGame(c: Ctx, world: World) {
+export function raceGame(own: Ctx, world: World) {
   if (open) return;
   open = true;
+  // the shift lives in this copy only: nothing outside the race sees the player at another level
+  const c: Ctx = { ...own, shift: easeOf('race') };
   const lv = level(c), band = bandOf(lv), rules = BANDS[band];
   const newRace = (trial = false) => {
     today(c);
@@ -330,8 +333,11 @@ export function raceGame(c: Ctx, world: World) {
       h('li', {}, h('span', {}, '👂'), h('span', {}, canSpeak() ? `${BAND_VI[band]}, rồi lái qua cổng đúng để tăng tốc.` : 'Đọc chữ trên màn hình, rồi lái qua cổng đúng để tăng tốc.')),
       h('li', {}, h('span', {}, touch ? '👆' : '⌨️'), h('span', {}, touch ? 'Kéo ngón tay sang trái, phải để lái. Kéo xuống để phanh.' : 'A D hoặc ← → để lái, S để phanh.')),
       h('li', {}, h('span', {}, '🔥'), h('span', {}, `Nhặt ngọc vàng rồi ${touch ? 'chạm nút Turbo' : 'giữ phím cách'} để vọt lên. Né đá ngầm!`)));
+  // another difficulty is another set of words: the race is laid out afresh
+  const ease = easeRow(own, 'race');
+  ease.addEventListener('click', () => { if (easeOf('race') !== (c.shift ?? 0)) { leave(); raceGame(own, world); } });
   m.body.replaceChildren(
-    how(),
+    how(), ease,
     h('div', { class: 'race-time' }, h('small', {}, best ? `🏅 Kỷ lục ${fineText(best.ms)} · ${'★'.repeat(best.stars)}${'☆'.repeat(3 - best.stars)}. Thuyền mờ là lượt ấy.` : `Hai vòng quanh đảo, dưới ${clockText(rules.limit * 1000)}.`)),
     h('div', { class: 'row wrap' },
       first ? h('button', { class: 'primary big', onclick: tryOut }, '🎓 Tập lái 3 cổng') : null,

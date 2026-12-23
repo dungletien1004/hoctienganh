@@ -1,6 +1,6 @@
 # Vấn đề đã biết
 - Chưa thử trên điện thoại thật, iOS Safari, Firefox. Mới giả lập khung màn hình trên Edge.
-- Chưa đo FPS. Mức high khoảng 200 nghìn tam giác, xem số đo theo khu trong `docs/PERFORMANCE.md`; mức low khoảng 85 nghìn.
+- FPS mới đo trên RTX 4060 (dư nhiều), chưa đo trên điện thoại thật. Mức high khoảng 200 nghìn tam giác, xem số đo theo khu trong `docs/PERFORMANCE.md`; mức low khoảng 85 nghìn.
 - Giọng đọc tuỳ máy; "Tai thính" với TTS có thể không tách được hai âm gần nhau (người chơi đã gặp với cart/card). Các cặp đó nay để sau cùng; muốn dứt điểm thì phải thu audio sẵn.
 - Nhận giọng nói chưa thử bằng micro thật. Câu hỏi bật micro (hỏi một lần) mới kiểm bằng trình duyệt ẩn: có hiện, có nhớ câu trả lời.
 - Mức trình độ không hạ trong cùng một lần mở game, nên người đang đuối vẫn nhận nội dung ở mức cũ tới lần mở sau. Chưa biết với người thật như vậy là đỡ nản hay là để họ đuối lâu hơn.
@@ -18,8 +18,9 @@
 - Câu đúng nhờ chọn 1/4 vẫn được tính là nhớ (từ thẻ quen đã có nút "Tự gõ" và "Chưa nhớ" để giảm bớt).
 - "Đặt vào đâu?": trước, sau, trái, phải tính theo màn hình; chưa thử với người thật xem có hiểu đúng không.
 - "Kể lại cho Momo": phần ghi âm chưa thử bằng micro thật.
-- Chạm để đi chỉ né vật cản ngay trước mặt, không tìm đường; ngõ cụt vẫn làm nhân vật đứng lại.
 - Người vào trình độ cao chỉ được đưa tới đoạn A2 của cốt truyện, kèm tóm tắt; các đoạn trước bị bỏ qua.
 - Đóng bảng giữa chừng một nhiệm vụ: bước đó làm lại từ đầu.
-- Nhân vật có thể đi ra mặt nước ở vài mép đảo; chưa có va chạm với mọi vật trang trí.
 - Chơi ngoại tuyến: đã kiểm trên bản build bằng Edge ẩn là chạy ngay sau lần vào đầu; chưa thử trên điện thoại thật hoặc khi cài như ứng dụng.
+- Vòng đáp án trên mặt đất: 1/24 lượt cảm ứng giả lập không tới được đáp án; người chơi có nút "📋 Bảng" để trả lời trong bảng. Chưa rõ nguyên nhân.
+- Tải lại trang giữa một trò đi bộ: được mời chơi lại đúng ván đó nhưng từ đầu ván.
+- Độ khó Dễ/Khó mới thử bằng tay ở vài trò, chưa chạy trong bài tự động.

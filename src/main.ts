@@ -13,7 +13,7 @@ import { firstToday } from './game/daily';
 import { today } from './ui/daily';
 import { hasNews } from './game/friends';
 import type { Activity, Host } from './ui/activity';
-import type { GameId } from './game/daily';
+import { ABOUT, type GameId } from './game/daily';
 import { LETTER_AFTER } from './content/letter';
 import { blank } from './learning/challenge';
 import './style.css';
@@ -211,7 +211,9 @@ function beginActivity(id: GameId, make?: (host: Host) => Activity) {
   endHunt();
   errands = [];
   if (placing) stopPlacing();
-  const over = () => { activity = null; drawTracker(); };
+  // remembered until it ends, so that a page reloaded half-way can offer the same round again
+  save.games.rounds.walk = [id];
+  const over = () => { activity = null; delete save.games.rounds.walk; drawTracker(); };
   const game = make({
     where: (id) => world.wordPositions().find((p) => p.id === id) ?? null,
     redraw: () => drawTracker(),
@@ -246,6 +248,7 @@ const sayHunt = () => speak(ctx, huntClue()?.replace('_____', 'hmm') ?? huntWord
 function dropActivity() {
   if (!activity) return;
   activity = null;
+  delete save.games.rounds.walk;
   world.takeDrop(null);
   world.setCalling([]);
   world.layAnswers(null);
@@ -1305,10 +1308,23 @@ function begin() {
     m.body.append(h('p', {}, 'Để không mất tiến trình, mỗi lúc chỉ chơi ở một tab. Tab này đã dừng.'), h('button', { class: 'primary', onclick: () => location.reload() }, 'Chơi ở tab này'));
   });
   hud.hidden = false;
-  welcomeBack();
+  // one panel at a time
+  if (!halfPlayed()) welcomeBack();
   commit();
   // the first person to talk to stands in front of the camera, not behind it
   if (!save.questsDone.length && world.target) world.face(world.target[0], world.target[1]);
+}
+
+/** The page was closed in the middle of a game on the island: the same round is one press away. */
+function halfPlayed(): boolean {
+  today(ctx);
+  const id = save.games.rounds.walk?.[0] as GameId | undefined;
+  delete save.games.rounds.walk;
+  if (!id || !ABOUT[id]) return false;
+  const m = modal('👋 Bạn đang chơi dở một trò');
+  m.body.append(h('p', { class: 'prompt' }, ABOUT[id].name), h('p', {}, 'Ván đó vẫn còn. Chơi lại từ đầu ván, hay để lúc khác?'),
+    h('div', { class: 'row wrap' }, h('button', { class: 'primary', onclick: () => { m.close(); walkAgain(ctx, id, beginActivity); } }, 'Chơi ván đó →'), h('button', { class: 'ghost', onclick: m.close }, 'Để lúc khác')));
+  return true;
 }
 
 /** After a day or more away: a short, friendly way back in. Nothing is lost by having been gone. */

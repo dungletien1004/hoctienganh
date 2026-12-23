@@ -3,7 +3,7 @@
 Web game 3D dạy tiếng Anh cho người Việt. Bắt đầu đọc `docs/NEXT_SESSION.md`.
 
 ## Lệnh
-- `npm run dev` (cổng 5173) · `npm test` · `npm run build` · `npm run e2e` (cần dev server đang chạy)
+- `npm run dev` (cổng 5173) · `npm test` · `npm run build` · `npm run e2e` · `npm run e2e:first` (cần dev server đang chạy; `E2E_GPU=1` chạy nhanh hơn nhiều)
 
 ## Quy ước
 - Chia việc bằng **sub-session**, không dùng sub-agent (yêu cầu của chủ dự án).
