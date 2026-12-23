@@ -91,10 +91,20 @@ export function sequence(c: Ctx, key: string, step: Of<'sequence'>, lv: Level): 
           b.classList.add('wrong');
           setTimeout(() => b.classList.remove('wrong'), 500);
           feedback.textContent = `Chưa đến lượt bước này. (${line.vi})`;
+          // guessing on does not get there faster: every third miss stops to show the step that comes next
+          if (misses % 3 === 0) {
+            const next = step.steps[at];
+            const right = [...pool.querySelectorAll('button')].find((x) => x.textContent === next.en);
+            right?.classList.add('right');
+            pool.querySelectorAll('button').forEach((x) => { if (x !== right) (x as HTMLButtonElement).disabled = true; });
+            feedback.textContent = `Đọc chậm lại nhé. Bước tiếp theo là: “${next.en}” (${next.vi}).`;
+            speak(c, next.en);
+          }
           return;
         }
         sfx.good();
         feedback.textContent = '';
+        pool.querySelectorAll('button').forEach((x) => { (x as HTMLButtonElement).disabled = false; x.classList.remove('right'); });
         done.append(h('li', {}, line.en, viMode(c) === 'show' ? h('small', {}, ` — ${line.vi}`) : ''));
         b.remove();
         if (++at === step.steps.length) {

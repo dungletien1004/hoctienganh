@@ -80,13 +80,16 @@ function stepZones(steps: Step[]): ZoneId[] {
   });
 }
 
-/** `levelOf` lets a player who tested higher skip the chain of easier quests without doing them. */
+/**
+ * `levelOf` lets a player who tested higher skip the chain of easier quests without doing them.
+ * Nothing from C1 up is ever skipped: the ending means little to someone who has met nobody.
+ */
 export function questState(q: Quest, s: SaveData, npcZone: ZoneId | null, levelOf: (id: string) => Level): 'done' | 'active' | 'available' | 'locked' {
   if (s.questsDone.includes(q.id)) return 'done';
   if (s.quest?.id === q.id) return 'active';
   const open = openZones(s);
   const reachable = [...(npcZone ? [npcZone] : []), ...stepZones(q.steps)].every((z) => open.has(z));
-  return reachable && q.requires.every((r) => s.questsDone.includes(r) || (s.placed !== null && levelIndex(levelOf(r)) < levelIndex(s.placed))) ? 'available' : 'locked';
+  return reachable && q.requires.every((r) => s.questsDone.includes(r) || (s.placed !== null && levelIndex(levelOf(r)) < Math.min(levelIndex(s.placed), levelIndex('C1')))) ? 'available' : 'locked';
 }
 
 /** Words the player has not met yet, closest to their working level first. */

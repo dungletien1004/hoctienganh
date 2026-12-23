@@ -121,7 +121,7 @@ function activeQuest() {
 }
 
 /** Someone who tested higher is pointed at their own level first, never back to the beginning while anything nearer is left. */
-const storyFrom = () => Math.min(levelIndex(save.placed ?? 'PreA1') - 1, levelIndex('C1'));
+const storyFrom = () => Math.min(levelIndex(save.placed ?? 'PreA1') - 1, levelIndex('B2'));
 
 function nextMain(): Quest | null {
   const ready = QUESTS.filter((q) => stateOf(q) === 'available');
@@ -334,6 +334,9 @@ async function bossFight(zone: ZoneId) {
 const confidants = () => NPCS.filter((n) => hasNews(save, n.id, QUESTS) && !QUESTS.some((q) => q.main && q.npc === n.id && stateOf(q) === 'available'))
   .map((n) => ({ npcId: n.id, badge: '💛' }));
 
+/** tens of words met when the game was opened; -1 until the first count */
+let milestone = -1;
+
 function commit() {
   if (started) {
     rollDay(save);
@@ -349,9 +352,18 @@ function commit() {
   const open = openZones(save);
   world.setZones(open, zoneSaturation(WORDS, new Set(save.awakened)));
   const due = dueIds(save.cards).filter((id) => WORDS.some((w) => w.id === id)).length;
+  const mine = WORDS.filter((w) => save.cards[w.id]);
+  const met = mine.length, firm = mine.filter((w) => stage(save.cards, w.id) >= 3).length;
+  // every ten words is said out loud: the level may not have moved, the learner has
+  if (milestone < 0) milestone = Math.floor(met / 10);
+  else if (Math.floor(met / 10) < milestone) milestone = Math.floor(met / 10);
+  else if (Math.floor(met / 10) > milestone) {
+    milestone = Math.floor(met / 10);
+    toast(`📚 Bạn đã gặp ${milestone * 10} từ tiếng Anh${firm ? `, ${firm} từ đã nhớ vững` : ''}${save.signs.length ? `, sửa ${save.signs.length} biển` : ''}. Cứ thế nhé!`, 6000);
+  }
   hudStats.replaceChildren(
     h('span', { title: 'Cấp nhân vật (không phải trình độ tiếng Anh)' }, `⭐ ${charLevel(save.xp)}`),
-    h('span', { title: 'Mức tiếng Anh đang luyện' }, `🎓 ${LEVEL_NAMES[level(ctx)]}`),
+    h('span', { title: 'Mức tiếng Anh đang luyện, và số từ bạn đã gặp. Mức đổi chậm; số từ thì tăng mỗi ngày.' }, `🎓 ${LEVEL_NAMES[level(ctx)]} · 📚 ${met}`),
     h('span', {}, `🪙 ${save.coins}`),
     h('span', { title: 'Số ngày đã ghé đảo' }, `📆 ${save.streak.days}`),
     h('span', { title: 'Từ đã đánh thức' }, `🎨 ${save.awakened.length}`),
@@ -439,6 +451,20 @@ function drawTracker() {
         h('div', {}, `để mở ${ZONE_INFO[zone].vi}. Đi tới bong bóng xám dưới mũi tên vàng.`));
       return;
     }
+  }
+  // every quest left is far below the player: say so, and offer what is at their level instead
+  if (next && levelIndex(next.level) < storyFrom() && stretch(next.level, level(ctx)) <= -2) {
+    world.setMarker(null);
+    const due = reviewQueue(save, knownIds, 6);
+    const left = QUESTS.filter((q) => stateOf(q) === 'available').length;
+    tracker.replaceChildren(h('b', {}, '🏁 Bạn đã làm hết việc đúng mức'),
+      h('div', {}, 'Thử sức ở những chỗ khó dần theo bạn:'),
+      h('div', { class: 'row wrap' },
+        h('button', { class: 'primary small', onclick: () => towerGame(ctx) }, '🏰 Tháp Sương'),
+        h('button', { class: 'ghost small', onclick: () => dailyBoard(ctx, beginActivity) }, '🎲 Trò hôm nay'),
+        due.length ? h('button', { class: 'ghost small', onclick: () => void practice(ctx, '🌱 Ôn lại', due, { summary: true }).then(() => commit()) }, `🌱 Ôn ${due.length} mục`) : ''),
+      h('small', {}, `Còn ${left} việc dễ hơn (dấu ❗ ❔ trên đầu cư dân), thích nghe hết chuyện thì ghé.`));
+    return;
   }
   if (next) {
     world.setMarker({ npc: next.npc });

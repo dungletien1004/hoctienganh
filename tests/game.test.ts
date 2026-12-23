@@ -53,6 +53,16 @@ describe('entry at a higher level', () => {
     s.placed = placed;
     return QUESTS.filter((q) => questState(q, s, null, levelOf) === 'available').map((q) => q.level);
   };
+  it('lets nobody skip the closing chapters', () => {
+    const state = (id: string, placed: 'B2' | 'C1' | 'C2') => { const s = newSave(); s.placed = placed; return questState(QUESTS.find((q) => q.id === id)!, s, null, levelOf); };
+    // a C2 player starts no earlier than they need to, but the last letter still waits for the keeper's chapter
+    expect(state('q_clock', 'C2')).toBe('available');
+    expect(state('q_keeper', 'C2')).toBe('available');
+    expect(state('q_last_letter', 'C2')).toBe('locked');
+    expect(state('q_keeper', 'C1')).toBe('available');
+    expect(state('q_keeper', 'B2')).toBe('locked');
+  });
+
   it('beginners start with the first quest only, B1 players can start B1 work', () => {
     expect(new Set(open('PreA1'))).toEqual(new Set(['PreA1']));
     expect(open('B1')).toContain('B1');

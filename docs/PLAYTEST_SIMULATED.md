@@ -70,11 +70,74 @@ Cả năm lượt: không lỗi trang, không màn nào script không hiểu, kh
 - Vy bị đưa nhiệm vụ Pre-A1 của Marlo lên trước nhiệm vụ C1 đang được chỉ tới, vì danh sách của cư dân xếp nhiệm vụ chính lên đầu. Nay nhiệm vụ đang được chỉ tới đứng đầu. Kiểm lại: Vy làm hết việc C1–C2 rồi mới tới việc dễ.
 - Lan và Hùng gặp bảng báo dốc ba lần trong 30 phút, lần nào cũng "cao hơn một bậc". Nay dốc một bậc chỉ báo một lần cho mỗi mức; dốc từ hai bậc vẫn báo từng nhiệm vụ. Kiểm lại: mỗi người một lần.
 
-## Nên làm tiếp (đề xuất, chưa làm)
+## Sáu đề xuất: đã làm, và lượt chơi thứ hai
 
-1. Cho người giỏi lý do ở lại sau phút 20: thêm nhiệm vụ C1–C2, hoặc đừng cho vào thẳng chương cuối khi chưa gặp ai.
-2. Khi hết việc đúng mức, đừng chỉ về nhiệm vụ Pre-A1; chỉ tới Tháp Sương, trò hôm nay hoặc ôn từ.
-3. Cho người mất gốc một dấu tiến bộ không phụ thuộc mức CEFR (số từ đã vững, số biển đã sửa), vì mức CEFR đứng yên rất lâu.
-4. Làm trễ việc hạ mức hiển thị, hoặc không hạ trong cùng một buổi chơi.
-5. Bước sắp xếp thứ tự: sau vài lần sai thì dừng lại giải thích, thay vì để bấm tới khi trúng.
-6. Viết script cho các trò hằng ngày để lượt giả lập sau đo được phần đó.
+Mọi phần trên là **lượt một**. Sau đó sáu đề xuất được làm, rồi năm người chơi lại (cùng hạt giống, cùng cách ước tính).
+
+| # | Đề xuất | Đã làm gì | Đã kiểm thế nào |
+|---|---|---|---|
+| 1 | Người giỏi có lý do ở lại | Không ai được bỏ qua các chương từ C1; người vào ở C2 bắt đầu từ chương B2 (bốn chương thay vì hai). Thêm ba nhiệm vụ phụ: một C1 (Bram), hai C2 (Fern, Odile) | Unit (`game.test.ts`); `e2e` chơi hết 34/34 nhiệm vụ; lượt hai của Vy |
+| 2 | Hết việc đúng mức thì đừng chỉ về Pre-A1 | Bảng chỉ đường ghi "đã làm hết việc đúng mức", mời Tháp Sương, trò hôm nay, ôn tập; việc dễ vẫn còn dấu trên đầu cư dân | `e2e`. Trong 30 phút của lượt hai chưa ai chạm tới tình huống này |
+| 3 | Dấu tiến bộ không phụ thuộc mức | Ô trình độ ghi thêm số từ đã gặp (🎓 Pre-A1 · 📚 30); cứ mỗi 10 từ có một lời báo | `e2e`; lượt hai: mỗi người nhận 2–4 lời báo |
+| 4 | Không hạ mức trong cùng buổi | Mức dùng để hiển thị và chọn nội dung chỉ đi lên trong một lần mở game; lần mở sau tính lại từ câu trả lời | `e2e`: 14 câu C2 sai liền, màn hình vẫn ghi C2 |
+| 5 | Bước sắp xếp không cho đoán mãi | Cứ sai ba lần thì dừng, chỉ ra bước kế tiếp kèm nghĩa, khoá các lựa chọn khác | Lượt hai: Hùng bấm sai 18 lần thay vì 37 |
+| 6 | Đo được các trò hằng ngày | `e2e:games` ghi lại cỡ của từng trò (số câu được ghi, số lần bấm) vào `test-results/games-sizes-*.json` | Chạy ở Pre-A1, B1, B2; bảng bên dưới |
+
+### Lượt hai, 30 phút mỗi người
+
+| | Lan | Hùng | Mai | Tuấn | Vy |
+|---|---|---|---|---|---|
+| Nhiệm vụ xong | 7 | 8 | 6 | 10 | 13 |
+| Từ đánh thức | 15 | 15 | 27 | 21 | 0 |
+| Khu đã mở | 3 | 3 | 5 | 6 | 6 |
+| Biển sửa được / lần ghé | 4 / 11 | 0 / 2 | 10 / 17 | 3 / 5 | 11 / 12 |
+| Mức hiện lúc cuối | Pre-A1 | Pre-A1 | A2 | B1 | C2 |
+| Lời báo tiến bộ đã nhận | 3 | 3 | 3 | 4 | 2 |
+| Bảng báo dốc | 1 | 1 | 1 | 1 | 0 |
+
+Khác lượt một ở những chỗ đo được:
+- **Vy** kết truyện ở phút 10:52 sau bốn chương (lượt một: 8:11 sau hai chương). Hết 30 phút vẫn đang làm việc đúng mức, còn hai nhiệm vụ C2 chưa xong, và không lần nào bị đưa về việc Pre-A1.
+- **Mai** không còn bị hạ mức giữa buổi.
+- **Hùng** vẫn qua được mọi bước dù đoán, nhưng số lần bấm sai ở bước sắp xếp giảm một nửa.
+- **Lan và Hùng** vẫn ở Pre-A1 cuối buổi; nay có ba lời báo "đã gặp 10, 20, 30 từ". Có đỡ nản hay không thì phải hỏi người thật.
+- Không đổi: thẻ và câu hỏi vẫn chiếm 36–47% thời gian ước tính, đi bộ 5–7%.
+
+### Cỡ của 20 trò (đề xuất 6)
+
+Đo bằng script của `e2e:games`, là script kiểm lỗi chứ không phải người chơi: nó trả lời đúng gần hết và đôi chỗ cố ý bấm sai để thử. "Câu được ghi" là số câu trả lời đi vào hồ sơ học (`applyAttempt`) trong một lần chơi.
+
+| Trò | Câu được ghi (Pre-A1 / B1 / B2) | Lần bấm (Pre-A1 / B1 / B2) |
+|---|---|---|
+| Chữ bí mật | 1 / 1 / 1 | 11 / 11 / 11 |
+| Lật cặp | 0 / 0 / 0 | 29 / 29 / 29 |
+| Ghép câu | 5 / 5 / 5 | 50 / 50 / 53 |
+| Nghe rồi gõ | 5 / 5 / 5 | 17 / 17 / 17 |
+| Bốn giỏ | 0 / 0 / 0 | 23 / 23 / 23 |
+| Chợ phiên | 6 / 4 / 4 | 29 / 34 / 34 |
+| Đài Tiếng Vọng | 0 / 1 / 1 | 10 / 17 / 17 |
+| Vụ mất đồ | 0 / 0 / 0 | 23 / 31 / 31 |
+| Khách chuyến phà | 6 / 6 / 6 | 44 / 62 / 62 |
+| Bếp Nana | 2 / 4 / 4 | 20 / 23 / 23 |
+| Một câu cho hôm nay | 1 / 1 / 1 | 16 / 14 / 14 |
+| Lạc trong Sương | 0 / 0 / 0 | 17 / 17 / 17 |
+| Đua thuyền | 11 / 8 / 11 | 9 / 9 / 9 |
+| Kho của Rosa | 2 / 3 / 3 | 36 / 52 / 52 |
+| Trạm gác bến phà | 4 / 4 / 4 | 26 / 25 / 23 |
+| Đèn thời gian | 5 / 5 / 5 | 20 / 20 / 20 |
+| Momo làm theo lời | 3 / 3 / 3 | 12 / 11 / 11 |
+| Người đưa lời | 3 / 3 / 3 | 32 / 19 / 19 |
+| Nói sao cho phải | 4 / 4 / 4 | 17 / 17 / 17 |
+| Tháp Sương | 13 / 12 / 14 | 49 / 49 / 50 |
+
+Đọc được gì:
+- **Bốn trò không để lại câu nào trong hồ sơ học**: Lật cặp, Bốn giỏ, Vụ mất đồ, Lạc trong Sương (Đài Tiếng Vọng cũng vậy ở Pre-A1). Người chỉ chơi các trò này sẽ không được ôn đúng từ, và trình độ không đổi. `LEARNING_SYSTEM.md` đã ghi hai trong số đó; hai trò còn lại là mới thấy.
+- Kho của Rosa bấm 36–52 lần mà chỉ ghi 2–3 câu; Tháp Sương và Đua thuyền ghi nhiều câu nhất trên mỗi lần bấm.
+- Bảng này chưa nói được trò nào vui, và chưa đo người sai nhiều thì trò phản ứng ra sao: script người chơi giả lập vẫn chưa tự chơi 20 trò.
+
+## Còn lại sau lượt hai
+
+1. Cho người thật chơi: mọi câu về cảm giác ở trên vẫn là suy đoán.
+2. Bốn trò không ghi câu nào: cho chúng ghi qua `applyAttempt`, hoặc nói rõ đó là trò giải trí.
+3. Người chơi giả lập tự chơi 20 trò với tỉ lệ sai của riêng mình (hiện mới có script kiểm lỗi đo cỡ).
+4. Người đoán bừa vẫn qua mọi bước; mới chỉ chậm lại ở bước sắp xếp.
+5. Thẻ và câu hỏi vẫn chiếm gần nửa thời gian.

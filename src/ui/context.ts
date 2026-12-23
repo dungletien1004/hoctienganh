@@ -1,5 +1,5 @@
 /** What every screen needs: the save, the content, and a few language-aware helpers. */
-import type { Drill, Level, Line, Npc, Quest, Word } from '../content/types';
+import { LEVELS, type Drill, type Level, type Line, type Npc, type Quest, type Word } from '../content/types';
 import type { SaveData } from '../core/save';
 import { workingLevel, levelIndex } from '../learning/proficiency';
 import { say } from '../audio/audio';
@@ -15,7 +15,20 @@ export interface Ctx {
   commit(): void;
 }
 
-export const level = (c: Ctx): Level => workingLevel(c.save.evidence, c.save.placed);
+/** the highest working level seen since the game was opened, for the save it was seen in */
+let held: { created: number; placed: Level | null; at: number } | null = null;
+
+/**
+ * The level content is chosen at. It follows the answers upwards at once, but within one sitting it does not
+ * come back down: a bad quarter of an hour should not show as being moved down a class. The next visit starts
+ * from what the answers really say.
+ */
+export const level = (c: Ctx): Level => {
+  const now = levelIndex(workingLevel(c.save.evidence, c.save.placed));
+  if (!held || held.created !== c.save.created || held.placed !== c.save.placed) held = { created: c.save.created, placed: c.save.placed, at: now };
+  held.at = Math.max(held.at, now);
+  return LEVELS[held.at];
+};
 
 /** How much Vietnamese support to show: fades out as ability grows. */
 export function viMode(c: Ctx): 'show' | 'tap' | 'english' {

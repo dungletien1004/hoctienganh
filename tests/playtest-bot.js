@@ -25,16 +25,21 @@ window.__persona = async function (cfg) {
   const tracker = () => document.querySelector('.tracker');
   const dist = (x, z) => Math.hypot(g.world.pos.x - x, g.world.pos.z - z);
   const go = (x, z, off = 1.2) => { spend('walking', dist(x, z) / 9); inc('metres', Math.round(dist(x, z))); g.world.teleport(x + off, z + off * 0.4); };
-  const press = async () => { await sleep(120); const b = document.querySelector('.interact'); if (b && !b.hidden) { b.click(); return b.textContent; } return ''; };
+  // the game learns where the player stands once a frame: wait for two before pressing, or the button still belongs to the last place
+  const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const press = async () => { await sleep(120); await frames(); const b = document.querySelector('.interact'); if (b && !b.hidden) { b.click(); return b.textContent; } return ''; };
   const quest = () => (g.save.quest ? g.QUESTS.find((q) => q.id === g.save.quest.id) : null);
 
   const watch = { quests: 0, zones: 1, level: '', boss: false };
   const notice = () => {
     if (g.save.questsDone.length !== watch.quests) { watch.quests = g.save.questsDone.length; mark(`xong nhiệm vụ ${g.save.questsDone.at(-1)} (${g.QUESTS.find((q) => q.id === g.save.questsDone.at(-1))?.level})`); }
     if (g.world.unlocked.size !== watch.zones) { watch.zones = g.world.unlocked.size; mark(`mở khu: ${[...g.world.unlocked].join(', ')}`); }
-    const lv = document.querySelector('.stats span:nth-child(2)')?.textContent ?? '';
+    const lv = (document.querySelector('.stats span:nth-child(2)')?.textContent ?? '').split(' · ')[0];
     if (lv !== watch.level) { watch.level = lv; mark(`trình độ hiện ${lv}`); }
     if (!watch.boss && g.world.bosses.size) { watch.boss = true; mark('Sương Chúa xuất hiện'); }
+    const tr = tracker()?.textContent ?? '';
+    if (!watch.out && /hết việc đúng mức/.test(tr)) { watch.out = true; mark('bảng chỉ đường: “đã làm hết việc đúng mức”, mời Tháp Sương, trò hôm nay, ôn tập'); }
+    for (const t of document.querySelectorAll('#toasts .toast')) if (/^📚 Bạn đã gặp/.test(t.textContent) && !t.dataset.seen) { t.dataset.seen = '1'; inc('lời báo tiến bộ (mỗi 10 từ)'); }
   };
 
   /** one screen of a panel; returns false when nothing could be done with it */
@@ -126,7 +131,7 @@ window.__persona = async function (cfg) {
     }
     if (step?.type === 'sequence' && m.querySelector('.ordered') && !btn(m, /^Hoàn thành/)) {
       spend('tasks', COST.pick);
-      const at = m.querySelectorAll('.ordered li').length, all = [...m.querySelectorAll('.answers .option')];
+      const at = m.querySelectorAll('.ordered li').length, all = [...m.querySelectorAll('.answers .option:not(:disabled)')];
       const right = all.find((b) => b.textContent === step.steps[at].en);
       if (rnd() > chance(q.level) && all.length > 1) { inc('sắp xếp sai'); any(all.filter((b) => b !== right)).click(); } else right.click();
       return true;
@@ -236,6 +241,8 @@ window.__persona = async function (cfg) {
       }
       return true;
     }
+    // told there is nothing left at their level: such a player stops looking for quests
+    if (/hết việc đúng mức/.test(text)) { inc('lần thấy “hết việc đúng mức”'); }
     // otherwise: the nearest grey thing in an open zone
     const grey = g.world.wordPositions().filter((w) => !w.awake && g.world.unlocked.has(w.zone)).sort((a, b) => dist(a.x, a.z) - dist(b.x, b.z))[0];
     if (grey) {

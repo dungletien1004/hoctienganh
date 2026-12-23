@@ -108,6 +108,29 @@ if (!(await page.locator('.overlay .model').isVisible().catch(() => false))) err
 await page.evaluate(() => { document.querySelectorAll('.overlay .x').forEach((b) => b.click()); window.__game.save.quest = null; });
 await page.waitForTimeout(200);
 
+// a strong player: a bad run of answers does not lower the level shown during the sitting, and once
+// nothing is left at their level the tracker offers the tower and the games, not the beginner's quests
+const strong = await page.evaluate(async () => {
+  const g = window.__game, keep = { placed: g.save.placed, done: [...g.save.questsDone], grammar: [...g.save.evidence.grammar] };
+  const hud = () => document.querySelector('.stats span:nth-child(2)').textContent;
+  g.save.placed = 'C2';
+  g.commit();
+  const before = hud();
+  for (let i = 0; i < 14; i++) g.save.evidence.grammar.push({ level: 'C2', ok: false });
+  g.commit();
+  const after = hud();
+  for (const q of g.QUESTS) if (['B2', 'C1', 'C2'].includes(q.level) && !g.save.questsDone.includes(q.id)) g.save.questsDone.push(q.id);
+  g.commit();
+  const tracker = document.querySelector('.tracker').textContent;
+  Object.assign(g.save, { placed: keep.placed, questsDone: keep.done });
+  g.save.evidence.grammar = keep.grammar;
+  g.commit();
+  return { before, after, tracker, back: hud() };
+});
+if (!strong.before.includes('C2') || !strong.after.includes('C2')) errors.push(`the level shown dropped within a sitting: ${strong.before} → ${strong.after}`);
+if (!/hết việc đúng mức/.test(strong.tracker) || !/Tháp Sương/.test(strong.tracker)) errors.push('out of work at their level, a strong player was not offered the tower: ' + strong.tracker.slice(0, 80));
+if (!strong.back.includes('Pre-A1') || !/📚/.test(strong.back)) errors.push('the level chip did not come back with its word count: ' + strong.back);
+
 await page.addScriptTag({ content: readFileSync('tests/e2e-autoplay.js', 'utf8') });
 const result = await page.evaluate(() => window.__autoplay());
 await page.waitForTimeout(800);

@@ -1,7 +1,7 @@
 // Plays every game in the game corner on a small phone: `npm run e2e:games` (needs a dev server; E2E_URL to point elsewhere).
 // For each game: it can be finished, pays once, records no answer twice when reopened, throws nothing and never overflows sideways.
 import { chromium } from 'playwright-core';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 
 const url = process.env.E2E_URL ?? 'http://localhost:5173/';
 mkdirSync('test-results', { recursive: true });
@@ -10,12 +10,16 @@ setTimeout(() => { console.log('  FAIL gave up: the run took too long'); process
 const browser = await chromium.launch({ channel: process.env.E2E_CHANNEL ?? 'msedge', args: ['--mute-audio', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const failures = [];
 let checks = 0;
+/** how big each game is when this script plays it: answers recorded, presses, seconds (docs/PLAYTEST_SIMULATED.md) */
+const sizes = [];
 
 async function run(level) {
   const context = await browser.newContext({ viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true });
   // Tests must be silent, speech included. The stub still offers an English voice so the listening games open.
   await context.addInitScript(() => {
     window.__said = [];
+    window.__clicks = 0;
+    addEventListener('click', () => window.__clicks++, true);
     speechSynthesis.speak = (u) => window.__said.push(u.text);
     speechSynthesis.cancel = () => {};
     speechSynthesis.getVoices = () => [{ lang: 'en-US', localService: true, name: 'stub', voiceURI: 'stub', default: true }];
@@ -47,7 +51,7 @@ async function run(level) {
   };
   const openBoard = async () => {
     await closeAll();
-    const menu = page.getByRole('button', { name: 'Trò chơi' });
+    const menu = page.getByRole('button', { name: 'Trò chơi', exact: true });
     if (!(await menu.isVisible())) await page.getByRole('button', { name: /Thêm/ }).click();
     await menu.click();
     const more = page.getByRole('button', { name: /Xem tất cả/ });
@@ -127,7 +131,11 @@ async function run(level) {
     if (process.env.ONLY && process.env.ONLY !== id) return;
     game = id;
     console.log(`[${level}] ${id}`);
-    try { await body(); } catch (e) {
+    const from = await at(() => { window.__clicks = 0; return window.__game.save.daily.reviews; }), began = Date.now();
+    try {
+      await body();
+      sizes.push({ level, id, name, answers: (await reviews()) - from, presses: await at(() => window.__clicks), seconds: Math.round((Date.now() - began) / 1000) });
+    } catch (e) {
       check(false, `could not be played through: ${e.message.split('\n').slice(0, 4).join(' | ')}`);
       await page.screenshot({ path: `test-results/games-${level}-${id}.png` });
       await closeAll();
@@ -821,5 +829,6 @@ async function run(level) {
 // LEVEL=B1 runs one level, so that two can run side by side
 for (const level of process.env.LEVEL ? [process.env.LEVEL] : ['PreA1', 'B1']) await run(level);
 await browser.close();
+if (!process.env.ONLY) writeFileSync(`test-results/games-sizes-${process.env.LEVEL ?? 'all'}.json`, JSON.stringify(sizes, null, 1));
 console.log(failures.length ? `\n${failures.length} of ${checks} checks failed:\n- ${failures.join('\n- ')}` : `\nAll ${checks} checks passed.`);
 process.exit(failures.length ? 1 : 0);

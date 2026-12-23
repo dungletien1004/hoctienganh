@@ -35,6 +35,9 @@ Một lượt đánh thức gồm ba từ của cùng khu. Hai trong ba lượt,
 ## Nhiệm vụ cao hơn mức đang luyện
 `src/game/ramp.ts`. Khi nhận nhiệm vụ có mức cao hơn mức đang luyện từ một bậc, game báo rõ và mời luyện năm mục trước: từ mới của chính nhiệm vụ đó, rồi ngữ pháp và từ ở các mức nằm giữa. Không khoá gì: người chơi vẫn được làm luôn. Bảng chỉ đường ưu tiên việc cách không quá một bậc khi còn việc như thế.
 
+## Mức đang luyện trong một lần mở game
+`level` trong `src/ui/context.ts`. Mức tính từ câu trả lời (`workingLevel`) đi lên thì được dùng ngay; đi xuống thì chỉ có hiệu lực từ lần mở game sau. Lý do: lượt chơi giả lập cho thấy mức có thể tụt rồi lên lại trong nửa giờ. Hệ quả cần biết: trong một buổi, nội dung có thể được chọn ở mức cao hơn mức mà câu trả lời đang chỉ ra.
+
 ## Chưa dùng chung
 - Chợ phiên và Bếp Nana ưu tiên món là từ cần ôn (`wantedToday`), nhưng món chỉ có trong danh sách soạn sẵn của hai trò.
 - Khách chuyến phà, Vụ mất đồ, Bốn giỏ và các trò ngữ pháp mới lấy đề từ nội dung soạn riêng, chưa chọn theo nhu cầu ôn. Vụ mất đồ và Bốn giỏ không ghi kết quả.

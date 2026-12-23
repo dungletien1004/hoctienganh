@@ -823,6 +823,141 @@ const SIDE: Quest[] = [
     reward: { coins: 250, xp: 350, item: 'w_palimpsest' },
     outro: [l('I shall leave the next page empty. Not silent: merely waiting.', 'Tôi sẽ để trống trang sau. Không phải câm lặng: chỉ là chờ.')],
   },
+  // ---------- added for players who arrive strong: more to do at C1 and C2 ----------
+  {
+    id: 'q_side_bram_hour', npc: 'n_bram', level: 'C1', main: false,
+    title: l('The Hour That Stopped', 'Giờ khắc dừng lại'),
+    hookVi: 'Chiếc đồng hồ của vợ cụ Bram đứng ở một giờ lạ. Cụ muốn hiểu vì sao trước khi lên dây lại.',
+    requires: ['q_keeper'],
+    steps: [
+      {
+        type: 'dialogue',
+        lines: [
+          l('She wound it every morning for forty years. It stopped the week the fog came, and I have not had the heart to ask why.', 'Bà ấy lên dây nó mỗi sáng suốt bốn mươi năm. Nó dừng đúng tuần sương tới, và tôi chưa đủ can đảm để hỏi vì sao.'),
+          l('Were I to wind it again, would I be mending it, or merely erasing her?', 'Nếu tôi lên dây lại, là tôi đang sửa nó, hay chỉ đang xoá bà ấy đi?'),
+        ],
+        choices: [
+          l('You would be erasing her, I am afraid. It is best left alone.', 'Tôi e là cụ sẽ xoá bà đi. Cứ để yên thì hơn.'),
+          l('I doubt she wound it for forty years in order that it should stand still.', 'Tôi không nghĩ bà lên dây suốt bốn mươi năm để rồi nó đứng im.'),
+          l('It is only a mechanism, when all is said and done.', 'Nói cho cùng nó chỉ là một cỗ máy.'),
+        ],
+        answer: 1,
+        explainVi: 'Câu hợp nhất không phán thay cụ mà nhắc tới điều bà đã làm. "In order that it should…" chỉ mục đích.',
+      },
+      {
+        type: 'mystery', title: l('What the clock remembers', 'Điều chiếc đồng hồ còn nhớ'),
+        clues: [
+          l('"The hands stand at a quarter past nine. The fog rolled in, by every account, at about that hour."', '"Kim dừng ở chín giờ mười lăm. Ai cũng kể rằng sương tràn vào khoảng giờ đó."'),
+          l('"The mainspring is not broken; it has simply run down, as it would had nobody wound it for eight days."', '"Dây cót không gãy; nó chỉ chùng hết, như khi tám ngày không ai lên dây."'),
+          l('"In the case lies a folded note in her hand: Wind me when the lamp is lit again."', '"Trong hộp có mảnh giấy gấp, nét chữ của bà: Hãy lên dây cho tôi khi đèn sáng lại."'),
+        ],
+        question: l('What can reasonably be inferred?', 'Có thể suy ra điều gì một cách hợp lý?'),
+        options: [
+          l('The fog damaged the mechanism beyond repair', 'Sương làm hỏng máy tới mức không sửa được'),
+          l('She stopped winding it on purpose, and meant it to be started again one day', 'Bà cố ý thôi lên dây, và muốn một ngày nó chạy lại'),
+          l('The clock stopped by coincidence and the note is unrelated', 'Đồng hồ dừng do trùng hợp, mảnh giấy không liên quan'),
+        ],
+        answer: 1,
+        explainVi: 'Dây cót chỉ chùng vì không ai lên, và mảnh giấy nói rõ khi nào lên lại: bà cố ý, và muốn nó chạy lại.',
+      },
+      { type: 'practice', drills: ['g_c1_07', 'g_c1_22', 'g_c1_41'], words: ['w_lament', 'w_contemplate'], intro: l('Steady hands first. Humour me with these while the oil warms.', 'Tay phải vững đã. Làm mấy câu này với tôi trong lúc chờ dầu ấm.') },
+      { type: 'find', instruction: l('The lamp is lit again, is it not? Go up to the lighthouse and make sure before I touch the key.', 'Đèn sáng lại rồi phải không? Lên hải đăng xem cho chắc trước khi tôi chạm vào chìa.'), spot: 'lighthouse', done: l('The lamp is burning steadily. Bram may wind the clock.', 'Ngọn đèn đang cháy đều. Cụ Bram có thể lên dây đồng hồ.') },
+      { type: 'build', prompt: l('Tell Bram: She would have wanted it to keep time again.', 'Nói với cụ Bram: hẳn bà muốn nó lại chạy đúng giờ.'), answer: 'She would have wanted it to keep time again' },
+    ],
+    reward: { coins: 180, xp: 260 },
+    outro: [l('Listen. A quarter past nine, and counting. Thank you for not letting me hide behind a stopped clock.', 'Nghe kìa. Chín giờ mười lăm, và đang chạy tiếp. Cảm ơn vì đã không để tôi trốn sau một chiếc đồng hồ chết.')],
+  },
+  {
+    id: 'q_side_fern_fog', npc: 'n_fern', level: 'C2', main: false,
+    title: l('What the Fog Left Behind', 'Thứ màn sương để lại'),
+    hookVi: 'Fern không tin sương tan là hết chuyện. Cô muốn một bản ghi không tô vẽ.',
+    requires: ['q_last_letter'],
+    steps: [
+      {
+        type: 'dialogue',
+        lines: [
+          l('Everyone is celebrating. I, for one, would sooner know what it is we are celebrating.', 'Ai cũng đang ăn mừng. Riêng tôi thì muốn biết mình đang mừng cái gì hơn.'),
+          l('People are already saying the fog was a curse. Would you put your name to that?', 'Người ta đã bắt đầu nói sương là một lời nguyền. Bạn có dám ký tên dưới câu đó không?'),
+        ],
+        choices: [
+          l('Certainly. What else could it possibly have been?', 'Dám chứ. Còn có thể là gì khác nữa?'),
+          l('I would not. Calling it a curse explains nothing; it merely gives our ignorance a grander name.', 'Tôi thì không. Gọi nó là lời nguyền chẳng giải thích được gì; chỉ là đặt cho sự không biết của ta một cái tên kêu hơn.'),
+          l('It hardly matters what we call it, now that it has gone.', 'Giờ nó tan rồi thì gọi là gì cũng chẳng quan trọng.'),
+        ],
+        answer: 1,
+        explainVi: 'Fern cần lập luận, không cần sự chắc nịch hay thờ ơ. Câu đúng bác một cách gọi mà không coi thường người nói.',
+      },
+      {
+        type: 'sequence', title: l('Put Fern’s field notes in the order of a sound argument', 'Xếp ghi chép của Fern thành một lập luận chặt chẽ'),
+        steps: [
+          l('The fog thickened wherever people had stopped speaking to one another.', 'Sương dày lên ở những nơi người ta thôi nói chuyện với nhau.'),
+          l('It thinned, by contrast, in the very places where words were restored.', 'Ngược lại, nó mỏng đi đúng ở những nơi từ ngữ được trả lại.'),
+          l('It would therefore seem to have fed on silence rather than on weather.', 'Vì thế có vẻ nó sống nhờ sự im lặng chứ không nhờ thời tiết.'),
+          l('Should that be so, it may return wherever silence is allowed to settle again.', 'Nếu đúng vậy, nó có thể quay lại ở bất cứ đâu sự im lặng lại được để yên.'),
+        ],
+      },
+      { type: 'practice', drills: ['g_c2_15', 'g_c2_33', 'g_c2_57'], words: ['w_specious', 'w_harbinger', 'w_unequivocal'], intro: l('A specious argument is worse than none. Sharpen yours first.', 'Một lập luận nghe có lý mà sai còn tệ hơn không có. Mài lại lập luận của bạn trước đã.') },
+      { type: 'find', instruction: l('Walk to the stone circle and tell me whether the last of the mist has gone from the stones.', 'Đi tới vòng đá và cho tôi biết chút sương cuối đã rời khỏi đá chưa.'), spot: 'stone_circle', done: l('Not a wisp remains among the stones.', 'Giữa các tảng đá không còn một làn sương nào.') },
+      {
+        type: 'mystery', title: l('Three conclusions', 'Ba kết luận'),
+        clues: [
+          l('"The fog is gone for good; the island may rest easy."', '"Sương đã tan hẳn; đảo có thể yên tâm."'),
+          l('"The fog was never real; people simply lost heart."', '"Sương chưa từng có thật; chỉ là người ta nản lòng."'),
+          l('"The fog has lifted; whether it stays away depends on what the islanders go on doing."', '"Sương đã tan; nó có ở xa mãi hay không tuỳ vào việc dân đảo tiếp tục làm gì."'),
+        ],
+        question: l('Which conclusion claims no more than the evidence supports?', 'Kết luận nào không nói quá những gì bằng chứng cho phép?'),
+        options: [
+          l('The first, since nothing remains among the stones', 'Kết luận đầu, vì giữa các tảng đá không còn gì'),
+          l('The second, since nobody ever measured the fog', 'Kết luận hai, vì chưa ai từng đo màn sương'),
+          l('The third, since it ties the outcome to a condition', 'Kết luận ba, vì nó gắn kết quả với một điều kiện'),
+        ],
+        answer: 2,
+        explainVi: 'Kết luận thứ ba không nói quá bằng chứng: nó gắn kết quả với một điều kiện ("depends on…").',
+      },
+    ],
+    reward: { coins: 240, xp: 340 },
+    outro: [l('Good. I can sign that. A record that flatters nobody is the only kind worth keeping.', 'Tốt. Bản này tôi ký được. Một bản ghi không tâng bốc ai mới là thứ đáng giữ.')],
+  },
+  {
+    id: 'q_side_odile_speech', npc: 'n_odile', level: 'C2', main: false,
+    title: l('A Speech Without Trumpets', 'Bài diễn văn không kèn trống'),
+    hookVi: 'Thị trưởng phải nói trước cả đảo, kể cả lỗi của hội đồng. Bà nhờ bạn gọt từng câu.',
+    requires: ['q_last_letter'],
+    steps: [
+      {
+        type: 'dialogue',
+        lines: [
+          l('I am expected to address the whole island on Sunday. I have written eleven openings and burned ten.', 'Chủ nhật tôi phải nói trước cả đảo. Tôi đã viết mười một câu mở đầu và đốt mười câu.'),
+          l('Here is the eleventh: "Mistakes were made, and lessons have been learned." Well?', 'Đây là câu thứ mười một: "Đã có những sai lầm, và bài học đã được rút ra." Sao?'),
+        ],
+        choices: [
+          l('It is flawless. Nobody could possibly object to it.', 'Hoàn hảo. Không ai bắt bẻ được.'),
+          l('It is a sentence in which nobody does anything. Might you say who made the mistakes?', 'Đó là một câu mà chẳng ai làm gì cả. Bà có thể nói rõ ai đã sai không?'),
+          l('Frankly, it is cowardly, and everyone will see through it.', 'Nói thẳng, câu đó hèn, và ai cũng nhìn ra.'),
+        ],
+        answer: 1,
+        explainVi: 'Câu bị động "Mistakes were made" giấu người làm. Góp ý tốt chỉ ra đúng điều đó mà không mạt sát.',
+      },
+      {
+        type: 'sequence', title: l('Order the four parts of the speech', 'Xếp bốn phần của bài diễn văn'),
+        steps: [
+          l('Ten years ago this council closed the lighthouse without telling you why.', 'Mười năm trước hội đồng này đóng hải đăng mà không nói với bà con vì sao.'),
+          l('That silence was ours, and it cost the island more than any storm.', 'Sự im lặng đó là của chúng tôi, và nó làm đảo thiệt hại hơn mọi cơn bão.'),
+          l('The lamp is lit again, though not through any doing of ours.', 'Ngọn đèn đã sáng lại, dù không phải nhờ công của chúng tôi.'),
+          l('Henceforth nothing that concerns you all shall be decided behind a closed door.', 'Từ nay không việc gì liên quan tới mọi người lại được quyết sau cánh cửa đóng.'),
+        ],
+      },
+      { type: 'practice', drills: ['g_c2_08', 'g_c2_26', 'g_c2_44'], words: ['w_magnanimous', 'w_prevaricate'], intro: l('Before the last line, indulge me. A mayor ought not to prevaricate, even in her grammar.', 'Trước câu cuối, chiều tôi một chút. Thị trưởng thì không nên quanh co, kể cả trong ngữ pháp.') },
+      {
+        type: 'write', prompt: l('Write the closing lines. Use "had we", "no less than" and "henceforth".', 'Viết mấy câu kết. Dùng "had we", "no less than" và "henceforth".'),
+        mustInclude: ['had we', 'no less than', 'henceforth'], minWords: 30,
+        frame: ['Had we', ['spoken', '*spoke', '*speaking'], 'sooner, the fog might never', ['have settled.', '*had settled.', '*settled have.'], 'You are owed no less than', ['the truth,', '*truth the,', '*a truths,'], 'and henceforth you', ['shall have', '*shall having', '*shall has'], 'it, however uncomfortable it', ['may be', '*might being', '*may to be'], 'for those of us who govern.'],
+        sample: 'Had we spoken sooner, the fog might never have settled. You are owed no less than the truth, and henceforth you shall have it, however uncomfortable it may be for those of us who govern.',
+      },
+    ],
+    reward: { coins: 240, xp: 340 },
+    outro: [l('No trumpets, then. Merely the truth, read slowly. I believe I can manage that.', 'Vậy là không kèn trống. Chỉ sự thật, đọc chậm rãi. Tôi nghĩ mình làm được.')],
+  },
 ];
 
 export const QUESTS: Quest[] = [...MAIN, ...SIDE];
