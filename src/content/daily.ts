@@ -46,7 +46,7 @@ export const GROUP_PUZZLES: GroupPuzzle[] = [
       { en: 'Wild animals', vi: 'Thú hoang dã', words: ['lion', 'tiger', 'monkey', 'zebra'] },
       { en: 'Drinks', vi: 'Đồ uống', words: ['water', 'milk', 'juice', 'tea'] },
       { en: 'Actions', vi: 'Hành động', words: ['run', 'jump', 'swim', 'sing'] },
-      { en: 'Head, arm and more', vi: 'Đầu, tay và hơn nữa', words: ['head', 'arm', 'eye', 'toe'] },
+      { en: 'Parts of the body', vi: 'Bộ phận cơ thể', words: ['head', 'arm', 'eye', 'toe'] },
     ],
   },
   {
@@ -54,7 +54,7 @@ export const GROUP_PUZZLES: GroupPuzzle[] = [
     level: 'A1',
     groups: [
       { en: 'Weather', vi: 'Thời tiết', words: ['sunny', 'rainy', 'windy', 'cloudy'] },
-      { en: 'Parts of a house', vi: 'Các phòng trong nhà', words: ['kitchen', 'bathroom', 'bedroom', 'garage'] },
+      { en: 'Parts of a house', vi: 'Các khu trong nhà', words: ['kitchen', 'bathroom', 'bedroom', 'garage'] },
       { en: 'Jobs', vi: 'Nghề nghiệp', words: ['teacher', 'doctor', 'farmer', 'driver'] },
       { en: 'Parts of the body', vi: 'Bộ phận cơ thể', words: ['mouth', 'knee', 'foot', 'finger'] },
     ],
@@ -224,7 +224,7 @@ export const GROUP_PUZZLES: GroupPuzzle[] = [
     level: 'B1',
     groups: [
       { en: 'Very big', vi: 'Rất to', words: ['huge', 'enormous', 'massive', 'vast'] },
-      { en: 'Very small', vi: 'Rất nhỏ', words: ['tiny', 'little', 'miniature', 'compact'] },
+      { en: 'Small', vi: 'Nhỏ', words: ['tiny', 'little', 'miniature', 'compact'] },
       { en: 'Very good', vi: 'Rất tốt', words: ['superb', 'excellent', 'brilliant', 'fantastic'] },
       { en: 'Very bad', vi: 'Rất tệ', words: ['awful', 'terrible', 'dreadful', 'horrible'] },
     ],

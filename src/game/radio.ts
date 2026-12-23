@@ -5,7 +5,7 @@ import { seeded, shuffled } from './daily';
 export type Task =
   | { kind: 'go'; spot: SpotId; name: string }
   | { kind: 'talk'; npc: string; name: string }
-  | { kind: 'touch'; wordId: string; name: string };
+  | { kind: 'touch'; wordId: string; name: string; vi?: string };
 
 export interface Bulletin { tasks: Task[]; lines: Line[] }
 
@@ -13,7 +13,7 @@ export interface Reach {
   places: { spot: SpotId; name: string }[];
   npcs: { id: string; name: string }[];
   /** awakened words that stand in an open zone */
-  things: { id: string; en: string }[];
+  things: { id: string; en: string; vi?: string }[];
 }
 
 const OPENER: Line = { en: 'Good morning, island! Here is today’s news.', vi: 'Chào buổi sáng, đảo ơi! Đây là bản tin hôm nay.' };
@@ -27,7 +27,7 @@ const PLACE_VI: Partial<Record<SpotId, string>> = {
 const act = (t: Task): [string, string] =>
   t.kind === 'go' ? [`go to ${t.name}`, `đi tới ${PLACE_VI[t.spot] ?? t.name}`]
   : t.kind === 'talk' ? [`say hello to ${t.name}`, `chào ${t.name}`]
-  : [`find the ${t.name}`, `tìm “${t.name}”`];
+  : [`find the ${t.name}`, `tìm ${t.vi ?? `“${t.name}”`}`];
 
 /** `lv` is the level index, 0 for Pre-A1. */
 export function makeBulletin(day: string, lv: number, reach: Reach): Bulletin {
@@ -36,7 +36,7 @@ export function makeBulletin(day: string, lv: number, reach: Reach): Bulletin {
   const all: Task[][] = [
     shuffled(reach.places, rand).map((p) => ({ kind: 'go', spot: p.spot, name: p.name })),
     shuffled(reach.npcs, rand).map((n) => ({ kind: 'talk', npc: n.id, name: n.name })),
-    shuffled(reach.things, rand).map((w) => ({ kind: 'touch', wordId: w.id, name: w.en })),
+    shuffled(reach.things, rand).map((w) => ({ kind: 'touch', wordId: w.id, name: w.en, vi: w.vi })),
   ];
   const tasks: Task[] = [];
   // take one of each kind in turn, so the walk is never three of the same errand

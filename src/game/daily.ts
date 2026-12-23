@@ -5,7 +5,9 @@ import { levelIndex } from '../learning/proficiency';
 
 export type GameId = 'secret' | 'order' | 'dictation' | 'pairs' | 'groups' | 'radio' | 'mystery' | 'market' | 'guest' | 'kitchen' | 'journal';
 export const GAME_PAY = 15;
-export const ALL_DONE_BONUS = 25;
+/** games a day that earn the bonus: enough for a visit, never the whole list */
+export const BONUS_GAMES = 3;
+export const DAY_BONUS = 25;
 
 /** A repeatable random stream from a text seed. */
 export function seeded(seed: string): () => number {
@@ -58,6 +60,16 @@ export function markGuess(guess: string, answer: string): Mark[] {
 }
 
 export const tokens = (sentence: string) => sentence.trim().split(/\s+/);
+/** The sentence as loose pieces: no capital or full stop to give away which piece comes first and last. */
+export function loosePieces(sentence: string, words: readonly Word[]): string[] {
+  const out = tokens(sentence);
+  const first = out[0].toLowerCase();
+  // a name keeps its capital: only words seen in lower case inside other sentences lose it
+  if (words.some((w) => tokens(w.ex).slice(1).some((t) => t.replace(/[^\w'’]+$/, '') === first.replace(/[^\w'’]+$/, '')))) out[0] = first;
+  out[out.length - 1] = out[out.length - 1].replace(/[.!?]+$/, '');
+  return out;
+}
+
 const length = (w: Word) => tokens(w.ex).length;
 
 export function orderRound(words: readonly Word[], lv: Level, day: string): Word[] {

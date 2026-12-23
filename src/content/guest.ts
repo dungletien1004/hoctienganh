@@ -61,7 +61,7 @@ export const AXES: Record<Kind, [Axis, Axis]> = {
         [l('No, I don’t. I like busy places.', 'Không, mình thích chỗ đông vui.'), l('Yes, I do. I like quiet places.', 'Có, mình thích chỗ yên tĩnh.')],
         [l('No, I wouldn’t. I’d like a busy place.', 'Không, mình muốn chỗ đông vui.'), l('Yes, I would. Somewhere quiet, please.', 'Có, chỗ nào yên tĩnh nhé.')],
       ],
-      hint: [l('My village is so silent. I want to see people!', 'Làng mình im ắng lắm. Mình muốn thấy người!'), l('The ferry was so noisy. My head hurts.', 'Trên phà ồn quá. Mình nhức đầu.')],
+      hint: [l('My village is so quiet. I want to see people!', 'Làng mình vắng lặng lắm. Mình muốn gặp nhiều người!'), l('The ferry was so noisy. My head hurts.', 'Trên phà ồn quá. Mình nhức đầu.')],
       complain: [l('It is too quiet there for me.', 'Chỗ đó yên quá.'), l('It is too busy there for me.', 'Chỗ đó đông quá.')],
       reason: ['it is busy', 'it is quiet'],
       card: [l('It is busy.', 'Chỗ đó đông vui.'), l('It is quiet.', 'Chỗ đó yên tĩnh.')],
@@ -72,7 +72,7 @@ export const AXES: Record<Kind, [Axis, Axis]> = {
         [l('No, I don’t. I like dry places.', 'Không, mình thích chỗ khô ráo.'), l('Yes, I do. I love the water.', 'Có, mình rất thích nước.')],
         [l('No, I wouldn’t. No more water today!', 'Không, hôm nay đủ nước rồi!'), l('Yes, I would. I love the water.', 'Có, mình rất thích nước.')],
       ],
-      hint: [l('I was sick on the waves. No more water!', 'Sóng làm mình say. Thôi nước nhé!'), l('I could look at water all day.', 'Mình ngắm nước cả ngày cũng được.')],
+      hint: [l('I felt sick on the boat. No more water!', 'Đi thuyền mình bị say. Thôi nước nhé!'), l('I could look at water all day.', 'Mình ngắm nước cả ngày cũng được.')],
       complain: [l('Oh, there is water there. No, thank you.', 'Ôi, chỗ đó có nước. Thôi.'), l('But there is no water there!', 'Nhưng chỗ đó không có nước!')],
       reason: ['it is dry', 'it is near the water'],
       card: [l('There is no water.', 'Không có nước.'), l('There is water.', 'Có nước.')],
@@ -120,7 +120,7 @@ export interface Option {
 
 // food: [hot, drink] · place: [quiet, water] · activity: [move, together]
 const food = (name: string, vi: string, hot: boolean, drink: boolean): Option =>
-  ({ kind: 'food', name, vi, wordId: `w_${name.replace(' ', '_')}`, at: [hot, drink], say: `You can ${drink ? 'drink' : 'eat'} ${name}.` });
+  ({ kind: 'food', name, vi, wordId: `w_${name.replace(' ', '_')}`, at: [hot, drink], say: `You can ${drink ? 'drink' : 'eat'} ${name === 'sandwich' ? 'a sandwich' : name}.` });
 const place = (spot: SpotId, name: string, vi: string, quiet: boolean, water: boolean, wordId?: string): Option =>
   ({ kind: 'place', name, vi, wordId, at: [quiet, water], say: `You can go to ${name}.`, spot });
 const act = (word: string, name: string, vi: string, move: boolean, together: boolean): Option =>

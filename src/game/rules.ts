@@ -38,8 +38,8 @@ export function applyAttempt(s: SaveData, a: Attempt, now = new Date()) {
     if (s.recall.length > 500) s.recall.shift();
   }
   review(s.cards, a.id, a.ok, a.hinted, now);
-  // a hinted success proves less than a clean one: keep it out of the ability estimate
-  if (!a.noEvidence && !(a.ok && a.hinted)) record(s.evidence[a.skill], a.level, a.ok);
+  // a helped answer says little either way; counting only its failures would let beginners do nothing but lose ground
+  if (!a.noEvidence && !a.hinted) record(s.evidence[a.skill], a.level, a.ok);
   s.daily.reviews++;
   if (a.ok) {
     s.xp += a.hinted ? 4 : 10;

@@ -28,6 +28,9 @@ export function mysteryActivity(c: Ctx, day: string, host: Host): Activity {
   /** an accusation needs something to stand on */
   const asked = () => kase.suspects.filter((s) => attrs.some((a) => notes.has(`${s.id}:${a}`))).length;
 
+  const heard = () => kase.clues.every((k) => notes.has(`clue:${k.attr}`));
+  const ready = () => asked() >= 2 && heard();
+
   const notebook = () => {
     const m = modal('🔎 Sổ vụ án');
     m.body.append(h('p', {}, `Ai lấy ${kase.itemVi}? Nghi phạm: ${kase.suspects.map((s) => name(s.id)).join(', ')}.`),
@@ -84,8 +87,8 @@ export function mysteryActivity(c: Ctx, day: string, host: Host): Activity {
     const seen = [...new Set(kase.clues.map((k) => k.from).filter((f) => f !== 'n_pip'))].map(name);
     if (seen.length) note.textContent = `${seen.join(' và ')} cũng nhìn thấy điều gì đó, hãy hỏi họ.`;
     if (seen.length) notes.set('witness', `👀 Người làm chứng: ${seen.join(', ')}`);
-    m.body.append(say(report), ...hear('n_pip'), h('p', {}, asked() < 2 ? `Hãy hỏi ít nhất 2 nghi phạm trước: ${kase.suspects.map((s) => name(s.id)).join(', ')}.` : 'Ai là thủ phạm?'),
-      h('div', { class: 'row chips' }, ...kase.suspects.map((s) => h('button', { class: 'ghost', disabled: asked() < 2, onclick: () => {
+    m.body.append(say(report), ...hear('n_pip'), h('p', {}, asked() < 2 ? `Hãy hỏi ít nhất 2 nghi phạm trước: ${kase.suspects.map((s) => name(s.id)).join(', ')}.` : heard() ? 'Ai là thủ phạm?' : 'Còn manh mối chưa nghe. Hãy tìm người làm chứng.'),
+      h('div', { class: 'row chips' }, ...kase.suspects.map((s) => h('button', { class: 'ghost', disabled: !ready(), onclick: () => {
         if (s.id === kase.culprit) {
           m.close();
           speak(c, 'I only wanted to fix it. Sorry!');
@@ -115,7 +118,9 @@ export function mysteryActivity(c: Ctx, day: string, host: Host): Activity {
       if (!notes.size) return 'harbor_crates';
       // lead to the next suspect still to be questioned, then back to Pip
       const next = asked() < 2 ? kase.suspects.find((s) => !attrs.some((a) => notes.has(`${s.id}:${a}`))) : undefined;
-      return next ? c.npcs.find((n) => n.id === next.id)!.spot : 'harbor_crates';
+      const witness = kase.clues.find((k) => !notes.has(`clue:${k.attr}`))?.from;
+      const goal = next?.id ?? witness;
+      return goal ? c.npcs.find((n) => n.id === goal)!.spot : 'harbor_crates';
     },
     talk(id) {
       if (id === 'n_pip') pip();

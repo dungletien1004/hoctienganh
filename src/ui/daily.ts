@@ -4,7 +4,7 @@ import type { Skill, Word } from '../content/types';
 import { dayKey } from '../core/util';
 import { applyAttempt, reviewQueue } from '../game/rules';
 import {
-  ALL_DONE_BONUS, GAME_PAY, dictationRound, firstToday, groupRound, markGuess, orderRound, pairsRound, plain, secretWord, seeded, shuffled, tokens, type GameId,
+  BONUS_GAMES, DAY_BONUS, GAME_PAY, loosePieces, dictationRound, firstToday, groupRound, markGuess, orderRound, pairsRound, plain, secretWord, seeded, shuffled, tokens, type GameId,
 } from '../game/daily';
 import { canSpeak, sfx } from '../audio/audio';
 import { h, modal, toast, type Modal } from './dom';
@@ -95,7 +95,7 @@ const order: Game = {
   id: 'order', name: '🧩 Ghép câu', hint: 'Xếp lại năm câu bị Sương xáo tung',
   play(c, m, day, done) {
     series(orderRound(c.words, level(c), day), m, (w, i, next) => {
-      const answer = tokens(w.ex);
+      const answer = loosePieces(w.ex, c.words);
       const rand = seeded(`${day}:${i}`);
       let bank = shuffled(answer, rand);
       if (bank.join(' ') === answer.join(' ')) bank = [...bank.slice(1), bank[0]];
@@ -205,7 +205,7 @@ const groups: Game = {
     let mistakes = 0;
     const picked = new Set<string>();
     // a beginner cannot group words they have never met
-    const meaning = (word: string) => (levelIndex(level(c)) <= 1 ? c.words.find((w) => w.en === word)?.vi ?? '' : '');
+    const meaning = (word: string) => (levelIndex(level(c)) <= 1 && mistakes > 0 ? c.words.find((w) => w.en === word)?.vi ?? '' : '');
     const solved: typeof puzzle.groups = [];
     const note = feedbackEl();
     const area = h('div', {});
@@ -283,7 +283,7 @@ export function finish(c: Ctx, id: GameId, won = true): number {
   if (!c.save.games.done.length) c.save.games.stamps++;
   c.save.games.done.push(id);
   let pay = won ? GAME_PAY : 5;
-  if (!gamesLeft(c)) pay += ALL_DONE_BONUS;
+  if (c.save.games.done.length === BONUS_GAMES) pay += DAY_BONUS;
   c.save.coins += pay;
   c.save.xp += 10;
   sfx.coin();
@@ -313,19 +313,23 @@ export function dailyBoard(c: Ctx, begin: (id: GameId, make: (host: Host) => Act
   };
   // eleven games in one list is a wall: one stands out each day, the rest are sorted by how they are played
   const sections = () => {
-    const ready = GAMES.filter((g) => !c.save.games.done.includes(g.id) && !g.locked?.(c) && !(g.needsVoice && !canSpeak()));
-    const star = ready.length ? shuffled(ready, seeded(`star:${day}`))[0] : undefined;
-    const rest = GAMES.filter((g) => g !== star);
+    const open = GAMES.filter((g) => !g.locked?.(c));
+    const shut = GAMES.filter((g) => !open.includes(g));
+    // the same star all day, played or not
+    const star = shuffled(open.filter((g) => !g.needsVoice || canSpeak()), seeded(`star:${day}`))[0];
+    const rest = open.filter((g) => g !== star);
     const section = (title: string, list: readonly Game[]) => [h('h3', { class: 'games-head' }, title), ...list.map(card)];
     return [
-      ...(star ? section('⭐ Trò hôm nay', [star]) : []),
+      ...section('⭐ Trò hôm nay', [star]),
       ...section('🚶 Đi dạo trên đảo', rest.filter((g) => g.start)),
       ...section('🪑 Chơi tại chỗ', rest.filter((g) => !g.start)),
+      ...(shut.length ? [h('p', { class: 'hint' }, `🔒 Mở khu Làng để chơi thêm: ${shut.map((g) => g.name).join(', ')}`)] : []),
     ];
   };
   const menu = () => {
     m.body.replaceChildren(
-      h('p', {}, gamesLeft(c) ? 'Mỗi ngày một ván mới. Chơi trò nào cũng được, bỏ lỡ cũng không mất gì.' : 'Bạn đã chơi hết hôm nay. Mai có ván mới!'),
+      h('p', {}, c.save.games.done.length < BONUS_GAMES ? `Mỗi ngày một ván mới. Chơi ${BONUS_GAMES} trò bất kỳ được thưởng thêm ${DAY_BONUS} 🪙 (${c.save.games.done.length}/${BONUS_GAMES}).`
+        : gamesLeft(c) ? 'Đã nhận thưởng hôm nay. Thích thì chơi tiếp nhé.' : 'Bạn đã chơi hết hôm nay. Mai có ván mới!'),
       ...sections(),
       h('p', { class: 'vi' }, `📮 Số ngày đã ghé: ${c.save.games.stamps}`),
     );

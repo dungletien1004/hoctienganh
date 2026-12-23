@@ -2,7 +2,7 @@ import { firstToday } from '../game/daily';
 /** The ferry guest: ask what they like, suggest three things, walk to the place. */
 import { AXES, KIND_VI, KINDS, type Kind, type Option } from '../content/guest';
 import type { Line, SpotId } from '../content/types';
-import { fits, makeVisit, suggestion, wrongAxis } from '../game/guest';
+import { fits, makeVisit, suggestion, complaint } from '../game/guest';
 import { seeded, shuffled, tokens } from '../game/daily';
 import { applyAttempt, openZones } from '../game/rules';
 import { levelIndex } from '../learning/proficiency';
@@ -92,7 +92,7 @@ export function guestActivity(c: Ctx, day: string, host: Host): Activity {
     const want = visit.choices[o.kind].find((x) => fits(x, visit.wants[o.kind]))!;
     const w = word(want.wordId);
     // only the first pick says whether the answers were understood
-    if (w && !tried.has(o.kind) && firstToday(c.save.games, `guest:reading:${w.id}`)) applyAttempt(c.save, { id: w.id, level: w.level, skill: 'reading', ok, hinted: hinted || viMode(c) === 'show', given: o.name, expected: want.name });
+    if (w && !tried.has(o.kind) && firstToday(c.save.games, `guest:reading:${w.id}`)) applyAttempt(c.save, { id: w.id, level: w.level, skill: 'reading', ok, hinted: hinted || viMode(c) === 'show', given: o.name, expected: want.name, noEvidence: true });
     tried.add(o.kind);
     if (ok) {
       reply = null; // an earlier complaint must not sit above the right pick
@@ -100,7 +100,7 @@ export function guestActivity(c: Ctx, day: string, host: Host): Activity {
       return say(o, m!.body.querySelector<HTMLElement>('.say')!);
     }
     sfx.bad();
-    tell(AXES[o.kind][wrongAxis(o, visit.wants[o.kind])].complain[Number(!visit.wants[o.kind][wrongAxis(o, visit.wants[o.kind])])]);
+    tell(complaint(o, visit.wants[o.kind]));
     draw();
   };
 

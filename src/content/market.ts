@@ -38,17 +38,17 @@ export const SELLERS: Seller[] = [
 
 /** Sentences get longer with the level; `n` arrives already written out as words. */
 export const offerLine = (tier: number, n: string): Line =>
-  tier === 0 ? { en: `${cap(n)} coins, please?`, vi: 'Ngần này xu được không ạ?' }
-  : tier === 1 ? { en: `Can I have it for ${n} coins?`, vi: 'Bán cho cháu giá này được không?' }
+  tier === 0 ? { en: `${cap(n)} coins, OK?`, vi: 'Giá này được không ạ?' }
+  : tier === 1 ? { en: `Will you take ${n} coins?`, vi: 'Cháu trả giá này được không ạ?' }
   : tier === 2 ? { en: `That is too expensive. How about ${n} coins?`, vi: 'Đắt quá. Giá này được không ạ?' }
-  : { en: `I would take it if you could make it ${n} coins.`, vi: 'Nếu bớt còn giá này thì cháu lấy.' };
+  : { en: `I would buy now if you could make it ${n} coins.`, vi: 'Nếu bớt còn giá này thì cháu mua luôn.' };
 
 export const acceptLine = (tier: number, n: string): Line =>
   tier < 3 ? { en: `OK. ${cap(n)} coins.`, vi: 'Được, giá đó nhé.' }
   : { en: `All right, since you asked so nicely: ${n} coins.`, vi: 'Thôi được, cháu nói khéo quá.' };
 
 export const counterLine = (tier: number, n: string): Line =>
-  tier < 2 ? { en: `No, sorry. ${cap(n)} coins.`, vi: 'Không được. Giá mới đây.' }
+  tier < 2 ? { en: `No, sorry. ${cap(n)} coins.`, vi: 'Không được, tiếc quá. Giá này nhé.' }
   : tier === 2 ? { en: `That is too low. How about ${n} coins?`, vi: 'Thấp quá. Giá này nhé?' }
   : { en: `I cannot go that low, but I could do ${n} coins.`, vi: 'Thấp thế không bán được, nhưng bớt còn chừng này thì được.' };
 

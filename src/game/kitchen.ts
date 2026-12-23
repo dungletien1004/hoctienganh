@@ -29,7 +29,7 @@ export function makeDish(day: string, level: number, have: ReadonlySet<string>):
   const picked = shuffled(found.ready, rand).slice(0, count);
   const qty = picked.map((): 1 | 2 => (level >= 1 && rand() < 0.35 ? 2 : 1));
   const name = (i: number, word = picked[i]) => (qty[i] === 2 ? INGREDIENTS[word].two : INGREDIENTS[word].one);
-  const vi = (i: number, word = picked[i]) => `${qty[i]} phần ${INGREDIENTS[word].vi}`;
+  const vi = (i: number, word = picked[i]) => `${INGREDIENTS[word].unit[qty[i] - 1]} ${INGREDIENTS[word].vi}`;
 
   const lines: Line[] = [{ en: `Today we are making ${recipe.en}.`, vi: `Hôm nay mình làm ${recipe.vi}.` }];
   let needs: Need[] = picked.map((word, i) => ({ word, qty: qty[i], line: { en: '', vi: '' } }));

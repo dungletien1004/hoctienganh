@@ -8,3 +8,6 @@
 6. Đổi trọng tâm câu chuyện sang "trả lại lời nói" vì Noun Town đã có "đảo mất màu".
 7. Chat bird tên Momo (tránh trùng NPC Pip).
 8. Theo yêu cầu người dùng: chia việc bằng sub-session, không dùng sub-agent; test phải tắt âm.
+
+## 2026-12-23: câu trả lời có gợi ý không tính vào trình độ
+Trước đây đúng có gợi ý không được tính nhưng sai có gợi ý vẫn bị tính, nên người mới (luôn thấy tiếng Việt) chỉ có thể mất điểm. Nay `applyAttempt` bỏ cả hai phía; lịch ôn FSRS và sổ lỗi vẫn ghi như cũ. Phiên chính tự quyết theo quyền chủ dự án đã giao; muốn đổi lại thì sửa một dòng trong `src/game/rules.ts`.

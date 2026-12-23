@@ -16,7 +16,7 @@ export function radioActivity(c: Ctx, day: string, host: Host): Activity {
   const bulletin = makeBulletin(day, levelIndex(level(c)), {
     places: PLACES.filter(([s]) => reachable(zoneAt(...SPOT_POS[s]))).map(([spot, name]) => ({ spot, name })),
     npcs: c.npcs.filter((n) => reachable(zoneAt(...SPOT_POS[n.spot]))).map((n) => ({ id: n.id, name: n.name })),
-    things: c.words.filter((w) => w.zone && open.has(w.zone) && c.save.awakened.includes(w.id)).map((w) => ({ id: w.id, en: w.en })),
+    things: c.words.filter((w) => w.zone && open.has(w.zone) && c.save.awakened.includes(w.id)).map((w) => ({ id: w.id, en: w.en, vi: w.vi })),
   });
   let at = 0, hinted = false, missed = false;
   const full = () => bulletin.lines.map((l) => l.en).join(' ');

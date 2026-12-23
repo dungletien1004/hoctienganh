@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { AXES, GUESTS, KINDS, OPTIONS } from '../src/content/guest';
 import { SPOTS, type SpotId } from '../src/content/types';
 import { WORDS } from '../src/content/words';
-import { fits, makeVisit, suggestion } from '../src/game/guest';
+import { complaint, fits, makeVisit, suggestion } from '../src/game/guest';
 import { openZones } from '../src/game/rules';
 import { newSave } from '../src/core/save';
 import { SPOT_POS, zoneAt } from '../src/world/layout';
@@ -36,6 +36,13 @@ describe('the ferry guest', () => {
         expect(makeVisit(day, spots)).toEqual(v);
       }
     }
+  });
+
+  it('complains about what was actually offered', () => {
+    const soup = OPTIONS.find((o) => o.name === 'soup')!, salad = OPTIONS.find((o) => o.name === 'salad')!;
+    expect(complaint(soup, [false, false]).en).toContain('that is hot');
+    expect(complaint(salad, [true, false]).en).toContain('that is cold');
+    for (const o of OPTIONS) if (o.kind === 'food') expect(o.say).not.toBe('You can eat sandwich.');
   });
 
   it('is played with at least the harbour and the village open', () => {

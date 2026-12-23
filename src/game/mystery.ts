@@ -51,19 +51,19 @@ export function makeCase(day: string, lv: number, others: readonly string[]): Ca
 export function clueLine(c: Clue, lv: number): string {
   const past = lv >= 2;
   const be = past ? (c.negated ? 'wasn’t' : 'was') : c.negated ? 'is not' : 'is';
-  if (c.attr === 'thing') return `The thief ${past ? (c.negated ? 'didn’t have' : 'had') : c.negated ? 'does not have' : 'has'} ${c.value}.`;
+  if (c.attr === 'thing') return `The thief ${past ? (c.negated ? 'wasn’t carrying' : 'was carrying') : c.negated ? 'does not have' : 'has'} ${c.value}.`;
   return `The thief ${be} ${c.value}.`;
 }
 
 export const questionFor = (a: Attr, lv: number) => {
   const past = lv >= 2;
   return a === 'place' ? (past ? 'Where were you?' : 'Where are you?')
-    : a === 'thing' ? (past ? 'What did you have?' : 'What do you have?')
+    : a === 'thing' ? (past ? 'What were you carrying?' : 'What do you have?')
     : past ? 'What were you doing?' : 'What are you doing?';
 };
 
 export function answerLine(s: Suspect, a: Attr, lv: number): string {
   const past = lv >= 2;
-  if (a === 'thing') return `I ${past ? 'had' : 'have'} ${s.thing}.`;
+  if (a === 'thing') return `I ${past ? 'was carrying' : 'have'} ${s.thing}.`;
   return `I ${past ? 'was' : 'am'} ${s[a]}.`;
 }

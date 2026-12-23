@@ -8,7 +8,7 @@ import { levelIndex } from '../learning/proficiency';
 import { canSpeak, sfx } from '../audio/audio';
 import { ZONE_INFO } from '../world/layout';
 import { h, modal, toast } from './dom';
-import { level, speak, viMode, type Ctx } from './context';
+import { level, lineEl, speak, viMode, type Ctx } from './context';
 import type { Activity, Host } from './activity';
 
 const COOK = 'n_nana';
@@ -32,12 +32,15 @@ function burst(icon: string, n = 8) {
 export function kitchenActivity(c: Ctx, day: string, host: Host): Activity {
   const dish = makeDish(day, levelIndex(level(c)), reachableFood(c))!;
   const word = (id: string) => c.words.find((w) => w.id === id) as Word;
-  let at = 0, got = 0, hinted = !canSpeak(), missed = false;
+  let at = 0, got = 0, hinted = false, missed = false;
   const say = (lines: Line[]) => speak(c, lines.map((l) => l.en).join(' '));
   const gathered = () => at >= dish.needs.length;
 
-  const show = (lines: Line[]) => lines.map((l) => h('div', { class: 'line' }, h('div', { class: 'en' }, l.en),
-    viMode(c) === 'english' ? '' : h('div', { class: 'vi' }, l.vi)));
+  /** Her words in writing. Where the Vietnamese shows (or is asked for), the answer was helped. */
+  const show = (lines: Line[]) => {
+    if (viMode(c) === 'show') hinted = true;
+    return lines.map((l) => lineEl(c, l, () => { hinted = true; }));
+  };
 
   /** Nana talking: heard first, read on request (which counts as help). */
   const listen = (title: string, lines: Line[], button: string) => {
@@ -120,7 +123,7 @@ export function kitchenActivity(c: Ctx, day: string, host: Host): Activity {
       const target = word(need.word), touched = word(id);
       // a second guess says nothing about hearing, so only the first counts
       if (!missed && got === 0 && firstToday(c.save.games, `kitchen:${target.id}`)) {
-        applyAttempt(c.save, { id: target.id, level: target.level, skill: canSpeak() ? 'listening' : 'reading', ok: id === target.id, hinted: canSpeak() && hinted, given: touched.en, expected: target.en });
+        applyAttempt(c.save, { id: target.id, level: target.level, skill: canSpeak() ? 'listening' : 'reading', ok: id === target.id, hinted, given: touched.en, expected: target.en });
       }
       if (id !== target.id) {
         missed = true;

@@ -1,4 +1,4 @@
-import { firstToday } from '../game/daily';
+import { firstToday, seeded, shuffled } from '../game/daily';
 /** Market day in the game corner: find the goods, hear the price, haggle. */
 import { acceptLine, counterLine, offerLine } from '../content/market';
 import type { Line, Word } from '../content/types';
@@ -71,11 +71,11 @@ export function marketGame(c: Ctx, m: Modal, day: string, done: (line: string) =
   /** Step 2: ask, and catch the number. */
   const price = () => {
     const s = stalls[at];
-    screen(h('button', { class: 'primary', onclick: () => heard(s) }, 'How much is it?'));
+    screen(h('button', { class: 'primary', onclick: () => heard(s) }, s.qty === 2 ? 'How much are they?' : 'How much is it?'));
   };
 
   const heard = (s: Stall) => {
-    const line = { en: `It is ${inWords(s.ask)} coins.`, vi: `Giá ${s.ask} xu.` };
+    const line = { en: `${s.qty === 2 ? 'They are' : 'It is'} ${inWords(s.ask)} coins.`, vi: `Giá ${s.ask} xu.` };
     // the Vietnamese gives the number away, so it stays out of the question
     let hinted = false, missed = false;
     const feedback = h('div', { class: 'feedback', 'aria-live': 'polite' });
@@ -97,14 +97,15 @@ export function marketGame(c: Ctx, m: Modal, day: string, done: (line: string) =
 
   /** Step 3: buy, offer less, or walk away. */
   const bargain = (s: Stall, now: number, turns: number, last: Line) => {
-    const offers = turns ? s.offers.filter((n) => n < now) : [];
+    // never in order of size: otherwise "press the middle one" works without reading the numbers
+    const offers = turns ? shuffled(s.offers, seeded(`offers:${day}:${at}`)).filter((n) => n < now) : [];
     screen(
       lineEl(c, last),
       h('button', { class: 'primary', disabled: now > money, onclick: () => {
         money -= now;
         sfx.coin();
         next(true);
-      } }, `I will take it. (${now} 🪙)`),
+      } }, `I will take ${s.qty === 2 ? 'them' : 'it'}. (${now} 🪙)`),
       now > money ? h('p', { class: 'hint' }, 'Túi chưa đủ. Trả giá thấp hơn, hoặc bỏ món này.') : null,
       ...offers.map((n) => {
         const line = offerLine(tier, inWords(n));

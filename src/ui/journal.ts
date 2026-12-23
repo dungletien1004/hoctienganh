@@ -49,8 +49,9 @@ export function journalGame(c: Ctx, m: Modal, day: string, done: (line: string) 
     if (!a || finished) return;
     const verdict = checkAnswer(q, a);
     const word = wordUsed(q, a, c.words);
+    // only the frame of the sentence is checked, so this schedules the word but proves no ability
     if (word && firstToday(c.save.games, `writing:${word.id}`)) {
-      applyAttempt(c.save, { id: word.id, level: word.level, skill: 'writing', ok: verdict === 'ok', hinted: peeked || mode === 'pieces', given: a, expected: q.sample });
+      applyAttempt(c.save, { id: word.id, level: word.level, skill: 'writing', ok: verdict === 'ok', hinted: peeked || mode === 'pieces', given: a, expected: q.sample, noEvidence: true });
     }
     if (verdict !== 'ok') {
       sfx.bad();
@@ -81,6 +82,8 @@ export function journalGame(c: Ctx, m: Modal, day: string, done: (line: string) 
   };
 
   const toggle = h('button', { class: 'ghost small', onclick: () => {
+    // the pieces stay in mind after switching to the keyboard
+    peeked = true;
     mode = mode === 'type' ? 'pieces' : 'type';
     toggle.textContent = mode === 'type' ? '🧩 Ghép mảnh' : '⌨️ Tự gõ';
     draw();

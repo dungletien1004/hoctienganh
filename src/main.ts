@@ -490,6 +490,8 @@ async function finishQuest(q: Quest) {
   world.burst(world.pos.x, 2.5, world.pos.z);
   toast(`✅ ${q.title.vi} · +${q.reward.coins} 🪙 · +${q.reward.xp} XP`, 4500);
   if (q.id === 'q_last_letter') ending();
+  // two quests in, the island has something to come back for
+  if (save.questsDone.length === 2) toast('🎲 Momo: “Let’s play!” Góc trò chơi có trò mới mỗi ngày, bấm 🎲 để thử.', 7000);
 }
 
 /** Closing the story deserves more than a toast: the whole island answers, then what was done. */
@@ -597,6 +599,7 @@ function wake(id: string) {
   world.awaken(id);
   toast(`🎨 ${word.en} đã trở lại!`);
   for (const z of openZones(save)) if (!before.has(z)) world.celebrate(z), sfx.quest(), toast(`🔓 Mở khu vực mới: ${ZONE_INFO[z].en} — ${ZONE_INFO[z].vi}`, 5000);
+  if (!before.has('village') && openZones(save).has('village')) toast('🎲 Góc trò chơi có thêm trò mới ở Làng!', 5000);
 }
 
 /** Restore a grey word: meet it, prove you understood it, watch the colour return. */

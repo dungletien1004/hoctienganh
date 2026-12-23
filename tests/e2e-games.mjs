@@ -61,8 +61,8 @@ async function run(level) {
     check(s.stamps === 1, `stamps = ${s.stamps}`);
     await openBoard();
     check(await entry(name).isDisabled(), 'can be started again after finishing');
-    // the last game of the day brings the all-done bonus with it
-    const amount = (await page.locator('.overlay button.option:not([disabled])').count()) ? 15 : 40;
+    // the third game of the day brings the bonus with it
+    const amount = s.done.length === 3 ? 40 : 15;
     check(paid.length === 1 && paid[0] === amount, `expected one reward of ${amount}, saw [${paid}]`);
     check((await state()).coins === s.coins && !(await pays()).length, 'reopening the board paid again');
     await closeAll();
@@ -88,7 +88,7 @@ async function run(level) {
     await interact();
   };
   const chips = async (words, root = '.chips') => {
-    for (const w of words) await overlay().locator(`${root} button:not([disabled])`).filter({ hasText: new RegExp(`^${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) }).first().click();
+    for (const w of words) await overlay().locator(`${root} button:not([disabled])`).filter({ hasText: new RegExp(`^${w.replace(/[.!?]+$/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[.!?]*$`, 'i') }).first().click();
   };
 
   await page.goto(url);
@@ -224,7 +224,7 @@ async function run(level) {
     });
     const findAndPrice = async (s) => {
       await overlay().locator(`.card[aria-label="${s.icon}"]`).click();
-      await button('How much is it?').click();
+      await button(/^How much (is it|are they)\?$/).click();
       await fits('price');
       await overlay().getByRole('button', { name: String(s.ask), exact: true }).click();
       await wait();
@@ -241,7 +241,7 @@ async function run(level) {
       // the middle offer is always one the seller takes
       const words = await at((n) => window.__t.inWords(n), stalls[i].offer);
       await overlay().locator('button.option').filter({ hasText: new RegExp(`(^|[^a-z-])${words}([^a-z-]|$)`, 'i') }).click();
-      await button(/^I will take it/).click();
+      await button(/^I will take (it|them)/).click();
       await wait();
     }
     check((await overlay().innerText()).includes(`Mua đủ cả ${stalls.length} món`), 'paying the fair price did not buy everything');
@@ -302,7 +302,7 @@ async function run(level) {
       const ids = g.world.npcs.map((o) => o.npc);
       const k = t.makeCase(t.day(), t.levelIndex(t.lv()), t.neighbours({ save: g.save, npcs: ids }));
       const name = (id) => ids.find((n) => n.id === id).name;
-      return { lv: t.levelIndex(t.lv()), suspects: k.suspects.map((s) => s.id), culprit: name(k.culprit), question: t.questionFor('place', t.levelIndex(t.lv())) };
+      return { lv: t.levelIndex(t.lv()), suspects: k.suspects.map((s) => s.id), witnesses: [...new Set(k.clues.map((x) => x.from))].filter((id) => id !== 'n_pip'), culprit: name(k.culprit), question: t.questionFor('place', t.levelIndex(t.lv())) };
     });
     await start('Vụ mất đồ');
     await meet('n_pip');
@@ -315,6 +315,11 @@ async function run(level) {
       if (kase.lv >= 2) await chips(kase.question.split(' '), '.modal-body > div:last-child .chips');
       await wait();
       await fits('questioning');
+    }
+    if (kase.witnesses.length) {
+      await meet('n_pip');
+      check(await overlay().getByRole('button', { name: kase.culprit }).isDisabled(), 'could accuse before hearing every witness');
+      for (const id of kase.witnesses) await meet(id);
     }
     await meet('n_pip');
     await overlay().getByRole('button', { name: kase.culprit }).click();

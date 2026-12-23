@@ -34,6 +34,12 @@ export function makeVisit(day: string, spots: readonly SpotId[]): Visit {
   return { name, from, wants, choices, hint: { kind: pick(KINDS), axis: rand() < 0.5 ? 0 : 1 } };
 }
 
+/** What the guest says to a miss. Complaints are indexed by what the guest wants, not by what was offered. */
+export function complaint(o: Option, want: Want) {
+  const axis = wrongAxis(o, want);
+  return AXES[o.kind][axis].complain[Number(want[axis])];
+}
+
 /** From B1 the player also says why. */
 export function suggestion(o: Option, lv: number): string {
   if (lv < 3) return o.say;

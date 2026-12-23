@@ -566,3 +566,27 @@ Bản chụp `git archive 244d9a3`, server riêng, tắt toàn bộ âm thanh. K
 **L10-1. Đài Tiếng Vọng: bỏ dở rồi vào lại, cùng một đồ vật được tính lần nữa (vừa) [chạy, B1].** Tìm đúng đồ vật → "Thôi" → vào lại → làm đến việc đó và chạm lại: thêm một câu trả lời (16 → 17), tức thêm bằng chứng nghe và xu cho đáp án đã biết. `touch` gọi thẳng `applyAttempt`, không qua `firstToday` như các trò khác (`src/ui/radio.ts:70`). Sửa: bọc bằng `firstToday(c.save.games, \`radio:${word.id}\`)`. Bản tin Pre-A1 không có việc tìm đồ vật nên không bị.
 
 Test chưa kiểm: bấm micro, điện thoại thật, trò đang làm chưa commit (bếp); trò mới chưa có kịch bản sẽ bị báo tên ở dòng "not finished".
+
+## Lần 11 — 11 trò trong Góc trò chơi có ngợp không (kiểm ở `ce45b80`, 2026-12-23)
+
+`npm run e2e:games` đã thêm kịch bản Bếp Nana và Một câu cho hôm nay: **307/307 đạt** (11 trò, Pre-A1 và B1, 360×640, tắt tiếng). Lỗi L10-1 không còn. Chơi thử người mới 15 phút trên 360×640 bằng kịch bản (không phải người thật); không có lỗi JavaScript trong lượt đó.
+
+### Thấy gì [chạy]
+
+- **Có ngợp.** Bảng cao 1091 px trong khung 557 px: thấy trọn 4 mục, phải cuộn khoảng hai màn. Với người mới, **hai mục đầu tiên lại đang khoá** (Khách chuyến phà, Vụ mất đồ), Bếp Nana khoá nằm gần cuối.
+- Mọi mục cùng một kiểu thẻ, không biết nên chơi gì trước, trò nào 1 phút, trò nào phải đi khắp đảo.
+- Thưởng "chơi hết" (+25) đòi đủ mọi trò đang mở: 8 trò ở người mới, 11 khi mở Làng. Gần như không ai đạt, và nó biến trò chơi thành danh sách việc.
+- **Người mới không được dẫn tới Góc trò chơi.** Trong 15 phút, nhiệm vụ và mũi tên không nhắc lần nào; trên điện thoại nút nằm sau "Thêm". Làng mở ở khoảng phút 8 và có thêm 3 trò, nhưng toast chỉ nói mở khu.
+
+### Đề xuất cách sắp (theo thứ tự nên làm)
+
+1. **"Trò hôm nay" một thẻ lớn ở đầu**, có nút "Chơi". Đổi theo ngày, chọn trong các trò đang mở; ngày đầu nên là Lật cặp (không cần gõ). Thưởng thêm cho đúng trò này.
+2. **Hai nhóm, lưới 2 cột chỉ icon + tên**, thêm thời lượng:
+   - *Ngồi chơi:* Lật cặp, Chữ bí mật, Bốn giỏ, Ghép câu, Nghe rồi gõ, Chợ phiên, Một câu cho hôm nay.
+   - *Đi dạo trên đảo:* Đài Tiếng Vọng, Bếp Nana, Khách chuyến phà, Vụ mất đồ.
+   11 ô là khoảng 6 hàng, gần vừa một màn 360×640; mô tả chỉ hiện ở thẻ lớn hoặc khi chạm.
+3. **Trò khoá gom thành một dòng cuối:** "🔒 3 trò nữa mở khi tới Làng".
+4. **Đổi thưởng "chơi hết" thành "chơi 3 trò hôm nay"**, hiện tiến độ ●●○ ở đầu bảng.
+5. **Giới thiệu đúng lúc:** sau nhiệm vụ thứ hai, một lời của Momo kèm chấm đỏ trên "Thêm"/"Trò chơi"; khi mở Làng, toast nêu thêm "+3 trò mới".
+
+Việc 3 và 1 rẻ nhất mà đỡ ngợp nhiều nhất.
