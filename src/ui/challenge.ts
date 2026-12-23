@@ -81,7 +81,7 @@ export function learnTogether(c: Ctx, ids: readonly string[], body: HTMLElement)
     h('button', { class: 'primary', autofocus: true, onclick: () => resolve() }, 'Mình nhớ rồi →'))));
 }
 
-function patternCard(c: Ctx, p: Pattern, body: HTMLElement): Promise<void> {
+export function patternCard(c: Ctx, p: Pattern, body: HTMLElement): Promise<void> {
   return new Promise((resolve) => body.replaceChildren(h('div', { class: 'learn' },
     h('div', { class: 'instruction' }, '🧩 Mẫu câu mới'),
     h('p', {}, h('b', {}, p.rule)),

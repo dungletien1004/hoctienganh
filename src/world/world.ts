@@ -528,7 +528,9 @@ export class World {
           x = zone.x + Math.cos(a) * r;
           z = zone.z + Math.sin(a) * r;
           const clear = this.colliders.every((c) => Math.hypot(x - c.x, z - c.z) > c.r + 1.2) &&
-            this.words.every((o) => Math.hypot(x - o.x, z - o.z) > 3.2);
+            this.words.every((o) => Math.hypot(x - o.x, z - o.z) > 3.2) &&
+            // a thing beside a neighbour takes the button away from them (they stroll a step or two as well)
+            this.npcs.every((n) => Math.hypot(x - n.home[0], z - n.home[1]) > 5.5);
           if (clear) break;
         }
         const node = kit.group();
@@ -1177,16 +1179,66 @@ export class World {
   private drops: { mesh: THREE.Mesh; i: number }[] = [];
 
   /** Things rolling out around the player onto open ground; false if there is no room for all of them. */
-  spill(list: readonly Drop[]): boolean {
-    this.takeDrop(null);
+  private answers: { node: THREE.Group; i: number }[] = [];
+
+  /** Answers on the ground round the player, each a ring with its word over it; `null` clears them. False when there is no room. */
+  layAnswers(labels: readonly string[] | null): boolean {
+    this.liftAnswer(null);
+    if (!labels) return true;
+    // answers have to be read: places on the open part of the screen come first
+    this.camera.updateMatrixWorld();
+    const p = new THREE.Vector3();
+    const seen = (x: number, z: number) => { p.set(x, 1.5, z).project(this.camera); return p.z < 1 && Math.abs(p.x) < 0.72 && p.y < 0.42 && p.y > -0.6; };
+    const free = this.freeGround(labels.length, 4, seen) ?? this.freeGround(labels.length, 4);
+    if (!free) return false;
+    this.answers = labels.map((text, i) => {
+      const ring = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.5, 28), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.9, depthWrite: false }));
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.12;
+      const label = kit.sprite(text, { size: text.length > 12 ? 5.4 : 4.6, font: text.length > 12 ? 52 : 64 });
+      // read through whoever happens to stand in front
+      label.material.depthTest = false;
+      label.renderOrder = 5;
+      label.position.y = 1.5;
+      const node = kit.group(ring, label);
+      node.position.set(free[i][0], 0, free[i][1]);
+      this.scene.add(node);
+      return { node, i };
+    });
+    return true;
+  }
+  /** the answer the player stands on, or -1 */
+  answerAt(): number {
+    return this.answers.find((a) => Math.hypot(a.node.position.x - this.pos.x, a.node.position.z - this.pos.z) < 1.5)?.i ?? -1;
+  }
+  answerPositions() { return this.answers.map((a) => ({ i: a.i, x: a.node.position.x, z: a.node.position.z })); }
+  liftAnswer(i: number | null) {
+    for (const a of this.answers.filter((x) => i === null || x.i === i)) {
+      this.scene.remove(a.node);
+      const [ring, label] = a.node.children as [THREE.Mesh, THREE.Sprite];
+      ring.geometry.dispose();
+      (ring.material as THREE.Material).dispose();
+      kit.disposeSprite(label);
+    }
+    this.answers = this.answers.filter((x) => i !== null && x.i !== i);
+  }
+
+  /** `n` clear places in front of the player, at least `gap` apart; null when the ground is taken. */
+  private freeGround(n: number, gap: number, ok: (x: number, z: number) => boolean = () => true): [number, number][] | null {
     const free: [number, number][] = [];
     // ahead of the player, where a narrow screen shows them all; wider only when that ground is taken
-    for (let k = 0; k < 90 && free.length < list.length; k++) {
+    for (let k = 0; k < 160 && free.length < n; k++) {
       const a = this.camYaw + Math.PI + (Math.random() - 0.5) * (0.9 + k * 0.05), r = 3.5 + Math.random() * (5.5 + k * 0.05);
       const x = this.pos.x + Math.sin(a) * r, z = this.pos.z + Math.cos(a) * r;
-      if (!this.blocked(x, z) && zoneAt(x, z) && free.every(([fx, fz]) => Math.hypot(fx - x, fz - z) > 3.1)) free.push([x, z]);
+      if (!this.blocked(x, z) && zoneAt(x, z) && ok(x, z) && free.every(([fx, fz]) => Math.hypot(fx - x, fz - z) > gap)) free.push([x, z]);
     }
-    if (free.length < list.length) return false;
+    return free.length < n ? null : free;
+  }
+
+  spill(list: readonly Drop[]): boolean {
+    this.takeDrop(null);
+    const free = this.freeGround(list.length, 3.1);
+    if (!free) return false;
     const paint = { red: 0xd9513f, blue: 0x3f7fd0, green: 0x3f9a57, yellow: 0xf0c02e };
     this.drops = list.map((d, i) => {
       const s = d.big ? 1.3 : 0.65;

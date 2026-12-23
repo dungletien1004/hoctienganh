@@ -8,7 +8,7 @@ window.__autoplay = async function (limit = 100) {
   addEventListener('error', onErr);
   addEventListener('unhandledrejection', onErr);
   const byText = (root, re) => [...root.querySelectorAll('button')].find((b) => !b.disabled && re.test(b.textContent));
-  const done = [], stuck = [];
+  const done = [], stuck = [], outside = { words: 0, drills: 0 };
   for (let n = 0; n < limit; n++) {
     const q = g.QUESTS.find((x) => !g.save.questsDone.includes(x.id) && x.requires.every((r) => g.save.questsDone.includes(r)) && !stuck.includes(x.id));
     if (!q) break;
@@ -22,6 +22,15 @@ window.__autoplay = async function (limit = 100) {
       const step = g.save.quest ? q.steps[g.save.quest.step] : null;
       const m = [...document.querySelectorAll('.overlay')].at(-1);
       if (!m) {
+        // practice done on foot: walk to the thing named, or stand on the right answer
+        const asks = g.activity()?.asks?.();
+        if (asks) {
+          if (asks.stone === -1) byText(document.querySelector('.tracker'), /^Tiếp tục →/)?.click();
+          else if (asks.word) { const w = g.world.wordPositions().find((p) => p.id === asks.word); g.world.teleport(w.x, w.z); g.activity().touch(asks.word); outside.words++; }
+          else { const a = g.world.answerPositions().find((p) => p.i === asks.stone); if (a) { g.world.teleport(a.x, a.z); outside.drills++; await sleep(700); } }
+          await sleep(30);
+          continue;
+        }
         if (step?.type === 'find') { const [x, z] = g.SPOT_POS[step.spot]; g.world.teleport(x, z); await sleep(40); }
         continue;
       }
@@ -58,5 +67,5 @@ window.__autoplay = async function (limit = 100) {
   }
   removeEventListener('error', onErr);
   removeEventListener('unhandledrejection', onErr);
-  return { done: done.length, total: g.QUESTS.length, stuck, errors: errors.slice(0, 12) };
+  return { done: done.length, total: g.QUESTS.length, stuck, outside, errors: errors.slice(0, 12) };
 };

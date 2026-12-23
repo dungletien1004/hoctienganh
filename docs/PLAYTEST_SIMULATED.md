@@ -267,10 +267,44 @@ Mười một trò còn lại cho kết quả cùng kiểu với lượt bốn; 
 - Vụ mất đồ dài ngắn rất khác nhau (1,6 tới 6,5 phút): người ở A2 trở lên phải tự ghép câu hỏi cho từng nghi phạm, người dưới mức đó thì không.
 - Số đúng sai vẫn do tỉ lệ đặt sẵn sinh ra.
 
-## Còn lại sau lượt năm
+## Năm việc còn lại sau lượt năm: đã làm gì, và lượt sáu
 
-1. Người thật chơi (`docs/PLAYTEST_GUIDE.md`). Đây là việc duy nhất trả lời được các câu hỏi về cảm giác, và cũng là việc duy nhất đo được tác dụng của các thay đổi gần đây (Đốm Sương ngoài đảo, gợi ý Bốn giỏ, sao của Momo).
-2. Câu hỏi trong nhiệm vụ (bước luyện tập) vẫn là phần lớn của 8 phút: chưa đụng tới.
-3. Tháp Sương với người mất gốc: hết ngay ở tầng 0–1.
-4. Năm trò chưa có người giả lập tự chơi.
-5. Script nên biết đi bộ thật (hoặc mô phỏng gặp Đốm Sương) thì mới đo được phần thế giới.
+| # | Việc | Đã làm gì | Kết quả |
+|---|---|---|---|
+| 1 | Người thật chơi | **Vẫn chưa làm được** (`docs/PLAYTEST_GUIDE.md`) | Chưa có |
+| 2 | Câu hỏi trong nhiệm vụ | Bước luyện tập nay làm ngoài đảo khi có thể (`src/ui/outing.ts`): cư dân đọc tên, người chơi tới đúng vật; câu ngữ pháp có đáp án ngắn thì các đáp án nằm trên mặt đất, chạy tới đứng vào. Có nút "📋 Bảng" để làm trong bảng như cũ | Thời gian thẻ và câu hỏi **trong bảng** còn 21–31% (lượt năm: 35–42%). Tính cả câu hỏi ngoài đảo thì vẫn 30–42% |
+| 3 | Tháp Sương với người mất gốc | Tới A1: năm mạng thay vì ba, năm tầng đầu hỏi từ đã gặp, câu vừa sai được hỏi lại một lần sau lời giải thích | 400 lượt mô phỏng, người đúng 45%: trung vị từ tầng 2 lên tầng 4, từ 5 lên 9 câu. Lượt sáu: Lan tầng 3, Hùng tầng 1 |
+| 4 | Năm trò chưa có người giả lập | Thêm Chợ phiên, Đài Tiếng Vọng, Khách chuyến phà, Bếp Nana, Đua thuyền. **Đủ 20/20** | Cả 20 trò tới hết với cả năm người (sau khi sửa lỗi bên dưới) |
+| 5 | Script biết đi bộ thật | Script chạy từng bước đi của game, gặp vật cản và Đốm Sương; lúc đứng đọc thì thế giới vẫn chạy | Đi bộ 2,1–2,6 phút (lượt năm: 1,5–2,4). Gặp Đốm Sương 1–4 lần trong 30 phút |
+
+### Lỗi thật mà lượt này tìm ra
+**Vật xám đứng sát cư dân giành mất nút "Nói chuyện".** Củ cà rốt cạnh Rosa làm Mai kẹt ở Đài Tiếng Vọng. Dòng "không nói chuyện được… `w_carrot`" đã có trong nhật ký của mọi lượt trước mà không được để ý. Nay không vật nào đứng gần cư dân dưới 5 đơn vị, và `e2e` kiểm điều đó. Một số vật vì thế đổi chỗ trên đảo; file lưu không bị ảnh hưởng.
+
+### Lượt sáu: 30 phút trên đảo
+
+Lan, Hùng, Tuấn, Vy chơi trước khi sửa lỗi trên; Mai chơi lại sau khi sửa.
+
+| | Lan | Hùng | Mai | Tuấn | Vy |
+|---|---|---|---|---|---|
+| Nhiệm vụ xong | 8 | 8 | 8 | 10 | 11 |
+| Từ đánh thức | 22 | 21 | 29 | 17 | 6 |
+| Thẻ và câu hỏi trong bảng (phút) | 7,3 | 7,4 | 6,4 | 9,4 | 8,0 |
+| Câu hỏi ngoài đảo (phút) | 2,8 | 3,1 | 2,7 | 3,2 | 4,2 |
+| Đi bộ (phút) | 2,3 | 2,1 | 2,6 | 2,5 | 2,6 |
+| Gặp Đốm Sương | 1 | 2 | 2 | 1 | 4 |
+| Tháp Sương (tầng) | 3 | 1 | 4 | 9 | 26 |
+
+Đọc được gì:
+- **Số câu hỏi không giảm, chúng đổi chỗ.** Phần "làm bài trong bảng" giảm khoảng một phần tư tới gần một nửa. Người thật có thấy đỡ giống làm bài tập hay không thì chưa biết.
+- So với lượt năm có hai thứ đổi cùng lúc: game và cách đi của script. Vì vậy chênh lệch nhỏ giữa hai lượt không nên đọc kỹ.
+- Từ B1 trở lên, từ trong nhiệm vụ gần như đều trừu tượng nên chỉ phần ngữ pháp ra ngoài được.
+- Đốm Sương giấu tên vật mới thấy ở lượt của Vy (tìm đúng 3/3); với người mới, lần gặp đầu thường chưa đủ sáu vật đã đánh thức nên vẫn là bảng câu hỏi.
+- Trên màn 360×640, đáp án luôn nằm trong màn hình (162/162 lần đo), 2 lần nằm dưới bảng nhỏ. Bảng nhỏ cũng liệt kê các đáp án.
+- Khách chuyến phà khó với người mất gốc: Lan 0/6, Hùng 2/6 lượt đúng ngay. Một phần do script đặt trò này ở mức A1–A2, cao hơn mức của họ.
+
+## Còn lại sau lượt sáu
+
+1. Người thật chơi (`docs/PLAYTEST_GUIDE.md`). Hai mươi trò và nửa giờ trên đảo nay đều có script chơi hết; phần còn lại chỉ người thật trả lời được.
+2. Kiểm trên điện thoại thật: đọc đáp án trên mặt đất, chạy tới và đứng vào bằng cần điều khiển.
+3. Từ trừu tượng từ B1 trở lên vẫn chỉ học trong bảng.
+4. Khách chuyến phà với người mất gốc.

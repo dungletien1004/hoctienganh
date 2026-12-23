@@ -20,6 +20,9 @@ export const CHARMS: Record<Charm, { icon: string; name: string; what: string }>
 };
 
 export const HEARTS = 3;
+/** up to A1 a run has more hearts, asks what has been met first, and brings a missed thing back once */
+export const GENTLE_HEARTS = 5;
+export const gentle = (base: Level) => levelIndex(base) <= levelIndex('A1');
 export const LANDING = 5;
 
 export interface Climb {
@@ -32,8 +35,11 @@ export interface Climb {
   missed: string[];
   /** the next landing still to be reached, where a charm is chosen */
   landing: number;
+  /** a door missed a moment ago and just explained: the next plain door asks it again. Beginners only */
+  again: Door | null;
 }
-export const newClimb = (): Climb => ({ height: 0, hearts: HEARTS, shield: 0, lantern: 0, used: [], missed: [], landing: LANDING });
+export const heartsFor = (base?: Level) => (base && gentle(base) ? GENTLE_HEARTS : HEARTS);
+export const newClimb = (base?: Level): Climb => ({ again: null, height: 0, hearts: heartsFor(base), shield: 0, lantern: 0, used: [], missed: [], landing: LANDING });
 
 /** The ordinary door's level: starts one below the player's own and rises one step every eight floors. */
 export function floorLevel(height: number, base: Level): Level {
@@ -67,7 +73,15 @@ export function doors(s: SaveData, climb: Climb, shelf: Shelf, base: Level, rand
   const hard = LEVELS[Math.min(LEVELS.length - 1, levelIndex(plain) + 1)];
   const rooms: Room[] = ['meaning', 'write', 'context', 'grammar', ...(shelf.voice ? ['ear' as const] : [])];
   const out: Door[] = [];
-  for (const [lv, climbBy] of [[plain, 1], [hard, 2]] as const) {
+  if (climb.again) out.push(climb.again);
+  // the first floors of a beginner's climb are about words already met, to be recognised and not written
+  else if (gentle(base) && climb.height < LANDING) {
+    const met = shelf.words.filter((w) => s.cards[w.id] && !climb.used.includes(w.id) && levelIndex(w.level) <= levelIndex(plain) + 1);
+    const word = met[Math.floor(rand() * met.length)];
+    const room: Room = shelf.voice && rand() < 0.5 ? 'ear' : 'meaning';
+    if (word) out.push({ room, level: word.level, climb: 1, id: word.id, kind: KIND[room] });
+  }
+  for (const [lv, climbBy] of out.length ? [[hard, 2]] as const : [[plain, 1], [hard, 2]] as const) {
     const order = rooms.filter((r) => !out.some((d) => d.room === r)).map((r) => ({ r, k: rand() })).sort((a, b) => a.k - b.k).map((x) => x.r);
     for (const room of order) {
       const id = furnish(s, climb, shelf, room, lv, rand);
@@ -83,14 +97,16 @@ export function doors(s: SaveData, climb: Climb, shelf: Shelf, base: Level, rand
 export type Outcome = 'up' | 'shielded' | 'hurt' | 'over';
 
 /** Going through a door. A miss costs a heart and leaves the climber where they stand. */
-export function pass(climb: Climb, door: Door, ok: boolean): Outcome {
+export function pass(climb: Climb, door: Door, ok: boolean, base?: Level): Outcome {
+  // asked once more, not for ever: a second miss lets it go
+  climb.again = !ok && base && gentle(base) && !climb.missed.includes(door.id) ? { ...door, climb: 1 } : null;
   climb.used.push(door.id);
   if (climb.lantern > 0) climb.lantern--;
   if (ok) {
     climb.height += door.climb;
     return 'up';
   }
-  climb.missed.push(door.id);
+  if (!climb.missed.includes(door.id)) climb.missed.push(door.id);
   if (climb.shield > 0) {
     climb.shield--;
     return 'shielded';

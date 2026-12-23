@@ -39,6 +39,27 @@ describe('the fog tower', () => {
     expect(floorLevel(0, 'PreA1')).toBe('PreA1');
   });
 
+  it('is kinder to beginners: five hearts, known words first, a missed thing back once', () => {
+    const s = newSave(), rand = seeded('kind');
+    for (const w of WORDS.filter((x) => x.level === 'PreA1').slice(0, 12)) applyAttempt(s, { id: w.id, level: w.level, skill: 'reading', ok: true });
+    const climb = newClimb('PreA1');
+    expect(climb.hearts).toBe(5);
+    expect(newClimb('A2').hearts).toBe(3);
+    const [plain] = doors(s, climb, shelf, 'PreA1', rand);
+    expect(s.cards[plain.id]).toBeTruthy();
+    expect(['ear', 'meaning']).toContain(plain.room);
+    expect(pass(climb, plain, false, 'PreA1')).toBe('hurt');
+    const second = doors(s, climb, shelf, 'PreA1', rand);
+    expect(second[0].id).toBe(plain.id);
+    expect(second[1].id).not.toBe(plain.id);
+    pass(climb, second[0], false, 'PreA1');
+    expect(doors(s, climb, shelf, 'PreA1', rand).map((d) => d.id)).not.toContain(plain.id);
+    // from A2 up nothing changes
+    const other = newClimb('B1'), [first] = doors(s, other, shelf, 'B1', rand);
+    pass(other, first, false, 'B1');
+    expect(other.again).toBeNull();
+  });
+
   it('takes a shield before a heart, and ends when the hearts are gone', () => {
     const climb = newClimb();
     const door = { room: 'meaning', level: 'A1', climb: 2, id: 'x' } as const;

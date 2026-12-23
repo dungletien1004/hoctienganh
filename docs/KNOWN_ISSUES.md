@@ -6,7 +6,8 @@
 - Mức trình độ không hạ trong cùng một lần mở game, nên người đang đuối vẫn nhận nội dung ở mức cũ tới lần mở sau. Chưa biết với người thật như vậy là đỡ nản hay là để họ đuối lâu hơn.
 - Người vào ở C2 phải làm hai chương B2 trước chương cuối. Chưa biết người giỏi thật thấy đó là có bối cảnh hay là bị bắt làm bài dễ.
 - Trạm gác bến phà: trong lượt giả lập bốn, script kẹt một lần sau một chuyến sai (không còn nút nào bấm được). Không lặp lại trong 8 lần chơi sau đó; đọc mã không thấy trạng thái nào thiếu nút, nên nghiêng về lỗi của script, chưa chứng minh được.
-- Tháp Sương: người mất gốc hết ba mạng ngay ở tầng 0–1 (lượt giả lập năm), nên trò này gần như không có gì cho họ.
+- Tháp Sương: đã nhẹ hơn cho người tới A1, nhưng người đúng dưới một nửa vẫn chỉ lên khoảng tầng 4.
+- Luyện tập ngoài đảo: đáp án trên mặt đất mới xem trên trình duyệt ẩn ở cỡ điện thoại, chưa thử bằng ngón tay trên máy thật. Người không tiện chạy có nút "📋 Bảng".
 - Đốm Sương giấu tên vật (thay cho bảng câu hỏi ở một nửa số lần gặp) mới kiểm bằng `e2e`; chưa biết người thật có thấy rõ phải làm gì không.
 - Từ trong Bốn giỏ không có ở danh sách từ của đảo được ghi dưới mã `basket:<từ>`; chúng có lịch ôn nhưng chưa trò nào khác hỏi lại.
 - Đánh thức từ ngoài đảo: vật cần tìm chỉ nhận ra nhờ biểu tượng xám và việc nó nhún nhảy; chưa có người thật thử xem có dễ thấy không, nhất là trên điện thoại.

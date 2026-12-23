@@ -1,6 +1,8 @@
 // A simulated player for tests/playtest.mjs. Runs in the page, on the dev server, and presses the real interface.
 // It is NOT a person: it knows the right answer and gets it wrong on purpose at a set rate, it never gets bored,
-// and it does not read. Walking is replaced by a jump, and the distance is turned into seconds at the game's speed.
+// and it does not read. It walks: the game's own steps are run one after another without drawing them, so walls,
+// detours and wisps are met as a player would meet them, and the time they take is counted. It is tapping the ground,
+// in the game's terms; where that gets stuck it is put at its goal and the place is counted.
 window.__persona = async function (cfg) {
   const g = window.__game;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -15,7 +17,7 @@ window.__persona = async function (cfg) {
   // assumed seconds a person spends on each kind of screen; walking is distance / speed
   const COST = { card: 7, pick: 6, type: 11, line: 5, step: 5, look: 3 };
   let clock = 0;
-  const count = {}, timeline = [], unknown = {}, spent = { cards: 0, questions: 0, talk: 0, tasks: 0, walking: 0, other: 0 };
+  const count = {}, timeline = [], unknown = {}, spent = { cards: 0, questions: 0, outside: 0, talk: 0, tasks: 0, walking: 0, other: 0 };
   const inc = (k, n = 1) => (count[k] = (count[k] ?? 0) + n);
   const spend = (bucket, s) => { clock += s; spent[bucket] += s; };
   const mark = (what) => timeline.push(`${Math.floor(clock / 60)}:${String(Math.floor(clock % 60)).padStart(2, '0')} ${what}`);
@@ -24,10 +26,51 @@ window.__persona = async function (cfg) {
   const btn = (root, re) => [...root.querySelectorAll('button')].find((b) => !b.disabled && !b.hidden && b.offsetParent !== null && re.test(b.textContent.trim()));
   const tracker = () => document.querySelector('.tracker');
   const dist = (x, z) => Math.hypot(g.world.pos.x - x, g.world.pos.z - z);
-  const go = (x, z, off = 1.2) => { spend('walking', dist(x, z) / 9); inc('metres', Math.round(dist(x, z))); g.world.teleport(x + off, z + off * 0.4); };
+  /** something came up on the way (a wisp): whatever the walk was for has to wait */
+  let interrupted = false;
+  const wisp = g.world.onWisp;
+  g.world.onWisp = (z) => { inc('gặp Đốm Sương'); wisp(z); };
+  const stuckAt = {};
+  /** `reach`: how close is close enough; a named place counts from a few steps off, and its middle may be a building */
+  /** time spent standing on the island, reading or thinking: the world goes on meanwhile, wisps included */
+  const stand = (bucket, s) => {
+    const w = g.world;
+    for (let t = 0; t < s && !w.frozen && !g.busy(); t += 0.05) { w.update(0.05, { x: 0, y: 0 }); clock += 0.05; spent[bucket] += 0.05; }
+  };
+  const go = (x, z, off = 1.2, reach = 0.8) => {
+    interrupted = false;
+    const tx = x + off, tz = z + off * 0.4, w = g.world, legs = dist(tx, tz);
+    const busy = () => w.frozen || !!g.hunt() !== hunting || g.busy();
+    const hunting = !!g.hunt();
+    let t = 0, tries = 0;
+    while (Math.hypot(w.pos.x - tx, w.pos.z - tz) > reach && t < legs / 9 * 3 + 6) {
+      if (!w.goal) {
+        // a person taps again, a little to one side
+        if (tries++ > 5) break;
+        const side = tries > 1 ? (tries % 2 ? 6 : -6) : 0, near = Math.hypot(w.pos.x - tx, w.pos.z - tz);
+        const nx = (tx - w.pos.x) / near, nz = (tz - w.pos.z) / near;
+        w.goal = side ? { x: w.pos.x - nz * side + nx * 2, z: w.pos.z + nx * side + nz * 2, stuck: 0 } : { x: tx, z: tz, stuck: 0 };
+        if (side) { for (let k = 0; k < 30 && w.goal; k++) { w.update(0.04, { x: 0, y: 0 }); t += 0.04; if (busy()) break; } w.goal = { x: tx, z: tz, stuck: 0 }; }
+      }
+      const px = w.pos.x, pz = w.pos.z;
+      w.update(0.04, { x: 0, y: 0 });
+      t += 0.04;
+      count['metres'] = (count['metres'] ?? 0) + Math.hypot(w.pos.x - px, w.pos.z - pz);
+      if (busy()) { interrupted = true; break; }
+    }
+    w.goal = null;
+    spend('walking', t);
+    if (!interrupted && Math.hypot(w.pos.x - tx, w.pos.z - tz) > reach) {
+      const key = `${Math.round(x)},${Math.round(z)}`;
+      stuckAt[key] = (stuckAt[key] ?? 0) + 1;
+      inc('kẹt đường đi');
+      g.world.teleport(tx, tz);
+    }
+    return !interrupted;
+  };
   // the game learns where the player stands once a frame: wait for two before pressing, or the button still belongs to the last place
   const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-  const press = async () => { await sleep(120); await frames(); const b = document.querySelector('.interact'); if (b && !b.hidden) { b.click(); return b.textContent; } return ''; };
+  const press = async () => { if (interrupted) return ''; await sleep(120); await frames(); const b = document.querySelector('.interact'); if (b && !b.hidden) { b.click(); return b.textContent; } return ''; };
   const quest = () => (g.save.quest ? g.QUESTS.find((q) => q.id === g.save.quest.id) : null);
 
   const watch = { quests: 0, zones: 1, level: '', boss: false };
@@ -187,7 +230,37 @@ window.__persona = async function (cfg) {
   async function island() {
     const text = tracker()?.textContent ?? '';
     if (g.busy()) return true;
-    spend('other', 2);
+    stand('other', 2);
+    if (g.busy() || top()) return true;
+    if (g.activity()?.asks) {
+      const asks = g.activity().asks();
+      if (!asks) return true;
+      if (asks.stone === -1) { btn(tracker(), /^Tiếp tục →/)?.click(); stand('outside', COST.look); return true; }
+      if (asks.word) {
+        const word = g.WORDS.find((w) => w.id === asks.word);
+        const ok = rnd() < Math.min(0.95, chance(word.level) + 0.15);
+        const others = g.world.wordPositions().filter((w) => w.id !== asks.word && w.zone === word.zone).sort((a, b) => dist(a.x, a.z) - dist(b.x, b.z)).slice(0, 4);
+        const chosen = ok || !others.length ? asks.word : any(others).id;
+        const p = g.world.wordPositions().find((w) => w.id === chosen);
+        if (!go(p.x, p.z, 0.8)) return true;
+        inc(ok ? 'nhờ tìm vật: đúng' : 'nhờ tìm vật: sai');
+        stand('outside', COST.look);
+        if (g.busy() || top()) return true;
+        await press();
+        return true;
+      }
+      const q = quest(), ok = lucky(q?.level ?? 'A1');
+      const laid = g.world.answerPositions();
+      if (!laid.length) return false;
+      const wrong = laid.filter((a) => a.i !== asks.stone);
+      const a = ok || !wrong.length ? laid.find((x) => x.i === asks.stone) : any(wrong);
+      stand('outside', COST.pick);
+      if (g.busy() || top()) return true;
+      if (!go(a.x, a.z, 0)) return true;
+      inc(ok ? 'đáp án mặt đất: đúng' : 'đáp án mặt đất: sai');
+      for (let k = 0; k < 40 && g.world.answerPositions().length === laid.length; k++) await sleep(50);
+      return true;
+    }
     if (g.activity()) {
       if (/Gặp \d vật/.test(text)) {
         // walking up to each hopping thing to meet it: no panel, the time is the walk and a look
@@ -195,9 +268,9 @@ window.__persona = async function (cfg) {
         if (ready) { ready.click(); inc('lượt gặp ngoài đảo'); return true; }
         const next = [...g.world.calling].find((id) => !greeted.has(id));
         if (!next) { btn(tracker(), /^Thôi/)?.click(); return true; }
-        greeted.add(next);
         const p = g.world.wordPositions().find((w) => w.id === next);
-        go(p.x, p.z, 0.8);
+        if (!go(p.x, p.z, 0.8)) return true;
+        greeted.add(next);
         if (/Gặp vật này/.test(await press())) { inc('vật gặp ngoài đảo'); spend('cards', 4); }
         return true;
       }
@@ -225,7 +298,8 @@ window.__persona = async function (cfg) {
       const ok = lucky(word.level);
       inc(ok ? 'tìm tên bị giấu: đúng' : 'tìm tên bị giấu: sai');
       const others = g.world.wordPositions().filter((w) => w.awake && w.id !== word.id && w.zone === word.zone);
-      const p = g.world.wordPositions().find((w) => w.id === (ok || !others.length ? word.id : any(others).id));
+      const chosen = ok || !others.length ? word.id : any(others).id;
+      const p = g.world.wordPositions().find((w) => w.id === chosen);
       go(p.x, p.z, 0.8);
       await press();
       return true;
@@ -236,7 +310,7 @@ window.__persona = async function (cfg) {
       if (step?.type === 'find') {
         const key = `${q.id}:${g.save.quest.step}`;
         // the walk is counted once, however long the game takes to notice the arrival
-        if (key !== lastFind) { lastFind = key; inc('đi tìm chỗ'); spend('other', COST.line); go(...g.SPOT_POS[step.spot], 0.5); }
+        if (key !== lastFind) { inc('đi tìm chỗ'); stand('other', COST.line); if (go(...g.SPOT_POS[step.spot], 0.5, 5.5)) lastFind = key; }
         await sleep(400);
         clock -= 2;
         spent.other -= 2;
@@ -257,6 +331,7 @@ window.__persona = async function (cfg) {
       const [x, z] = g.world.target;
       go(x, z, 1.4);
       const label = await press();
+      if (interrupted) return true;
       if (!/Nói chuyện/.test(label)) {
         inc('tới nơi mà không thấy nút nói chuyện');
         if (timeline.filter((t) => t.includes('không nói chuyện được')).length < 3) mark(`không nói chuyện được: nút “${label}”, gần nhất ${JSON.stringify(g.world.near())}, người gần nhất cách ${Math.min(...g.world.npcPositions().map((n) => dist(n.x, n.z))).toFixed(1)}`);
@@ -298,6 +373,8 @@ window.__persona = async function (cfg) {
   // ---------- after the half hour: six of the daily games, each played once at the player's own rate of mistakes ----------
   const games = [];
   if (cfg.games) {
+    // the half hour is over: a wisp in the middle of a game would only mix up the count
+    g.world.onWisp = () => {};
     const [tactC, gateG, lampG, daily, util, prof, storeG, momoG, journalG] = await Promise.all(['content/tact', 'game/gate', 'game/lamp', 'game/daily', 'core/util', 'learning/proficiency', 'game/store', 'game/momo', 'game/journal'].map((p) => import(`/src/${p}.ts`)));
     const day = util.dayKey();
     const lvNow = () => prof.levelIndex(g.level());
@@ -518,7 +595,7 @@ window.__persona = async function (cfg) {
     const [messengerG, lostG, lostUi, lostC, mysteryG, mysteryUi, layout] = await Promise.all(['game/messenger', 'game/lost', 'ui/lost', 'content/lost', 'game/mystery', 'ui/mystery', 'world/layout'].map((p) => import(`/src/${p}.ts`)));
     const people = g.world.npcs.map((o) => o.npc);
     const meet = async (id) => { const n = g.world.npcPositions().find((x) => x.id === id); go(n.x, n.z, 1.4); return press(); };
-    const toSpot = (s) => go(...g.SPOT_POS[s], 0.5);
+    const toSpot = (s) => go(...g.SPOT_POS[s], 0.5, 5.5);
     Object.assign(PLAY, {
       'Tháp Sương': async (m, st) => {
         if (!m) return false;
@@ -639,6 +716,167 @@ window.__persona = async function (cfg) {
         return true;
       },
     });
+    const [marketG, marketUi, guestG, kitchenC, kitchenUi, dailyG, jobsG] = await Promise.all(['game/market', 'ui/market', 'game/guest', 'content/kitchen', 'ui/kitchen', 'game/daily', 'game/jobs'].map((p) => import(`/src/${p}.ts`)));
+    const fetchWord = async (id) => { const p = g.world.wordPositions().find((w) => w.id === id); go(p.x, p.z, 0.8); return press(); };
+    const otherThing = (id) => { const w = g.WORDS.find((x) => x.id === id); return any(g.world.wordPositions().filter((p) => p.id !== id && p.zone === w.zone && g.save.awakened.includes(p.id)))?.id ?? id; };
+    const settled = (m, st) => { const b = m && btn(m, /^Tuyệt/); if (b) { b.click(); st.done = true; } return !!b; };
+    const lookAt = (id) => g.WORDS.find((w) => w.id === id).level;
+    Object.assign(PLAY, {
+      'Chợ phiên': (m, st) => {
+        st.day ??= marketUi.marketToday({ words: g.WORDS, save: g.save }, day);
+        const at = [...m.querySelectorAll('.hint')].findIndex((x) => x.textContent.startsWith('👉')), s = st.day.stalls[at];
+        if (!s) return false;
+        const ask = btn(m, /^How much/);
+        if (ask) return spend('talk', COST.look), ask.click(), true;
+        const cards = [...m.querySelectorAll('.card')];
+        if (cards.length) {
+          const icon = g.WORDS.find((w) => w.id === s.good.word).icon, key = `f${at}`;
+          const ok = st[key] ? true : lucky(lookAt(s.good.word));
+          if (!st[key]) { st.total++; if (ok) st.right++; }
+          st[key] = 1;
+          spend('questions', COST.pick);
+          (ok ? cards.find((c) => c.getAttribute('aria-label') === icon) : any(cards.filter((c) => c.getAttribute('aria-label') !== icon))).click();
+          return true;
+        }
+        const prices = [...m.querySelectorAll('button.big')];
+        if (prices.length) {
+          const key = `p${at}`, ok = st[key] ? true : lucky('A1');
+          if (!st[key]) { st.total++; if (ok) st.right++; }
+          st[key] = 1;
+          spend('questions', COST.pick);
+          (ok ? prices.find((b) => b.textContent === String(s.ask)) : any(prices.filter((b) => b.textContent !== String(s.ask)))).click();
+          return true;
+        }
+        const offers = [...m.querySelectorAll('button.option')], take = btn(m, /^I will take/);
+        spend('talk', COST.line);
+        // the careful haggle once with a fair price; the hasty pay what is asked
+        if (offers.length && (cfg.careful || !take) && !st[`o${at}`]) {
+          st[`o${at}`] = 1;
+          const words = marketG.inWords(s.offers[1]);
+          (offers.find((b) => new RegExp(`(^|[^a-z-])${words}([^a-z-]|$)`, 'i').test(b.textContent)) ?? any(offers)).click();
+          return true;
+        }
+        (take ?? offers[0] ?? btn(m, /^No, thank you/)).click();
+        return true;
+      },
+      'Đài Tiếng Vọng': async (m, st) => {
+        if (settled(m, st)) return true;
+        if (m) return m.querySelector('.x')?.click(), true;
+        const n = +(tracker().textContent.match(/\((\d+)\/\d+\)/)?.[1] ?? 0);
+        const text = window.__said.findLast((t) => t.startsWith('Good morning'));
+        if (!n || !text) return false;
+        const line = text.split(/(?=First,|Then,|After that,|Finally,)/)[n], key = `t${n}`;
+        const ok = st[key] ? true : lucky(LV[Math.min(3, Math.max(1, lvNow()))]);
+        if (!st[key]) { st.total++; if (ok) st.right++; spend('talk', COST.line * 2); }
+        st[key] = 1;
+        let x;
+        if ((x = line.match(/say hello to (.+)\./))) await meet(ok ? people.find((p) => p.name === x[1]).id : any(people.filter((p) => p.name !== x[1] && g.world.unlocked.has(layout.zoneAt(...g.SPOT_POS[p.spot])))).id);
+        else if ((x = line.match(/find the (.+)\./))) { const id = g.WORDS.find((w) => w.en === x[1] && w.zone).id; await fetchWord(ok ? id : otherThing(id)); }
+        else { const name = [...line.matchAll(/go to ([^.:]+)/g)].at(-1)[1]; toSpot(jobsG.PLACES.find((p) => p[1] === name)[0]); await sleep(300); }
+        await sleep(150);
+        return true;
+      },
+      'Khách chuyến phà': async (m, st) => {
+        if (settled(m, st)) return true;
+        const open = Object.keys(g.SPOT_POS).filter((s) => { const z = layout.zoneAt(...g.SPOT_POS[s]); return !z || g.world.unlocked.has(z); });
+        st.visit ??= guestG.makeVisit(day, open);
+        const v = st.visit;
+        if (!m) {
+          if (/^🛳️ Khách chuyến phàDẫn/.test(tracker().textContent)) { toSpot(v.choices.place.find((x) => guestG.fits(x, v.wants.place)).spot); await sleep(400); return true; }
+          await meet('n_marlo');
+          return true;
+        }
+        const chips = () => [...m.querySelectorAll('.say .chips button:not(:disabled)')];
+        const cards = [...m.querySelectorAll('button.option.quest')];
+        if (chips().length) {
+          const o = v.choices[st.kind].find((x) => guestG.fits(x, v.wants[st.kind])), sentence = guestG.suggestion(o, lvNow()), key = `s${st.kind}`;
+          const ok = st[key] ? true : lucky('A2');
+          if (!st[key]) { st.total++; if (ok) st.right++; }
+          st[key] = 1;
+          spend('questions', COST.type * 2);
+          if (ok) for (const piece of dailyG.loosePieces(sentence, g.WORDS)) chips().find((b) => b.textContent === piece)?.click();
+          else for (let k = 0; k < 30 && chips().length; k++) chips().at(-1).click();
+          return true;
+        }
+        if (cards.length) {
+          const names = cards.map((b) => b.querySelector('span').textContent);
+          st.kind = ['food', 'place', 'activity'].find((k) => v.choices[k].every((o) => names.includes(o.name)));
+          const right = v.choices[st.kind].find((x) => guestG.fits(x, v.wants[st.kind])), key = `c${st.kind}`;
+          const ok = st[key] ? true : lucky(LV[Math.min(2, Math.max(1, lvNow()))]);
+          if (!st[key]) { st.total++; if (ok) st.right++; }
+          st[key] = 1;
+          spend('questions', COST.pick + COST.line);
+          (ok ? cards[names.indexOf(right.name)] : any(cards.filter((_, i) => names[i] !== right.name))).click();
+          return true;
+        }
+        const ask = [...m.querySelectorAll('button.option:not(:disabled)')];
+        if (ask.length && (st.asked ?? 0) < 4) { st.asked = (st.asked ?? 0) + 1; spend('talk', COST.line); ask[0].click(); return true; }
+        const tab = btn(m, /Gợi ý/);
+        if (tab) return tab.click(), true;
+        return false;
+      },
+      'Bếp Nana': async (m, st) => {
+        if (settled(m, st)) return true;
+        st.dish ??= kitchenUi.dishToday({ words: g.WORDS, save: g.save }, day);
+        const d = st.dish;
+        if (m) {
+          const goBtn = btn(m, /^Đi lấy nguyên liệu/);
+          if (goBtn) { spend('talk', COST.line * 2); goBtn.click(); return true; }
+          const cards = [...m.querySelectorAll('.card')];
+          if (cards.length) {
+            st.pan ??= 0;
+            if (st.pan >= 3) return true;
+            const a = kitchenC.ACTIONS[d.actions[st.pan]], text = `${a.icon} ${a.vi}`;
+            const ok = st[`k${st.pan}`] ? true : lucky('A1');
+            if (!st[`k${st.pan}`]) { st.total++; if (ok) st.right++; }
+            st[`k${st.pan}`] = 1;
+            spend('questions', COST.pick);
+            (ok ? cards.find((b) => b.textContent === text) : any(cards.filter((b) => b.textContent !== text))).click();
+            if (ok) st.pan++;
+            if (st.pan === 3) await sleep(1200);
+            return true;
+          }
+          return m.querySelector('.x')?.click(), true;
+        }
+        const at = +(tracker().textContent.match(/\((\d+)\/\d+\)/)?.[1] ?? 0), need = d.needs[at];
+        if (!need) { await meet('n_nana'); return true; }
+        const key = `n${at}`, ok = st[key] ? true : lucky(lookAt(need.word));
+        if (!st[key]) { st.total++; if (ok) st.right++; }
+        st[key] = 1;
+        await fetchWord(ok ? need.word : otherThing(need.word));
+        await sleep(80);
+        return true;
+      },
+      'Đua thuyền': async (m, st) => {
+        const start = btn(m ?? document.body, /^Xuất phát/);
+        if (start) { start.click(); return true; }
+        const { scene } = window.__race ?? {};
+        if (!scene) return false;
+        if (document.querySelector('.race-stars')) {
+          const r = scene.race.result();
+          st.note = `${r.finished ? 'về đích' : 'hết giờ'}, ${r.stars} sao, ${Math.round(r.ms / 1000)} giây`;
+          st.total = r.gates; st.right = r.right;
+          btn(top(), /^Về bến/).click();
+          st.done = true;
+          return true;
+        }
+        if (!scene.running) return true;
+        const r = scene.race, cam = g.world.camera, pick = (st.pick ??= new Map());
+        for (let i = 0; i < 900 && !r.over; i++) {
+          let goal = 0;
+          const rock = r.course.find((t) => t.kind === 'rock' && t.s > r.boat.s && t.s < r.boat.s + 15);
+          if (r.question && r.gateS - r.boat.s < 34) {
+            const c = r.question.choices;
+            if (!pick.has(r.gate)) pick.set(r.gate, lucky(r.question.word.level) ? c.findIndex((x) => x.ok) : any(c.map((x, k) => k).filter((k) => !c[k].ok)));
+            goal = -10 + ((pick.get(r.gate) + 0.5) * 20) / c.length;
+          } else if (rock) goal = rock.lat > 0 ? rock.lat - 5 : rock.lat + 5;
+          scene.helm = { steer: Math.max(-1, Math.min(1, (goal - r.boat.lat) / 2.5)), brake: false, turbo: false };
+          scene.update(1 / 30, i / 30, cam);
+          clock += 1 / 30;
+        }
+        return true;
+      },
+    });
     for (const [name, step] of Object.entries(PLAY)) {
       document.querySelectorAll('.overlay .x').forEach((b) => b.click());
       await sleep(150);
@@ -652,7 +890,7 @@ window.__persona = async function (cfg) {
       entry.click();
       let stuck = 0;
       // games in a panel are handed the panel; games out on the island are called with or without one
-      const outdoors = ['Tháp Sương', 'Người đưa lời', 'Lạc trong Sương', 'Vụ mất đồ'].includes(name);
+      const outdoors = ['Tháp Sương', 'Người đưa lời', 'Lạc trong Sương', 'Vụ mất đồ', 'Đài Tiếng Vọng', 'Khách chuyến phà', 'Bếp Nana', 'Đua thuyền'].includes(name);
       const tally = { right: count['câu đúng'] ?? 0, wrong: count['câu sai'] ?? 0 };
       for (let k = 0; k < 500 && !over() && !st.done && stuck < 40; k++) {
         await sleep(60);
@@ -670,6 +908,6 @@ window.__persona = async function (cfg) {
   return {
     name: cfg.name, minutes: island30.minutes, spent: Object.fromEntries(Object.entries(island30.spent).map(([k, v]) => [k, Math.round(v / 60 * 10) / 10])), games,
     end: { level: watch.level, placed: s.placed, coins: s.coins, awakened: s.awakened.length, cards: Object.keys(s.cards).length, quests: s.questsDone.length, zones: [...g.world.unlocked], signs: s.signs.length, errors: s.errors.length, activeQuest: s.quest?.id ?? null, tracker: tracker()?.textContent.slice(0, 90) },
-    count, unknown, timeline,
+    count: Object.fromEntries(Object.entries(count).map(([k, v]) => [k, Math.round(v)])), stuckAt, unknown, timeline,
   };
 };

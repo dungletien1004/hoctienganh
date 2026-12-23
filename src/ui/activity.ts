@@ -33,6 +33,8 @@ export interface Activity {
   /** what the button says over a thing this game wants touched, when "choose this" is not it */
   label?(wordId: string): string | null;
   tick?(x: number, z: number): void;
+  /** what a right answer would be now; only the tests ask */
+  asks?(): { word: string } | { stone: number } | null;
 }
 
 export interface Host {

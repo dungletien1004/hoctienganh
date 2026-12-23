@@ -148,6 +148,46 @@ await page.addScriptTag({ content: readFileSync('tests/e2e-autoplay.js', 'utf8')
 const result = await page.evaluate(() => window.__autoplay());
 await page.waitForTimeout(800);
 await shot('03-after-quests');
+if (!result.outside.words || !result.outside.drills) errors.push('quest practice never went outdoors: ' + JSON.stringify(result.outside));
+
+// practice on foot: a wrong thing teaches and does not advance, a wrong answer is lifted and explained, leaving keeps the step
+const outing = await page.evaluate(async () => {
+  const g = window.__game, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), out = [];
+  const tr = () => document.querySelector('.tracker');
+  const press = async (re, root = document) => { const b = [...root.querySelectorAll('button')].find((x) => !x.disabled && re.test(x.textContent)); b?.click(); await sleep(60); return !!b; };
+  const quest = (id, step) => { document.querySelectorAll('.overlay .x').forEach((b) => b.click()); g.save.quest = { id, step }; void g.runQuest(g.QUESTS.find((q) => q.id === id)); };
+  const enter = async () => { await sleep(100); for (let i = 0; i < 6 && document.querySelector('.overlay'); i++) await press(/^(Bắt đầu →|Mình nhớ rồi)/, document.querySelector('.overlay')); await sleep(700); };
+  const q = g.QUESTS.find((x) => x.id === 'q_farm');
+  for (const w of g.WORDS.filter((x) => x.zone === 'harbor' || x.zone === 'village')) if (!g.save.awakened.includes(w.id)) { g.save.awakened.push(w.id); g.world.awaken(w.id); }
+  g.commit();
+  g.world.teleport(...g.SPOT_POS.garden);
+  quest('q_farm', 0);
+  await enter();
+  const first = g.activity()?.asks()?.word;
+  if (!first) return ['no thing was asked for: ' + tr().textContent.slice(0, 60)];
+  g.activity().touch('w_pumpkin');
+  if (g.activity()?.asks()?.word !== first) out.push('a wrong thing went on to the next task');
+  await press(/^Thôi/, tr());
+  if (g.activity() || g.save.quest?.step !== 0) out.push('leaving the round lost the step');
+  if (![...tr().querySelectorAll('button')].some((b) => /Tiếp tục/.test(b.textContent))) out.push('no way back into the step');
+  quest('q_farm', q.steps.findIndex((s) => s.type === 'practice' && s.drills?.length === 1 && !s.words?.length));
+  await enter();
+  const asks = g.activity()?.asks();
+  if (asks?.stone === undefined) return [...out, 'no answers on the ground: ' + tr().textContent.slice(0, 60)];
+  const laid = g.world.answerPositions(), wrong = laid.find((a) => a.i !== asks.stone);
+  window.__laid = laid.length;
+  g.world.teleport(wrong.x, wrong.z);
+  for (let i = 0; i < 30 && g.world.answerPositions().length === laid.length; i++) await sleep(100);
+  if (g.world.answerPositions().length !== laid.length - 1 || !tr().querySelector('.why')) out.push('a wrong answer was not lifted and explained');
+  return out;
+});
+for (const e of outing) errors.push('outing: ' + e);
+await shot('17-answers');
+const left = await page.evaluate(() => window.__game.world.answerPositions().length);
+await page.locator('.tracker').getByRole('button', { name: /Bảng/ }).click();
+await page.waitForTimeout(300);
+if (!(await page.locator('.overlay .challenge').count()) || !left || (await page.evaluate(() => window.__game.world.answerPositions().length))) errors.push('the panel did not take over from the ground');
+await page.evaluate(() => { document.querySelectorAll('.overlay .x').forEach((b) => b.click()); window.__game.save.quest = null; window.__game.commit(); });
 
 // wake every word to check zone unlocking and the fully coloured island
 await page.evaluate(() => {
@@ -174,6 +214,8 @@ const crowded = await page.evaluate(() => {
   const g = window.__game, near = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   return g.world.signPositions().flatMap((s) => [...g.world.pagePositions(), ...g.world.wordPositions(), ...g.world.npcPositions()].filter((o) => near(s, o) < 3).map((o) => `${s.id}~${o.id}`));
 });
+const beside = await page.evaluate(() => { const g = window.__game; return g.world.npcs.flatMap((n) => g.world.wordPositions().filter((w) => Math.hypot(w.x - n.home[0], w.z - n.home[1]) < 5).map((w) => `${w.id}~${n.npc.id}`)); });
+if (beside.length) jobErrors.push('things standing in the way of talking to someone: ' + beside.join(' '));
 if (crowded.length) jobErrors.push('signs too close to other things: ' + crowded.join(' '));
 await page.waitForTimeout(500);
 await shot('15-sign-broken');

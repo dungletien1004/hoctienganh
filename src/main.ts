@@ -4,6 +4,7 @@ import { giveGifts } from './game/shelf';
 import { friendEl } from './ui/friends';
 import { stretch, warmUp } from './game/ramp';
 import { wakeActivity } from './ui/wake';
+import { fitsGround, outingActivity, prepare, taskId, type Task } from './ui/outing';
 import { POSTS } from './game/signposts';
 import { signAt } from './ui/signs';
 import { retellGame } from './ui/retell';
@@ -139,6 +140,7 @@ function beginActivity(id: GameId, make?: (host: Host) => Activity) {
   if (!make) return id === 'tower' ? towerGame(ctx) : raceGame(ctx, world);
   world.takeDrop(null);
   world.setCalling([]);
+  world.layAnswers(null);
   endHunt();
   errands = [];
   if (placing) stopPlacing();
@@ -523,6 +525,64 @@ async function runStep(q: Quest, step: Step, key: string): Promise<boolean> {
   }
 }
 
+/** How far from the neighbour a thing may stand and still be worth the walk. */
+const ERRAND_REACH = 45;
+
+/** The part of a practice step that can be done on foot: things standing in open ground, and grammar with short answers. */
+function outdoors(q: Quest, step: Extract<Step, { type: 'practice' }>): Task[] {
+  const open = openZones(save), [nx, nz] = SPOT_POS[npcById(q.npc).spot];
+  const at = new Map(world.wordPositions().map((p) => [p.id, p]));
+  const words = (step.words ?? []).flatMap((id) => {
+    const p = at.get(id);
+    return p && open.has(p.zone) && Math.hypot(p.x - nx, p.z - nz) < ERRAND_REACH ? [{ word: WORDS.find((w) => w.id === id)! }] : [];
+  });
+  const drills = (step.drills ?? []).flatMap((id) => { const d = DRILLS.find((x) => x.id === id)!; return fitsGround(d) ? [{ drill: d }] : []; });
+  return [...words, ...drills];
+}
+
+/** steps whose indoor part is already behind the player, so leaving the outdoor part does not repeat it */
+const indoorsDone = new Set<string>();
+
+async function goOut(q: Quest, i: number, step: Extract<Step, { type: 'practice' }>, tasks: Task[]) {
+  const npc = npcById(q.npc), title = `🎯 ${q.title.en}`, key = `${q.id}:${i}`;
+  let intro: Node | undefined = h('div', {}, h('p', {}, h('b', {}, `${npc.name}: `), step.intro.en, speakButton(ctx, step.intro.en)), h('p', { class: 'vi' }, step.intro.vi));
+  const outside = new Set(tasks.map(taskId));
+  const indoors = [...(step.words ?? []), ...(step.drills ?? [])].filter((id) => !outside.has(id));
+  if (indoors.length && !indoorsDone.has(key)) {
+    if (!(await practice(ctx, title, indoors, { intro })).finished) return;
+    indoorsDone.add(key);
+    intro = undefined;
+  }
+  const shown = await prepare(ctx, title, tasks, intro);
+  if (!shown) return;
+  // another game must not go on under this one
+  world.takeDrop(null);
+  world.setCalling([]);
+  endHunt();
+  errands = [];
+  if (placing) stopPlacing();
+  world.setWordLabels(false);
+  world.graceWisps(60);
+  const finish = (done: boolean) => {
+    activity = null;
+    world.setWordLabels(true);
+    if (done && save.quest?.id === q.id && save.quest.step === i) {
+      save.quest.step = i + 1;
+      void runQuest(q);
+    } else commit();
+  };
+  activity = outingActivity(ctx, npc, tasks, shown, {
+    where: (id) => world.wordPositions().find((p) => p.id === id) ?? null,
+    isAwake: (id) => save.awakened.includes(id),
+    wake,
+    lay: (labels) => world.layAnswers(labels),
+    standing: () => world.answerAt(),
+    redraw: () => drawTracker(),
+    inPanel: (ids) => { activity = null; world.setWordLabels(true); void practice(ctx, title, ids).then((r) => finish(r.finished)); },
+    over: finish,
+  });
+}
+
 async function runQuest(q: Quest) {
   if (busy) return;
   busy++;
@@ -537,6 +597,10 @@ async function runQuest(q: Quest) {
         speak(ctx, step.instruction.en);
         toast(`🧭 ${step.instruction.en}`, 5000);
         return;
+      }
+      if (step.type === 'practice') {
+        const tasks = outdoors(q, step);
+        if (tasks.length) return void (await goOut(q, i, step, tasks));
       }
       const began = Date.now();
       if (!(await runStep(q, step, `q:${q.id}:${i}`))) return;
@@ -1027,9 +1091,9 @@ function frame(now: number) {
     if (!still) idle = { x: world.pos.x, z: world.pos.z, since: now };
     if (!near && !world.frozen && still && now - idle.since > 4000 && !busy && !activity && !hunt && !placing && !errands.length && save.questsDone.length >= 2 && !(save.games.day === dayKey() && save.games.tried.includes('momo-retell'))) near = { kind: 'momo', id: 'momo' };
     // during a hunt an object wins over a passer-by standing next to it
-    if (near && hunt && near.kind !== 'word') {
+    if (near && (hunt || activity?.asks) && near.kind !== 'word') {
       const d = (w: { x: number; z: number }) => Math.hypot(w.x - world.pos.x, w.z - world.pos.z);
-      const word = world.wordPositions().filter((w) => d(w) < 2.6).sort((x, y) => d(x) - d(y))[0];
+      const word = world.wordPositions().filter((w) => d(w) < 2.6 && (hunt || activity?.wants?.(w.id))).sort((x, y) => d(x) - d(y))[0];
       if (word) near = { kind: 'word', id: word.id };
     }
     prompt.hidden = !near;

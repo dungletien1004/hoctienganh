@@ -1,5 +1,5 @@
 /** The Fog Tower at the lighthouse: choose a door, answer, climb; see how high one run can go. */
-import { CHARMS, HEARTS, atLanding, doors, newClimb, offerCharms, pass, takeCharm, type Door, type Room } from '../game/tower';
+import { CHARMS, heartsFor, atLanding, doors, newClimb, offerCharms, pass, takeCharm, type Door, type Room } from '../game/tower';
 import { firstToday } from '../game/daily';
 import { canSpeak, sfx } from '../audio/audio';
 import { h, modal, toast } from './dom';
@@ -14,8 +14,8 @@ const ROOM: Record<Room, [string, string]> = {
 
 export function towerGame(c: Ctx) {
   today(c);
-  const climb = newClimb();
   const base = level(c);
+  const climb = newClimb(base), HEARTS = heartsFor(base);
   const best = c.save.tower.best;
   const shelf = { words: c.words, drills: c.drills, voice: canSpeak() };
   let over = false, bonus = 0;
@@ -55,7 +55,7 @@ export function towerGame(c: Ctx) {
       h('div', { class: 'instruction' }, 'Chọn một cánh cửa'),
       ...list.map((d) => h('button', { class: `option quest door${d.climb === 2 ? ' hard' : ''}`, onclick: () => resolve(d) },
         h('span', {}, `${ROOM[d.room][0]} ${ROOM[d.room][1]}`),
-        h('small', {}, `${LEVEL_NAMES[d.level]} · lên ${d.climb} tầng${d.climb === 2 ? ' · khó hơn' : ''}`))))));
+        h('small', {}, `${climb.again?.id === d.id ? '🔁 Câu vừa sai, thử lại · ' : ''}${LEVEL_NAMES[d.level]} · lên ${d.climb} tầng${d.climb === 2 ? ' · khó hơn' : ''}`))))));
     m.body.querySelector<HTMLElement>('.door')?.focus();
   });
 
@@ -70,7 +70,7 @@ export function towerGame(c: Ctx) {
   const run = async () => {
     await wait((next) => [
       h('div', { class: 'big-icon' }, '🏰'),
-      h('p', { class: 'prompt' }, 'Leo cao nhất có thể, bạn có ba mạng.'),
+      h('p', { class: 'prompt' }, `Leo cao nhất có thể, bạn có ${HEARTS === 3 ? 'ba' : 'năm'} mạng.`),
       h('p', {}, 'Mỗi tầng có hai cửa: cửa vừa sức lên một tầng, cửa khó hơn lên hai tầng. Cứ năm tầng có chỗ nghỉ để lấy một món giúp sức.'),
       h('p', { class: 'vi' }, best ? `Kỷ lục của bạn: tầng ${best}.` : 'Dừng lúc nào cũng được, độ cao vẫn được giữ.'),
       h('button', { class: 'primary', onclick: next }, 'Leo thôi →')]);
@@ -89,7 +89,7 @@ export function towerGame(c: Ctx) {
       if (!r || over) return;
       // the first answer of the day counts; help from the lantern makes it a helped answer
       if (firstToday(c.save.games, `tower:${door.id}`)) record(c, ch, { ...r, hinted: r.hinted || lit });
-      const outcome = pass(climb, door, r.ok);
+      const outcome = pass(climb, door, r.ok, base);
       if (outcome === 'shielded') toast('🛡️ Khiên đỡ cho bạn một lần!');
       if (climb.height > best && best && climb.height - door.climb <= best && r.ok) { sfx.quest(); toast(`🏆 Kỷ lục mới: tầng ${climb.height}!`); }
       c.commit();
