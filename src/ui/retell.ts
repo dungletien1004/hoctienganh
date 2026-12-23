@@ -4,7 +4,7 @@ import { dayKey } from '../core/util';
 import { levelIndex } from '../learning/proficiency';
 import { sfx } from '../audio/audio';
 import { h, modal } from './dom';
-import { level, speakButton, type Ctx } from './context';
+import { level, speakButton, viMode, type Ctx } from './context';
 import { payShift } from './jobs';
 
 export function retellGame(c: Ctx) {
@@ -66,7 +66,9 @@ export function retellGame(c: Ctx) {
     m.body.replaceChildren(
       h('div', { class: 'instruction' }, `${tale.title} · lần ${round + 1}/3. ${help}`),
       h('div', { class: 'retell' }, ...tale.cards.map((card) => h('div', { class: 'retell-card' }, h('div', { class: 'big-icon' }, card.icon),
-        round === 0 ? h('div', {}, card.en, ' ', speakButton(c, card.en)) : round === 1 ? h('div', {}, card.keys) : ''))),
+        round === 0 ? h('div', {}, card.en, ' ', speakButton(c, card.en)) : round === 1 ? h('div', {}, card.keys) : '',
+        // the story stays in Vietnamese all the way for a beginner: what to say is never the puzzle, only how
+        card.vi && viMode(c) !== 'english' && (round < 2 || viMode(c) === 'show') ? h('small', { class: 'vi' }, card.vi) : ''))),
       typeof MediaRecorder === 'function' && !!navigator.mediaDevices ? mic : '',
       player,
       done,

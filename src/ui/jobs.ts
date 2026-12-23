@@ -1,7 +1,7 @@
 import type { SpotId } from '../content/types';
 /** Paid work, available every day. */
-import { cafeShift, delivery, priceQuestions, namesPlace, visitors, FULL_PAY_SHIFTS, type Errand } from '../game/jobs';
-import { applyAttempt, openZones, rollDay } from '../game/rules';
+import { cafeShift, delivery, priceQuestions, namesPlace, numberWord, placeSpot, SPOT_VI, visitors, FULL_PAY_SHIFTS, type Errand } from '../game/jobs';
+import { applyAttempt, FORGOT, openZones, rollDay } from '../game/rules';
 import { levelIndex } from '../learning/proficiency';
 import { signGame } from './signs';
 import { retellGame } from './retell';
@@ -33,7 +33,7 @@ function takeMoney(c: Ctx): Promise<void> {
             sfx.bad();
             (e.currentTarget as HTMLButtonElement).disabled = true;
             note.className = 'feedback bad';
-            note.textContent = '-teen nhấn âm sau và kéo dài; -ty nhấn âm đầu. Nghe lại nhé.';
+            note.textContent = `Bạn chọn ${n}, đọc là “${numberWord(n)}”. Nghe đuôi: “-teen” kéo dài, “-ty” ngắn. Nghe lại nhé.`;
             return speak(c, q.say);
           }
           sfx.coin();
@@ -78,14 +78,17 @@ function guide(c: Ctx, reachable: (s: SpotId) => boolean) {
       const reply = `It is ${v.answer}.`;
       speak(c, reply);
       feedback.className = `feedback ${ok ? 'good' : 'bad'}`;
-      feedback.replaceChildren(h('strong', {}, ok ? '✨ “Thank you!”' : '💡 Đáp án:'), h('div', {}, reply),
+      const picked = v.choices.find((name) => namesPlace(given, name));
+      feedback.replaceChildren(h('strong', {}, ok ? '✨ “Thank you!”' : '💡 Chưa phải chỗ đó'),
+        ok || given === FORGOT ? '' : h('div', {}, `Bạn ${writes ? 'viết' : 'chọn'} “${given}”${picked ? ` = ${SPOT_VI[placeSpot(picked)]}` : ''}.`),
+        h('div', {}, `${ok ? '' : 'Đáp án: '}${reply} (${SPOT_VI[v.spot]})`), ok ? '' : h('div', { class: 'why' }, `Khách hỏi: “${v.say.vi}”`),
         h('button', { class: 'primary', onclick: () => { i++; next(); } }, 'Khách tiếp →'));
       feedback.querySelector('button')!.focus();
     };
     if (writes) {
       const input = h('input', { type: 'text', 'aria-label': 'Câu trả lời', placeholder: 'It is …', autocomplete: 'off', spellcheck: false });
       onEnter(input, () => submit(input.value));
-      area.append(input, h('button', { class: 'primary', onclick: () => submit(input.value) }, 'Trả lời'), h('button', { class: 'ghost small', onclick: () => submit('—') }, '🤷 Chưa nhớ'));
+      area.append(input, h('button', { class: 'primary', onclick: () => submit(input.value) }, 'Trả lời'), h('button', { class: 'ghost small', onclick: () => submit(FORGOT) }, '🤷 Chưa nhớ'));
     } else area.append(...v.choices.map((name) => h('button', { class: 'option guide-choice', onclick: () => submit(name) }, name)));
     m.body.replaceChildren(h('div', { class: 'instruction' }, `Khách ${i + 1}/${list.length}`), lineEl(c, v.say), area, feedback);
     speak(c, v.say.en);

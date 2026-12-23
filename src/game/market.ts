@@ -15,6 +15,8 @@ export interface Stall {
   offers: number[];
   /** what "How much is it?" may have sounded like */
   choices: number[];
+  /** from B2: the price before today's discount, which is what the seller says */
+  usual: number | null;
 }
 
 export interface Market { purse: number; stalls: Stall[] }
@@ -24,6 +26,13 @@ const ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'ei
 const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
 
 export const inWords = (n: number): string => (n < 20 ? ONES[n] : TENS[Math.floor(n / 10)] + (n % 10 ? `-${ONES[n % 10]}` : ''));
+
+/** The part in which two number words differ, for showing them side by side: thir|teen, thir|ty. */
+export function apart(a: string, b: string): [string, string, string] {
+  let n = 0;
+  while (n < a.length && a[n] === b[n]) n++;
+  return [a.slice(0, n), a.slice(n), b.slice(n)];
+}
 
 /** thirteen/thirty: the pair that only stress tells apart */
 const twin = (n: number) => (n >= 13 && n <= 19 ? (n - 10) * 10 : n >= 30 && n <= 90 && n % 10 === 0 ? n / 10 + 10 : null);
@@ -44,8 +53,10 @@ export function makeMarket(day: string, level: number, wanted: readonly string[]
     const offers = [Math.max(2, floor - 3), floor + Math.floor(margin / 2), ask - 1];
     const near = shuffled([ask - 2, ask - 1, ask + 1, ask + 2], rand);
     const pair = twin(ask);
-    const choices = shuffled([...new Set([ask, ...(pair ? [pair] : []), ...near])].slice(0, 3), rand);
-    return { seller, good, qty: level >= 1 && rand() < 0.5 ? 2 : 1, ask, floor, offers, choices };
+    const usual = level >= 4 ? ask + int(3, 15) : null;
+    // the two numbers really said are the tempting wrong answers
+    const choices = shuffled([...new Set([ask, ...(usual ? [usual] : pair ? [pair] : []), ...near])].slice(0, 3), rand);
+    return { seller, good, qty: level >= 1 && rand() < 0.5 ? 2 : 1, ask, floor, offers, choices, usual };
   });
   // half of all the room to haggle: paying the asking price everywhere runs out
   const slack = Math.ceil(stalls.reduce((a, s) => a + s.ask - s.floor, 0) / 2);

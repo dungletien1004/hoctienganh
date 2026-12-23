@@ -33,10 +33,12 @@ const RULES: { forms: Form[]; n: number; widest: number; long: number; focus?: F
   { forms: ['now', 'future', 'past'], n: 2, widest: 4, long: 3 },
   { forms: ['now', 'future', 'past', 'just', 'notYet'], n: 3, widest: 3, long: 3, focus: ['just', 'notYet'] },
   { forms: ['past', 'just', 'notYet', 'about', 'over'], n: 3, widest: 3, long: 6, focus: ['about', 'over'] },
+  // from C1 there is a single moment in the whole afternoon
+  { forms: ['just', 'notYet', 'about', 'over'], n: 3, widest: 1, long: 6, focus: ['about', 'over'] },
 ];
 export const LEVEL_OF: Record<Form, Level> = { now: 'A1', future: 'A1', past: 'A2', just: 'B1', notYet: 'B1', about: 'B2', over: 'B2' };
 export const POINT_OF: Record<Form, string> = { now: 'present-continuous', future: 'going-to', past: 'past-simple', just: 'present-perfect', notYet: 'present-perfect', about: 'going-to', over: 'have-been-ing' };
-export const bandOf = (levelIndex: number) => Math.max(0, Math.min(3, levelIndex - 1));
+export const bandOf = (levelIndex: number) => Math.max(0, Math.min(4, levelIndex - 1));
 
 export function makeLamp(seed: string, band: number): LampRound {
   const rand = seeded(seed), rule = RULES[band];
@@ -62,4 +64,10 @@ export function makeLamp(seed: string, band: number): LampRound {
 }
 
 export const sentence = (r: LampRound, c: Claim) => { const a = ACTS[r.happenings[c.on].act]; return { en: `${a.who} ${a.forms[c.form]}.`, vi: `${a.whoVi} ${a.formsVi[c.form]}.` }; };
+/** How things stand with someone's work at `t`, for saying why a sentence is not true yet. */
+export const standing = (r: LampRound, c: Claim, t: number): string => {
+  const x = r.happenings[c.on], a = ACTS[x.act], done = t - x.to;
+  return t < x.from ? `${a.whoVi} chưa bắt đầu ${a.doingVi}${x.from - t <= NEAR ? ' (sắp rồi)' : ''}`
+    : t < x.to ? `${a.whoVi} đang ${a.doingVi}` : `${a.whoVi} đã ${a.doingVi} xong${done <= NEAR ? ', vừa xong' : ' từ lâu hơn 20 phút'}`;
+};
 export const clock = (t: number) => `${14 + Math.floor(t / 6)}:${String((t % 6) * 10).padStart(2, '0')}`;

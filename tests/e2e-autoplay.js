@@ -16,7 +16,7 @@ window.__autoplay = async function (limit = 100) {
     await sleep(30);
     void g.runQuest(q);
     let guard = 0, turn = 0, trail = '';
-    while (!g.save.questsDone.includes(q.id) || document.querySelector('.overlay')) {
+    while (!g.save.questsDone.includes(q.id) || document.querySelector('.overlay') || g.busy()) {
       await sleep(2);
       if (++guard > 1500) { stuck.push(q.id); trail = document.querySelector('.overlay')?.textContent.slice(0, 200) ?? ('no overlay busy=' + g.busy() + ' quest=' + JSON.stringify(g.save.quest) + ' find=' + q.steps[g.save.quest?.step ?? 0]?.type); break; }
       const step = g.save.quest ? q.steps[g.save.quest.step] : null;
@@ -34,7 +34,7 @@ window.__autoplay = async function (limit = 100) {
         if (step?.type === 'find') { const [x, z] = g.SPOT_POS[step.spot]; g.world.teleport(x, z); await sleep(40); }
         continue;
       }
-      const go = byText(m, /^(Mình nhớ rồi|Bắt đầu →|Tiếp →|Tiếp tục →|Hoàn thành →)/);
+      const go = byText(m, /^(Mình nhớ rồi|Bắt đầu →|Tiếp →|Tiếp tục →|Hoàn thành →|Xong →|Tự đi dạo|Tuyệt)/);
       if (go) { go.click(); continue; }
       if (step?.type === 'build' && m.querySelector('.rack')) {
         for (const w of step.answer.split(' ')) byText(m.querySelector('.rack'), new RegExp('^' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$'))?.click();

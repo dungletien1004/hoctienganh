@@ -7,7 +7,7 @@ import { shuffle } from '../core/util';
 import { canSpeak, sfx } from '../audio/audio';
 import { h, toast } from './dom';
 import { challengeFor, record } from './challenge';
-import { speak, type Ctx } from './context';
+import { speak, viMode, type Ctx } from './context';
 import type { Activity } from './activity';
 
 export interface WakeHost {
@@ -45,7 +45,7 @@ export function wakeActivity(c: Ctx, family: readonly Word[], host: WakeHost, fi
     panel: () => (meeting() || !said ? [
       h('b', {}, `🎨 Gặp ${total} vật đang nhún nhảy (${met.length}/${total})`),
       last() ? h('div', { class: 'met' }, h('span', { class: 'met-icon' }, last().icon), h('b', {}, last().en), ` = ${last().vi} `, h('button', { class: 'speak', 'aria-label': 'Nghe', onclick: () => speak(c, last().en) }, '🔊')) : h('div', {}, 'Tới gần từng vật để nghe tên của nó.'),
-      last() ? h('small', {}, last().ex) : '',
+      last() ? h('small', {}, last().ex, viMode(c) === 'show' ? h('span', { class: 'vi' }, ` (${last().exVi})`) : '') : '',
       h('div', { class: 'row' }, meeting() ? '' : h('button', { class: 'primary small', onclick: () => { said = true; say(); host.redraw(); } }, 'Sẵn sàng →'), h('button', { class: 'ghost small', onclick: end }, 'Thôi')),
     ] : [
       h('b', {}, `🎨 Gọi đúng tên (${total - queue.length + 1}/${total})`),
@@ -92,7 +92,7 @@ export function wakeActivity(c: Ctx, family: readonly Word[], host: WakeHost, fi
       if (!ok) {
         misses++;
         sfx.bad();
-        toast(`Đó là “${picked.en}” (${picked.vi}). Nghe lại nhé.`, 3500);
+        toast(`Đó là “${picked.en}” (${picked.vi}). Bạn cần tìm “${word.en}” (${word.vi}).`, 4500);
         say();
         c.commit();
         host.redraw();

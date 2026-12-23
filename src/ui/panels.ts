@@ -7,14 +7,16 @@ import { SKILLS, LEVELS, type Level, type Skill } from '../content/types';
 import { newSave, replaceSave, migrate, wipe } from '../core/save';
 import { skillLevel, accuracyAt, MIN_SAMPLES } from '../learning/proficiency';
 import { dueIds, stage } from '../learning/srs';
-import { DAILY, newWords, reviewQueue, rollDay } from '../game/rules';
+import { DAILY, FORGOT, newWords, reviewQueue, rollDay } from '../game/rules';
 import { wordModel } from '../world/models';
-import { GAPS, GAPS_AFTER, LETTER, LETTER_AFTER } from '../content/letter';
+import { GAPS, GAPS_AFTER, LETTER, LETTER_AFTER, WHY, WHY_AFTER } from '../content/letter';
 import { storyOver } from '../game/after';
 import { dayKey } from '../core/util';
 import type { Line } from '../content/types';
 import { SIGNS } from '../content/signs';
-import { PATTERNS } from '../content/patterns';
+import { patternsMet } from '../content/patterns';
+import { itemPicture, NAME_VI, showWorn, wear } from './shop-look';
+import { QUESTS } from '../content/quests';
 import { PAGES } from '../content/pages';
 import { readPage } from './pages';
 import { BADGES } from '../game/achievements';
@@ -35,8 +37,19 @@ function memory(c: Ctx) {
   return h('div', { class: 'clue' }, h('b', {}, '🧠 Trí nhớ'), ...rows);
 }
 
-function errorTitle(id: string) {
-  const [kind, rest] = id.split(':');
+const STEP_NAMES: Record<string, string> = { dialogue: 'trả lời', serve: 'nghe gọi món', sequence: 'xếp thứ tự', build: 'ghép câu', mystery: 'phá án', write: 'viết' };
+const GAME_TITLES: Record<string, string> = {
+  basket: '🧺 Bốn giỏ', gate: '🛂 Trạm gác bến phà', lamp: '🏮 Đèn thời gian', lost: '🌫️ Lạc trong Sương', message: '🕊️ Người đưa lời', momo: '🦜 Momo làm theo lời', mystery: '🕵️ Vụ mất đồ',
+  page: '📄 Trang sách', spill: '🧺 Nhặt đồ giúp Nana', store: '📦 Kho của Rosa', story: '💛 Chuyện của cư dân', tact: '💬 Nói sao cho phải', job: '☕ Phục vụ ở quán Nana',
+};
+
+/** Where a mistake was made, in words the player will recognise. */
+export function errorTitle(id: string): string {
+  const [kind, rest, step] = id.split(':');
+  if (kind === 'q') {
+    const q = QUESTS.find((x) => x.id === rest), type = q?.steps[Number(step)]?.type ?? '';
+    return `📜 ${q?.title.vi ?? 'Nhiệm vụ'}${STEP_NAMES[type] ? ` · ${STEP_NAMES[type]}` : ''}`;
+  }
   if (kind === 'sign') return `🪧 ${SIGNS.find((s) => s.id === rest)?.wrong ?? 'Biển hiệu'}`;
   if (kind === 'guide') return `🧭 Chỉ đường: ${rest}`;
   if (kind === 'after') return `🕊️ ${LETTER_AFTER[Number(rest)]?.en ?? 'Thư Wren'}`;
@@ -44,7 +57,7 @@ function errorTitle(id: string) {
   if (kind === 'price') return '💰 Nghe giá tiền';
   if (kind === 'place') return '🧺 Đặt vào đâu?';
   if (kind === 'pair') return `👂 Tai thính: ${rest}`;
-  return 'Nhiệm vụ';
+  return GAME_TITLES[kind] ?? '🎲 Trò chơi';
 }
 
 export function notebook(c: Ctx) {
@@ -56,10 +69,11 @@ export function notebook(c: Ctx) {
         const list = c.save.evidence[s];
         const lv = skillLevel(list);
         const recent = list.length ? Math.round((list.filter((e) => e.ok).length / list.length) * 100) : 0;
-        const best = LEVELS.map((l) => accuracyAt(list, l).n).reduce((a, b) => Math.max(a, b), 0);
+        const best = Math.min(MIN_SAMPLES, LEVELS.map((l) => accuracyAt(list, l).n).reduce((a, b) => Math.max(a, b), 0));
+        const known = best >= MIN_SAMPLES;
         return h('div', { class: 'skill' }, h('span', {}, SKILL_NAMES[s]),
-          h('div', { class: 'bar' }, h('i', { style: `width:${recent}%` })),
-          h('b', {}, lv ? LEVEL_NAMES[lv] : best >= MIN_SAMPLES ? 'đang luyện' : `cần thêm dữ liệu (${best}/${MIN_SAMPLES})`));
+          h('div', { class: 'bar' }, h('i', { style: `width:${known ? recent : (best / MIN_SAMPLES) * 100}%` })),
+          h('b', {}, known ? `${lv ? LEVEL_NAMES[lv] : 'đang luyện'} · đúng ${recent}%` : `mới có ${best}/${MIN_SAMPLES} câu`));
       })),
       memory(c),
       h('p', { class: 'hint' }, 'Chỉ tính từ câu trả lời của bạn (tối đa 40 câu gần nhất mỗi kỹ năng), không tính XP hay thời gian chơi. Đây là ước lượng trong game, không phải chứng chỉ CEFR.')),
@@ -75,17 +89,16 @@ export function notebook(c: Ctx) {
       const w = c.words.find((x) => x.id === e.id);
       return h('div', { class: 'error-note' },
         h('b', {}, d ? d.prompt : w ? `${w.en} — ${w.vi}` : errorTitle(e.id)),
-        h('div', {}, `Bạn trả lời: ${e.given || '—'} · Đúng: ${e.expected} · Sai ${e.count} lần`),
+        h('div', {}, `${e.given && e.given !== FORGOT ? `Bạn trả lời: ${e.given} · ` : ''}Đúng: ${e.expected} · Sai ${e.count} lần`),
         d ? h('div', { class: 'why' }, d.explainVi) : '');
     })) : h('p', {}, 'Chưa có lỗi nào được ghi lại.')),
   };
   // a pattern card is shown once in play; here it can be read again
   tabs['Mẫu câu'] = () => {
-    const met = new Set(c.drills.filter((d) => c.save.cards[d.id]).map((d) => d.point));
-    const cards = Object.entries(PATTERNS).filter(([point]) => met.has(point));
-    return h('div', {}, cards.length ? h('div', {}, ...cards.map(([, p]) => h('div', { class: 'error-note' },
+    const cards = patternsMet(c.drills.filter((d) => c.save.cards[d.id]));
+    return h('div', {}, cards.length ? h('div', {}, ...cards.map((p) => h('div', { class: 'error-note' },
       h('b', {}, p.rule),
-      ...p.examples.map((e) => h('div', {}, e, ' ', speakButton(c, e))))))
+      ...p.examples.map((e) => h('div', {}, e.en, ' ', speakButton(c, e.en), h('small', { class: 'vi' }, ` ${e.vi}`))))))
       : h('p', {}, 'Mẫu câu sẽ hiện ở đây sau khi bạn gặp chúng trong nhiệm vụ.'));
   };
   tabs['Thành tựu'] = () => h('div', { class: 'shop' }, ...BADGES.map((b) => {
@@ -134,7 +147,7 @@ function yardShelf(c: Ctx, draw: () => void, onChange: () => void) {
     items.length ? '' : h('p', { class: 'hint' }, 'Đánh thức thêm từ để có đồ mua.'),
     h('div', { class: 'shop' }, ...items.map((w) => {
       const owned = c.save.yard.includes(w.id);
-      return h('div', { class: owned ? 'item dim' : 'item' }, h('div', { class: 'big-icon' }, w.icon), h('div', {}, w.en, speakButton(c, `Can I have the ${w.en}, please?`)),
+      return h('div', { class: owned ? 'item dim' : 'item' }, h('div', { class: 'big-icon' }, w.icon), h('div', {}, w.en, speakButton(c, `Can I have the ${w.en}, please?`), h('small', { class: 'item-vi' }, w.vi)),
         h('button', { class: 'primary', disabled: owned || c.save.coins < YARD_PRICE, onclick: () => {
           c.save.coins -= YARD_PRICE;
           c.save.yard.push(w.id);
@@ -147,30 +160,53 @@ function yardShelf(c: Ctx, draw: () => void, onChange: () => void) {
     })));
 }
 
+/** The panel steps aside so that the figure can be seen wearing it; nothing is paid until "Mua". */
+function fitting(c: Ctx, it: ShopItem, onChange: () => void, over: () => void) {
+  let bought = false;
+  const short = it.price - c.save.coins;
+  const m = modal(`👀 Mặc thử: ${it.name}`, { onClose: () => { if (!bought) onChange(); over(); } });
+  m.el.classList.add('fitting');
+  showWorn(c, it, onChange);
+  m.body.append(
+    h('div', {}, `${NAME_VI[it.id] ?? ''} · 🪙 ${it.price}`, short > 0 ? ` (bạn có ${c.save.coins}, còn thiếu ${short})` : ` (bạn có ${c.save.coins})`),
+    h('div', { class: 'row' },
+      h('button', { class: 'primary', disabled: short > 0, onclick: () => {
+        bought = true;
+        c.save.coins -= it.price;
+        c.save.owned.push(it.id);
+        wear(c, it);
+        sfx.coin();
+        speak(c, `Here you are: ${it.name}.`);
+        c.commit();
+        onChange();
+        m.close();
+      } }, `Mua · 🪙 ${it.price}`),
+      h('button', { class: 'ghost', onclick: () => m.close() }, 'Thôi, để lại')));
+}
+
 export function shop(c: Ctx, onChange: () => void) {
   const m = modal('🛍️ Island Shop', { wide: true });
   const draw = () => {
     const shelf = (list: readonly ShopItem[]) => h('div', { class: 'shop' }, ...list.map((it) => {
         const owned = c.save.owned.includes(it.id);
         const worn = it.slot === 'hat' ? c.save.look.hat === it.value : it.slot === 'top' ? c.save.look.top === it.value : c.save.owned.includes(`wear:${it.id}`);
-        return h('div', { class: 'item' }, h('div', { class: 'big-icon' }, it.icon), h('div', {}, it.name, speakButton(c, `I'd like ${it.name}, please.`)),
-          h('button', { class: worn ? 'ghost' : 'primary', disabled: !owned && c.save.coins < it.price, onclick: () => {
-            if (!owned) { c.save.coins -= it.price; c.save.owned.push(it.id); sfx.coin(); }
-            if (it.slot === 'hat') c.save.look.hat = worn ? 'none' : it.value;
-            else if (it.slot === 'top') c.save.look.top = it.value;
-            else c.save.owned = [...c.save.owned.filter((o) => !o.startsWith('wear:pet_')), ...(worn ? [] : [`wear:${it.id}`])];
+        return h('div', { class: 'item' }, itemPicture(it), h('div', {}, it.name, speakButton(c, `I'd like ${it.name}, please.`), h('small', { class: 'item-vi' }, NAME_VI[it.id] ?? '')),
+          h('button', { class: worn ? 'ghost' : 'primary', onclick: () => {
+            // out of the way while it is tried on, so that the island can be seen
+            if (!owned) { m.el.hidden = true; return fitting(c, it, onChange, () => { m.el.hidden = false; draw(); }); }
+            wear(c, it, !worn);
             c.commit();
             onChange();
             draw();
-          } }, worn ? 'Đang dùng' : owned ? 'Dùng' : `🪙 ${it.price}`));
+          } }, worn ? 'Đang dùng' : owned ? 'Dùng' : `Thử · 🪙 ${it.price}`));
       }));
     const gifts = GIFTS.filter((g) => c.save.owned.includes(g.id)), next = GIFTS.find((g) => !c.save.owned.includes(g.id));
     m.body.replaceChildren(
-      h('p', {}, `Bạn có 🪙 ${c.save.coins}. Chạm vào món để mua hoặc mặc.`),
+      h('p', {}, `Bạn có 🪙 ${c.save.coins}. Mặc thử trước, ưng thì mới mua.`),
       h('h3', {}, '🗓️ Hàng tuần này'), shelf(thisWeek(dayKey(), c.save.owned)),
       h('h3', {}, '🧢 Hàng quen'), shelf(SHOP),
       h('h3', {}, '🎁 Quà ghé đảo'), gifts.length ? shelf(gifts) : '',
-      next ? h('p', { class: 'hint' }, `Ngày ghé đảo thứ ${next.days}: ${next.icon} ${next.name} (đã ghé ${c.save.streak.days} ngày, không cần liên tục).`) : '',
+      next ? h('p', { class: 'hint' }, `Ngày ghé đảo thứ ${next.days}: ${next.icon} ${next.name}, ${NAME_VI[next.id] ?? ''} (đã ghé ${c.save.streak.days} ngày, không cần liên tục).`) : '',
       yardShelf(c, draw, onChange),
     );
   };
@@ -183,15 +219,17 @@ export function garden(c: Ctx) {
   const planted = c.words.filter((w) => c.save.cards[w.id]);
   const due = dueIds(c.save.cards).filter((id) => known.has(id));
   const fresh = newWords(c.save, c.words, 5);
+  // a day's share, not the whole debt: a long list of thirsty trees only drives people away
+  const share = Math.min(5, due.length);
   m.body.append(
-    h('p', {}, `Mỗi từ bạn học là một cái cây. Đang có ${planted.length} cây, `, h('b', {}, `${due.length} cây khát nước`), '.'),
+    h('p', {}, `Mỗi từ bạn học là một cái cây. Vườn có ${planted.length} cây. `, h('b', {}, share ? `Hôm nay ôn ${share} cây là đủ.` : planted.length ? 'Hôm nay không cây nào khát.' : '')),
     h('p', { class: 'hint' }, 'Tưới cây = nhớ lại từ. Cây được tưới đúng lúc sẽ lâu khát hơn (lặp lại ngắt quãng).'),
     h('button', { class: 'primary', disabled: !due.length && !planted.length, onclick: async () => {
       m.close();
-      const ids = reviewQueue(c.save, known, 10);
+      const ids = reviewQueue(c.save, known, share || 5);
       const r = await practice(c, '💧 Tưới cây', ids, { summary: true });
-      if (r.finished) toast(`Đã tưới ${r.total} cây, đúng ${r.right}.`);
-    } }, due.length ? `💧 Tưới ${Math.min(10, due.length)} cây` : '💧 Ôn thêm cây yếu nhất'),
+      if (r.finished) toast(`Đã tưới ${r.total} cây, đúng ${r.right}. Còn sức thì mở vườn tưới tiếp nhé.`);
+    } }, due.length ? `💧 Tưới ${share} cây` : '💧 Ôn thêm cây yếu nhất'),
     h('button', { class: 'ghost', disabled: !fresh.length, onclick: async () => {
       m.close();
       const drills = c.drills.filter((d) => d.level === level(c) && !c.save.cards[d.id]).slice(0, 2);
@@ -214,7 +252,7 @@ function letter(c: Ctx) {
     box.replaceChildren(
       h('b', {}, `✉️ Lá thư ký tên “W.” (${shown}/${LETTER.length} câu)`),
       ...LETTER.slice(0, clear).map((line) => lineEl(c, line, undefined, true)),
-      clear < shown ? foggy(c, `letter:${clear}`, LETTER[clear], GAPS[clear], () => { c.save.letter = clear + 1; c.commit(); draw(); }) : '',
+      clear < shown ? foggy(c, `letter:${clear}`, LETTER[clear], GAPS[clear], WHY[clear], () => { c.save.letter = clear + 1; c.commit(); draw(); }) : '',
       shown < LETTER.length ? h('p', { class: 'hint' }, 'Ngày mai ghé đảo và trả lời một câu, nét chữ sẽ hiện thêm.') : '');
   };
   draw();
@@ -230,14 +268,14 @@ function wrenLetter(c: Ctx) {
     box.replaceChildren(
       h('b', {}, `🕊️ Thư Wren gửi từ đảo (${read}/${LETTER_AFTER.length} câu)`),
       ...LETTER_AFTER.slice(0, read).map((line) => lineEl(c, line, undefined, true)),
-      today ? foggy(c, `after:${read}`, LETTER_AFTER[read], GAPS_AFTER[read], () => { c.save.afterLetter = read + 1; c.save.afterDay = dayKey(); c.commit(); draw(); })
+      today ? foggy(c, `after:${read}`, LETTER_AFTER[read], GAPS_AFTER[read], WHY_AFTER[read], () => { c.save.afterLetter = read + 1; c.save.afterDay = dayKey(); c.commit(); draw(); })
         : read < LETTER_AFTER.length ? h('p', { class: 'hint' }, 'Mai sẽ có câu mới.') : '');
   };
   draw();
   return box;
 }
 
-function foggy(c: Ctx, id: string, line: Line, gap: [string, string, string], done: () => void) {
+function foggy(c: Ctx, id: string, line: Line, gap: [string, string, string], why: string, done: () => void) {
   const [word, ...wrong] = gap;
   let tries = 0;
   const note = h('div', { class: 'hint', 'aria-live': 'polite' }, 'Sương che mất một chỗ. Nghe rồi chọn.');
@@ -249,7 +287,8 @@ function foggy(c: Ctx, id: string, line: Line, gap: [string, string, string], do
       if (!ok) {
         sfx.bad();
         (e.currentTarget as HTMLButtonElement).disabled = true;
-        note.textContent = 'Chưa đúng, nghe lại nhé.';
+        note.textContent = `Bạn chọn “${o}”: chưa hợp ở đây. ${why}`;
+        speak(c, line.en);
         return;
       }
       sfx.good();
@@ -298,6 +337,10 @@ export function settings(c: Ctx, onApply: () => void) {
     let data = null;
     try { data = migrate(JSON.parse(await f.text())); } catch { /* reported below */ }
     if (!data) return toast('File lưu không hợp lệ.');
+    const sum = (s: typeof data) => `${s.name || 'chưa đặt tên'} · ${Object.keys(s.cards).filter((id) => id.startsWith('w_')).length} từ đã gặp · ${s.questsDone.length} nhiệm vụ · ${s.coins} xu`;
+    // the same file may be chosen again after saying no
+    (e.target as HTMLInputElement).value = '';
+    if (!confirm(`Thay tiến trình trên máy này bằng file vừa chọn?\n\nTrong file: ${sum(data)}\nĐang có: ${sum(c.save)}\n\nTiến trình đang có sẽ mất.`)) return;
     if (!replaceSave(data)) return toast('Trình duyệt không cho ghi file lưu.');
     location.reload();
   } });

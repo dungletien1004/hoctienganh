@@ -7,6 +7,7 @@ export const COLOURS = ['red', 'blue', 'green', 'yellow'] as const;
 export interface Drop { kind: (typeof KINDS)[number]; colour: (typeof COLOURS)[number]; big: boolean }
 export interface Spill { drops: Drop[]; target: number; say: string; vi: string; point: string; level: Level }
 
+const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 const VI = { box: 'cái hộp', ball: 'quả bóng', red: 'đỏ', blue: 'xanh dương', green: 'xanh lá', yellow: 'vàng' };
 type Clue = { point: string; en: string; vi: string; test: (d: Drop) => boolean };
 
@@ -30,7 +31,7 @@ function clues(t: Drop, band: number, other: Drop['colour']): Clue[] {
     ],
     [
       { point: 'conjunction', en: `The one I need is neither ${other} nor ${opposite}.`, vi: `Cái tôi cần không phải màu ${VI[other]}, cũng không ${t.big ? 'nhỏ' : 'to'}.`, test: (d: Drop) => d.colour !== other && d.big === t.big },
-      { point: 'conditional', en: `Any ${t.kind} will do, as long as it isn’t ${other}.`, vi: `${VI[t.kind]} nào cũng được, miễn không phải màu ${VI[other]}.`, test: (d: Drop) => same(d) && d.colour !== other },
+      { point: 'conditional', en: `Any ${t.kind} will do, as long as it isn’t ${other}.`, vi: `${cap(VI[t.kind])} nào cũng được, miễn không phải màu ${VI[other]}.`, test: (d: Drop) => same(d) && d.colour !== other },
     ],
   ][band];
 }
@@ -53,3 +54,4 @@ export function makeSpill(levelIndex: number, rand: () => number = Math.random):
 }
 
 export const nameOf = (d: Drop) => `the ${d.big ? 'big' : 'small'} ${d.colour} ${d.kind}`;
+export const nameVi = (d: Drop) => `${VI[d.kind]} ${VI[d.colour]} ${d.big ? 'to' : 'nhỏ'}`;

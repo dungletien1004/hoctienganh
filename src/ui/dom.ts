@@ -20,6 +20,12 @@ export const ui = () => document.getElementById('ui')!;
 export interface Modal { el: HTMLElement; body: HTMLElement; close(): void; /** resolves when the panel goes away */ closed: Promise<null>; }
 
 let open = 0;
+/** panels on the screen, the last one on top */
+const stack: { el: HTMLElement; esc: () => void }[] = [];
+// heard on the page, not on the panel: pressing a button that is then replaced leaves the focus nowhere
+if (typeof document !== 'undefined') document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !e.defaultPrevented) stack[stack.length - 1]?.esc();
+});
 let onChange: (open: boolean) => void = () => {};
 export const onModalChange = (f: (open: boolean) => void) => { onChange = f; };
 
@@ -34,6 +40,7 @@ export function modal(title: string, opts: { onClose?: () => void; closable?: bo
     if (closed) return;
     closed = true;
     el.remove();
+    stack.splice(stack.findIndex((s) => s.el === el), 1);
     onChange(--open > 0);
     // after onChange: the menu button is hidden with the HUD until then
     before?.focus?.();
@@ -49,7 +56,6 @@ export function modal(title: string, opts: { onClose?: () => void; closable?: bo
   box.tabIndex = -1;
   el.addEventListener('keydown', (e) => {
     const k = e as KeyboardEvent;
-    if (k.key === 'Escape' && opts.closable !== false) return close();
     if (k.key !== 'Tab') return;
     const stops = [...box.querySelectorAll<HTMLElement>('button, input, select, textarea, audio')].filter((x) => !(x as HTMLButtonElement).disabled && x.offsetParent);
     if (!stops.length) return;
@@ -60,6 +66,7 @@ export function modal(title: string, opts: { onClose?: () => void; closable?: bo
     }
   });
   ui().append(el);
+  stack.push({ el, esc: () => { if (opts.closable !== false) close(); } });
   box.focus({ preventScroll: true });
   onChange(++open > 0);
   new MutationObserver(() => body.querySelector('.feedback:not(:empty)')?.scrollIntoView({ block: 'nearest' })).observe(body, { childList: true, subtree: true });

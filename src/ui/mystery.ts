@@ -1,142 +1,199 @@
 import { SPOT_POS, zoneAt } from '../world/layout';
-import { ATTRS, answerLine, clueLine, fits, makeCase, questionFor, type Attr } from '../game/mystery';
-import { seeded, shuffled, loosePieces, plain } from '../game/daily';
+import { ATTRS, answer, clue, clueLine, deducible, fits, makeCase, questionFor, QUESTION_VI, VALUE_VI, type Attr } from '../game/mystery';
+import { firstToday, plain } from '../game/daily';
 import { applyAttempt, openZones } from '../game/rules';
-import { firstToday } from '../game/daily';
-import { LEVELS } from '../content/types';
+import { LEVELS, type Line } from '../content/types';
 import { levelIndex } from '../learning/proficiency';
 import { sfx } from '../audio/audio';
 import { h, modal, toast } from './dom';
-import { level, speak, speakButton, type Ctx } from './context';
-import type { Activity, Host } from './activity';
+import { level, lineEl, speak, viMode, type Ctx } from './context';
+import { mixed, person, piecesEl, slim, small, withZone } from './walk';
+import type { Activity, Host, Missed } from './activity';
 
 /** Neighbours who can be reached today, apart from Pip who reports the case. */
 export function neighbours(c: Ctx): string[] {
   const open = openZones(c.save);
-  return c.npcs.filter((n) => { const z = zoneAt(...SPOT_POS[n.spot]); return n.id !== 'n_pip' && (!z || open.has(z)); }).map((n) => n.id);
+  const there = c.npcs.filter((n) => { const z = zoneAt(...SPOT_POS[n.spot]); return n.id !== 'n_pip' && (!z || open.has(z)); });
+  // a complete beginner only looks among those who live near the square
+  const near = there.filter((n) => ['harbor', 'village', 'farm'].includes(zoneAt(...SPOT_POS[n.spot]) ?? ''));
+  return (levelIndex(level(c)) === 0 && near.length >= 3 ? near : there).map((n) => n.id);
 }
+
+const COLUMN: Record<Attr, string> = { place: 'Ở đâu', thing: 'Cầm gì', doing: 'Làm gì' };
 
 export function mysteryActivity(c: Ctx, day: string, host: Host): Activity {
   const lv = levelIndex(level(c));
   const kase = makeCase(day, lv, neighbours(c));
-  const name = (id: string) => c.npcs.find((n) => n.id === id)!.name;
-  const notes = new Map<string, string>();
+  const npc = (id: string) => c.npcs.find((n) => n.id === id)!;
+  const name = (id: string) => npc(id).name;
+  const where = (id: string) => withZone(name(id), npc(id).spot);
+  /** "clue:place", "n_suri:place": what has been heard so far */
+  const known = new Set<string>();
+  /** crossed out by the player */
+  const out = new Set<string>();
+  /** questions put together once are asked at a tap from then on */
+  const built = new Set<Attr>();
   const attrs: readonly Attr[] = lv === 0 ? ['place', 'thing'] : ATTRS;
-  let wrong = 0;
+  const missed: Missed[] = [];
+  let met = false, wrong = 0, here = { x: 0, z: 0 };
 
-  const say = (en: string) => h('div', { class: 'line' }, h('div', { class: 'en' }, speakButton(c, en), h('span', {}, en)));
-  const note = (key: string, line: string) => { if (!notes.has(key)) { notes.set(key, line); host.redraw(); } };
+  const say = (l: Line) => lineEl(c, l);
+  const learn = (key: string) => { if (!known.has(key)) { known.add(key); host.redraw(); } };
 
+  const questioned = (id: string) => attrs.some((a) => known.has(`${id}:${a}`));
+  const asked = () => kase.suspects.filter((s) => questioned(s.id)).length;
+  const unheard = () => [...new Set(kase.clues.filter((k) => !known.has(`clue:${k.attr}`)).map((k) => k.from))];
+  /** the notes point at one name: no need to walk round to everyone else */
+  const solved = () => deducible(kase, known);
   /** an accusation needs something to stand on */
-  const asked = () => kase.suspects.filter((s) => attrs.some((a) => notes.has(`${s.id}:${a}`))).length;
+  const ready = () => solved() || (asked() >= 2 && !unheard().length);
 
-  const heard = () => kase.clues.every((k) => notes.has(`clue:${k.attr}`));
-  const ready = () => asked() >= 2 && heard();
+  /** What has been heard, as a table: the clues on top, a row for each suspect. Tap a name to cross it out. */
+  const table = () => {
+    const cell = (en: string, vi: string) => h('div', {}, en, viMode(c) === 'show' ? h('small', {}, vi) : '');
+    const box = h('div', { class: 'case-table', style: `--cols:${attrs.length}` });
+    const draw = () => box.replaceChildren(
+      h('div', { class: 'head' }), ...attrs.map((a) => h('div', { class: 'head' }, COLUMN[a])),
+      h('div', { class: 'clue' }, '🧩 Kẻ lấy đồ'),
+      ...attrs.map((a) => {
+        const k = kase.clues.find((x) => x.attr === a)!;
+        const el = known.has(`clue:${a}`) ? cell(`${k.negated ? 'not ' : ''}${k.value}`, `${k.negated ? 'không ' : ''}${VALUE_VI[k.value]}`) : h('div', {}, '?');
+        el.classList.add('clue');
+        return el;
+      }),
+      ...kase.suspects.flatMap((s) => [
+        h('button', { class: out.has(s.id) ? 'out' : '', 'aria-pressed': out.has(s.id), onclick: () => { if (!out.delete(s.id)) out.add(s.id); draw(); } }, name(s.id)),
+        // from B2 the table repeats what was said and leaves the meaning to the player
+        ...attrs.map((a) => (!known.has(`${s.id}:${a}`) ? h('div', {}, '…') : lv >= 4 ? h('div', {}, `“${answer(s, a, lv).en}”`) : cell(s[a], VALUE_VI[s[a]]))),
+      ]));
+    draw();
+    return h('div', {}, box, h('small', { class: 'hint' }, 'So từng cột với hàng 🧩. Chạm tên để gạch người không khớp.'));
+  };
 
   const notebook = () => {
     const m = modal('🔎 Sổ vụ án');
-    m.body.append(h('p', {}, `Ai lấy ${kase.itemVi}? Nghi phạm: ${kase.suspects.map((s) => name(s.id)).join(', ')}.`),
-      ...(notes.size ? [...notes.values()].map((t) => h('p', {}, t)) : [h('p', { class: 'hint' }, 'Chưa có gì. Đi hỏi Pip trước nhé.')]));
+    m.body.append(h('p', {}, `Ai lấy ${kase.itemVi}?`),
+      known.size ? table() : h('p', { class: 'hint' }, 'Chưa có gì. Đi hỏi Pip trước nhé.'),
+      met && !ready() ? h('p', {}, todo()) : '');
   };
 
-  /** From A2 the question has to be put together before anyone answers it. */
-  const ask = (question: string, box: HTMLElement, answer: () => void) => {
-    if (lv < 2) return answer();
-    const words = loosePieces(question, c.words);
-    let bank = shuffled(words, seeded(`${day}:${question}`));
-    if (plain(bank.join(' ')) === plain(question)) bank = [...bank.slice(1), bank[0]];
-    const chosen: number[] = [];
-    const draw = () => box.replaceChildren(
-      h('div', { class: 'built' }, chosen.map((k) => bank[k]).join(' ')),
-      h('div', { class: 'row chips' }, ...bank.map((w, k) => h('button', { class: 'ghost', disabled: chosen.includes(k), onclick: () => {
-        chosen.push(k);
-        if (chosen.length < bank.length) return draw();
-        const built = chosen.map((i) => bank[i]).join(' '), ok = plain(built) === plain(question);
-        // building the question is the grammar of the game: the first try at each one is kept
-        if (firstToday(c.save.games, `mystery:ask:${question}`)) applyAttempt(c.save, { id: `mystery:ask-${plain(question).split(' ').slice(0, 2).join('-')}`, level: 'A2', skill: 'grammar', ok, point: 'question-word', given: built, expected: question });
-        c.commit();
-        if (ok) return answer();
-        sfx.bad();
-        chosen.length = 0;
-        draw();
-        box.append(h('div', { class: 'feedback' }, 'Câu hỏi chưa đúng thứ tự, thử lại nhé.'));
-      } }, w))));
-    draw();
+  /** Exactly who is still to be heard, and where they are. */
+  const todo = () => {
+    const more = 2 - asked(), left = kase.suspects.filter((s) => !questioned(s.id)).map((s) => where(s.id));
+    return [
+      more > 0 ? `Hỏi thêm ${more} nghi phạm trong số: ${left.join('; ')}.` : '',
+      unheard().length ? `Còn người làm chứng chưa gặp: ${unheard().map(where).join('; ')}.` : '',
+    ].filter(Boolean).join(' ');
   };
 
   const question = (id: string) => {
     const suspect = kase.suspects.find((s) => s.id === id)!;
     const m = modal(`🔎 Hỏi ${name(id)}`);
-    const reply = h('div', {});
-    m.body.append(h('div', { class: 'row chips' }, ...attrs.map((a) => h('button', { class: 'ghost', onclick: () => {
-      reply.replaceChildren();
-      ask(questionFor(a, lv), reply, () => {
-        const line = answerLine(suspect, a, lv);
-        speak(c, line);
-        reply.replaceChildren(say(line));
-        note(`${id}:${a}`, `${name(id)}: ${line}`);
-      });
-    } }, lv < 2 ? questionFor(a, lv) : a === 'place' ? 'Hỏi ở đâu' : a === 'thing' ? 'Hỏi mang gì' : 'Hỏi làm gì'))), reply);
+    const said = h('div', {}), work = h('div', {}), ways = h('div', { class: 'row chips' });
+    const told = () => said.replaceChildren(...attrs.filter((a) => known.has(`${id}:${a}`)).map((a) => say(answer(suspect, a, lv))));
+    const reply = (a: Attr) => {
+      learn(`${id}:${a}`);
+      work.replaceChildren();
+      speak(c, answer(suspect, a, lv).en);
+      told();
+      draw();
+    };
+    /** From A2 a question has to be put together once before anyone answers it. */
+    const ask = (a: Attr) => {
+      const text = questionFor(a, lv);
+      if (lv < 2 || built.has(a)) return reply(a);
+      work.replaceChildren(piecesEl({
+        sentence: text, bank: mixed(text, c.words, `${day}:${text}`), why: 'Câu hỏi: từ để hỏi (where, what) → was / were → you → phần còn lại.',
+        done: (given, tries) => {
+          const ok = plain(given) === plain(text);
+          // building the question is the grammar of the game: the first try at each one is kept
+          if (tries === 1 && firstToday(c.save.games, `mystery:ask:${text}`)) applyAttempt(c.save, { id: `mystery:ask-${plain(text).split(' ').slice(0, 2).join('-')}`, level: 'A2', skill: 'grammar', ok, point: 'question-word', given, expected: text });
+          c.commit();
+          if (ok) { built.add(a); reply(a); }
+          return ok;
+        },
+      }));
+    };
+    const draw = () => ways.replaceChildren(...attrs.filter((a) => !known.has(`${id}:${a}`)).map((a) => h('button', { class: 'ghost', onclick: () => ask(a) },
+      lv < 2 || built.has(a) ? questionFor(a, lv) : QUESTION_VI[a], lv < 2 && viMode(c) === 'show' ? h('small', { class: 'vi', style: 'display:block' }, QUESTION_VI[a]) : '')));
+    told();
+    draw();
+    m.body.append(said, ways, work);
   };
 
   const hear = (from: string) => {
     const mine = kase.clues.filter((k) => k.from === from);
-    for (const k of mine) note(`clue:${k.attr}`, `🧩 ${clueLine(k, lv)}`);
-    return mine.map((k) => say(clueLine(k, lv)));
+    for (const k of mine) learn(`clue:${k.attr}`);
+    return mine.map((k) => say(clue(k, lv)));
   };
 
   const pip = () => {
     const m = modal('🔎 Pip kể vụ việc');
-    const report = `Someone took ${kase.item}!`;
-    speak(c, report);
-    const note = h('div', { class: 'feedback', 'aria-live': 'polite' });
-    const seen = [...new Set(kase.clues.map((k) => k.from).filter((f) => f !== 'n_pip'))].map(name);
-    if (seen.length) note.textContent = `${seen.join(' và ')} cũng nhìn thấy điều gì đó, hãy hỏi họ.`;
-    if (seen.length) notes.set('witness', `👀 Người làm chứng: ${seen.join(', ')}`);
-    m.body.append(say(report), ...hear('n_pip'), h('p', {}, asked() < 2 ? `Hãy hỏi ít nhất 2 nghi phạm trước: ${kase.suspects.map((s) => name(s.id)).join(', ')}.` : heard() ? 'Ai là thủ phạm?' : 'Còn manh mối chưa nghe. Hãy tìm người làm chứng.'),
-      h('div', { class: 'row chips' }, ...kase.suspects.map((s) => h('button', { class: 'ghost', disabled: !ready(), onclick: () => {
-        // one of a few suspects can be guessed: a hit counts as helped, a miss in full (as with the signs)
-        if (firstToday(c.save.games, 'mystery:accuse')) applyAttempt(c.save, { id: 'mystery:deduce', level: LEVELS[Math.max(1, Math.min(lv, 3))], skill: 'reading', ok: s.id === kase.culprit, hinted: s.id === kase.culprit, point: 'reading', given: name(s.id), expected: `${kase.clues.map((k) => clueLine(k, lv)).join(' ')} → ${name(kase.culprit)}` });
-        c.commit();
-        if (s.id === kase.culprit) {
-          m.close();
-          speak(c, 'I only wanted to fix it. Sorry!');
-          return host.end(`🔎 Phá án! ${name(s.id)}: “I only wanted to fix it. Sorry!”`);
-        }
-        sfx.bad();
-        if (++wrong >= 2) {
-          m.close();
-          return host.end(`🔎 Thủ phạm là ${name(kase.culprit)}. ${kase.clues.map((k) => clueLine(k, lv)).join(' ')}`, false);
-        }
-        const miss = kase.clues.find((k) => !fits(s, k))!;
-        note.textContent = `Không phải ${name(s.id)}. Nhớ nhé: ${clueLine(miss, lv)} (còn 1 lần đoán)`;
-      } }, name(s.id)))), note);
+    const report: Line = { en: `Someone took ${kase.item}!`, vi: `Ai đó đã lấy ${kase.itemVi}!` };
+    speak(c, met && ready() ? 'So, who was it?' : report.en);
+    met = true;
+    const note = h('div', { class: 'feedback bad', 'aria-live': 'polite' });
+    const clues = hear('n_pip');
+    host.redraw();
+    const accuse = (s: (typeof kase.suspects)[number]) => {
+      const ok = s.id === kase.culprit;
+      // one of a few suspects can be guessed: a hit counts as helped, a miss in full (as with the signs)
+      if (firstToday(c.save.games, 'mystery:accuse')) applyAttempt(c.save, { id: 'mystery:deduce', level: LEVELS[Math.max(1, Math.min(lv, 3))], skill: 'reading', ok, hinted: ok, point: 'reading', given: name(s.id), expected: `${kase.clues.map((k) => clueLine(k, lv)).join(' ')} → ${name(kase.culprit)}` });
+      c.commit();
+      if (ok) {
+        m.close();
+        speak(c, 'I only wanted to fix it. Sorry!');
+        return host.end(`🔎 Phá án! ${name(s.id)}: “I only wanted to fix it. Sorry!” (Mình chỉ muốn sửa nó thôi. Xin lỗi!)`, true, missed);
+      }
+      sfx.bad();
+      const miss = kase.clues.find((k) => !fits(s, k))!, seen = clue(miss, lv), own = answer(s, miss.attr, lv);
+      const vi = (l: Line) => (viMode(c) === 'english' ? '' : ` (${l.vi})`);
+      missed.push({ ...seen, why: `Bạn đoán ${name(s.id)}, nhưng người này nói: “${own.en}” (${own.vi})` });
+      if (++wrong >= 2) {
+        m.close();
+        const right = kase.suspects.find((x) => x.id === kase.culprit)!;
+        return host.end(`🔎 Thủ phạm là ${name(kase.culprit)}, người duy nhất khớp mọi manh mối: ${attrs.map((a) => `${right[a]} (${VALUE_VI[right[a]]})`).join(', ')}.`, false, missed);
+      }
+      known.add(`${s.id}:${miss.attr}`).add(`clue:${miss.attr}`);
+      note.replaceChildren(h('strong', {}, `Không phải ${name(s.id)}`),
+        h('div', {}, `${name(s.id)} nói: “${own.en}”${vi(own)}`), h('div', {}, `🧩 Manh mối: “${seen.en}”${vi(seen)}`), h('div', { class: 'why' }, 'Hai điều này không khớp nhau. Còn 1 lần đoán.'));
+    };
+    m.body.append(...(ready() ? [] : [say(report)]), ...clues,
+      h('p', {}, ready() ? (solved() ? 'Đủ manh mối rồi. Ai là thủ phạm?' : 'Ai là thủ phạm? Chưa chắc thì đi hỏi thêm cũng được.') : todo()),
+      known.size && asked() ? table() : '',
+      h('div', { class: 'row chips' }, ...kase.suspects.map((s) => h('button', { class: 'ghost', disabled: !ready(), onclick: () => accuse(s) }, name(s.id)))), note);
   };
 
-  toast('🔎 Đến gặp Pip ở mấy thùng hàng để nghe vụ việc.', 4000);
+  /** The nearest of those still worth hearing; back to Pip once there is enough to go on. */
+  const next = (): string => {
+    if (!met || ready()) return 'n_pip';
+    const left = [...(asked() < 2 ? kase.suspects.filter((s) => !questioned(s.id)).map((s) => s.id) : []), ...unheard().filter((id) => id !== 'n_pip')];
+    const far = (id: string) => { const [x, z] = SPOT_POS[npc(id).spot]; return Math.hypot(x - here.x, z - here.z); };
+    return left.sort((a, b) => far(a) - far(b))[0] ?? 'n_pip';
+  };
+  const goal = () => person(npc(next()).spot);
+
+  toast(`🔎 Đến gặp ${where('n_pip')} để nghe vụ việc.`, 4000);
   return {
     actors: () => kase.suspects.map((s) => ({ npcId: s.id, badge: '❓' })),
-    panel: () => [
-      h('b', {}, `🔎 Vụ mất ${kase.itemVi}`),
-      h('small', {}, 'Nghe Pip, hỏi từng nghi phạm, rồi quay lại Pip chỉ ra thủ phạm.'),
-      h('div', { class: 'row' },
-        h('button', { class: 'ghost small', onclick: notebook }, `📒 Sổ (${notes.size})`),
-        h('button', { class: 'ghost small', onclick: host.quit }, 'Thôi')),
-    ],
-    marker: () => {
-      if (!notes.size) return 'harbor_crates';
-      // lead to the next suspect still to be questioned, then back to Pip
-      const next = asked() < 2 ? kase.suspects.find((s) => !attrs.some((a) => notes.has(`${s.id}:${a}`))) : undefined;
-      const witness = kase.clues.find((k) => !notes.has(`clue:${k.attr}`))?.from;
-      const goal = next?.id ?? witness;
-      return goal ? c.npcs.find((n) => n.id === goal)!.spot : 'harbor_crates';
+    panel: () => {
+      const id = next(), suspect = kase.suspects.some((s) => s.id === id);
+      return slim(`🔎 Vụ mất ${kase.itemVi}`,
+        id === 'n_pip' ? (!met ? `Nghe chuyện từ ${where(id)}` : solved() ? `Đủ rồi! Về chỉ ra thủ phạm với ${where(id)}` : `Đoán với ${where(id)}, hoặc hỏi thêm người có ❓`) : `${suspect ? '❓ Hỏi' : '👀 Nghe người làm chứng'} ${where(id)}`,
+        small(`📒 Sổ (${known.size})`, 'Sổ vụ án', notebook),
+        h('button', { class: 'ghost small', onclick: host.quit }, 'Thôi'));
     },
+    arrow: goal,
+    help: goal,
+    tick(x, z) { here = { x, z }; },
     talk(id) {
       if (id === 'n_pip') pip();
       else if (kase.suspects.some((s) => s.id === id)) question(id);
       else if (kase.clues.some((k) => k.from === id)) {
-        const m = modal(`🔎 ${name(id)} đã thấy`);
-        m.body.append(...hear(id));
+        const lines = kase.clues.filter((k) => k.from === id).map((k) => clueLine(k, lv));
+        const m = modal(`👀 ${name(id)} đã thấy`);
+        speak(c, lines.join(' '));
+        m.body.append(...hear(id), h('p', { class: 'hint' }, 'Đã ghi vào 📒 Sổ.'), h('button', { class: 'primary', onclick: m.close }, 'Đã nhớ →'));
       } else return false;
       return true;
     },

@@ -57,7 +57,9 @@ export interface Line { en: string; vi: string; }
 
 export type Step =
   /** NPC talks; if `choices`, the player must pick the fitting reply (index `answer`). */
-  | { type: 'dialogue'; lines: Line[]; choices?: Line[]; answer?: number; explainVi?: string }
+  | { type: 'dialogue'; lines: Line[]; choices?: Line[]; answer?: number; explainVi?: string;
+      /** what the neighbour says back to the fitting reply, and to any other */
+      right?: Line; wrong?: Line }
   /** Practise specific words / grammar drills. */
   | { type: 'practice'; words?: string[]; drills?: string[]; intro: Line }
   /** Listen/read an instruction and walk to the right place in the world. */
@@ -67,11 +69,15 @@ export type Step =
   /** Customers order by voice; player picks exactly the ordered word-items (with quantity). */
   | { type: 'serve'; orders: { say: Line; items: { word: string; qty: number }[] }[]; menu: string[] }
   /** Put sentences (recipe, instructions, story) into the right order. `steps` is the correct order. */
-  | { type: 'sequence'; title: Line; steps: Line[] }
+  | { type: 'sequence'; title: Line; steps: Line[];
+      /** which words give the order away */
+      explainVi?: string }
   /** Build a sentence from shuffled words. */
   | { type: 'build'; prompt: Line; answer: string }
   /** Detective: read clues, answer a comprehension question. */
-  | { type: 'mystery'; title: Line; clues: Line[]; question: Line; options: Line[]; answer: number; explainVi: string }
+  | { type: 'mystery'; title: Line; clues: Line[]; question: Line; options: Line[]; answer: number; explainVi: string;
+      /** for each option, what in the clues speaks against it; empty for the answer */
+      whyNot?: string[] }
   /** Free writing with objective checks (no AI grading): must contain each required phrase. */
   | { type: 'write'; prompt: Line; mustInclude: string[]; minWords: number; sample: string;
       /** below B1: fixed text with choice lists in between; '*' marks a grammatically wrong choice */

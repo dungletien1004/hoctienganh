@@ -1,9 +1,9 @@
 /** Runs a queue of challenges in one panel. Misses come back once, with the reason explained. */
 import type { Challenge } from '../learning/challenge';
-import { PATTERNS, type Pattern } from '../content/patterns';
-import { drillChallenge, isCorrect, wordChallenge } from '../learning/challenge';
+import { patternFor, type Pattern } from '../content/patterns';
+import { drillChallenge, isCorrect, otherRight, wordChallenge } from '../learning/challenge';
 import { stage } from '../learning/srs';
-import { applyAttempt } from '../game/rules';
+import { applyAttempt, FORGOT } from '../game/rules';
 import { canRecognise, canSpeak, listen, sfx } from '../audio/audio';
 import { onEnter, h, modal, toast } from './dom';
 import { level, speak, speakButton, viMode, type Ctx } from './context';
@@ -61,16 +61,21 @@ export function learnCard(c: Ctx, id: string, body: HTMLElement): Promise<void> 
             } }, '🦜 Nhại theo Momo')
           : h('div', { class: 'hint' }, '🦜 Momo: đọc to theo mình nhé!'),
         heard,
-        h('button', { class: 'primary', autofocus: true, onclick: () => resolve() }, 'Mình nhớ rồi →'),
+        h('button', { class: 'primary go-on', autofocus: true, onclick: () => resolve() }, 'Mình nhớ rồi →'),
         c.save.settings.micAsked ? '' : offer),
     );
     draw();
   });
 }
 
+/** when each word's card was last read: moving a task from the island into a panel must not show it all over again */
+const carded = new Map<string, number>();
+const justRead = (id: string) => performance.now() - (carded.get(id) ?? -1e9) < 180_000;
+
 /** Several never-seen words on one screen: a step of a quest should not open with a row of cards. */
 export function learnTogether(c: Ctx, ids: readonly string[], body: HTMLElement): Promise<void> {
   const list = ids.map((id) => c.words.find((x) => x.id === id)!);
+  ids.forEach((id) => carded.set(id, performance.now()));
   speak(c, list.map((w) => w.en).join('. '));
   return new Promise((resolve) => body.replaceChildren(h('div', { class: 'learn together' },
     h('div', { class: 'instruction' }, `${list.length} từ mới cho việc này. Chạm 🔊 để nghe từng từ.`),
@@ -78,15 +83,23 @@ export function learnTogether(c: Ctx, ids: readonly string[], body: HTMLElement)
       h('span', { class: 'met-icon' }, w.icon || '💬'),
       h('div', {}, h('b', {}, w.en), ' ', speakButton(c, w.en), h('span', { class: 'meaning' }, ` ${w.vi}`),
         h('div', { class: 'example' }, w.ex), viMode(c) === 'english' ? '' : h('small', { class: 'vi' }, w.exVi)))),
-    h('button', { class: 'primary', autofocus: true, onclick: () => resolve() }, 'Mình nhớ rồi →'))));
+    h('button', { class: 'primary go-on', autofocus: true, onclick: () => resolve() }, 'Mình nhớ rồi →'))));
 }
 
 export function patternCard(c: Ctx, p: Pattern, body: HTMLElement): Promise<void> {
   return new Promise((resolve) => body.replaceChildren(h('div', { class: 'learn' },
     h('div', { class: 'instruction' }, '🧩 Mẫu câu mới'),
     h('p', {}, h('b', {}, p.rule)),
-    ...p.examples.map((e) => h('div', { class: 'prompt' }, e, ' ', speakButton(c, e))),
-    h('button', { class: 'primary', onclick: () => resolve() }, 'Mình nhớ rồi →'))));
+    ...p.examples.map((e) => h('div', {}, h('div', { class: 'prompt' }, e.en, ' ', speakButton(c, e.en)), viMode(c) === 'english' ? '' : h('div', { class: 'vi' }, e.vi))),
+    h('button', { class: 'primary go-on', onclick: () => resolve() }, 'Mình nhớ rồi →'))));
+}
+
+/** What the player just chose, and what it means when it is a word they may not know. Empty when nothing was chosen. */
+export function youChose(c: Ctx, given: string, typed = false): string {
+  const said = given.trim();
+  if (!said || said === FORGOT) return '';
+  const w = c.words.find((x) => x.id === said || x.en.toLowerCase() === said.toLowerCase());
+  return `Bạn ${typed ? 'viết' : 'chọn'} “${w?.en ?? said}”${w ? ` = ${w.vi}` : ''}.`;
 }
 
 /** Show one challenge; resolves with what the player did (null = skipped, no penalty). */
@@ -112,13 +125,18 @@ export function ask(c: Ctx, ch: Challenge, body: HTMLElement, opts: { grade?: bo
       (ok ? sfx.good : sfx.bad)();
       if (ch.word && voice) speak(c, ch.word.en);
       const label = ch.word ? `${ch.word.en} = ${ch.word.vi}` : ch.drill ? ch.prompt.replace(/_+/, ch.answer) : ch.answer;
-      const why = ch.drill ? (viMode(c) === 'english' ? ch.drill.explainEn : ch.drill.explainVi) : ch.word ? ch.word.ex : '';
+      // a sentence of its own language is no help to someone who cannot read it yet
+      const why = ch.drill ? (viMode(c) === 'english' ? ch.drill.explainEn : ch.drill.explainVi)
+        : ch.word ? `${ch.word.ex}${viMode(c) === 'english' ? '' : ` (${ch.word.exVi})`}` : '';
+      const chose = ok ? '' : youChose(c, given, !ch.options);
       feedback.className = `feedback ${ok ? 'good' : 'bad'}`;
       feedback.replaceChildren(
-        h('strong', {}, ok ? '✨ Chính xác!' : '💡 Chưa đúng'),
-        h('div', {}, label),
+        h('strong', {}, ok ? '✨ Chính xác!' : given === FORGOT ? '💡 Nhớ lại nhé' : '💡 Chưa đúng'),
+        chose ? h('div', {}, chose) : '',
+        h('div', {}, chose ? `Đáp án: ${label}` : label),
+        ok && otherRight(ch, given) ? h('div', { class: 'why' }, `“${given.trim()}” cũng đúng. Từ của bài này là “${ch.answer}”.`) : '',
         !ok || ch.drill ? h('div', { class: 'why' }, why) : '',
-        h('button', { class: 'primary', onclick: () => resolve({ ok, given, hinted, kind: ch.kind, skill: ch.skill }) }, 'Tiếp tục →'),
+        h('button', { class: 'primary go-on', onclick: () => resolve({ ok, given, hinted, kind: ch.kind, skill: ch.skill }) }, 'Tiếp tục →'),
       );
       (feedback.querySelector('button') as HTMLButtonElement).focus();
     };
@@ -184,7 +202,8 @@ export function ask(c: Ctx, ch: Challenge, body: HTMLElement, opts: { grade?: bo
       };
       head.push(h('div', { class: 'instruction' }, instruction[ch.kind]),
         h('div', { class: 'prompt' }, isListening ? ch.say! : ch.prompt, ch.say && ch.kind !== 'spell' && voice ? speakButton(c, ch.say) : ''));
-      if (ch.kind === 'cloze' && levelIndex(level(c)) < 4) head.push(h('div', { class: 'hint' }, ch.word!.exVi));
+      // without the meaning a dozen words would fit the gap, and only one is taken
+      if (ch.kind === 'cloze') head.push(h('div', { class: 'hint' }, levelIndex(level(c)) < 4 ? ch.word!.exVi : `${ch.word!.vi} · bắt đầu bằng “${ch.word!.en[0]}”`));
     }
 
     if (ch.kind === 'type' || ch.kind === 'cloze') typeBox();
@@ -203,7 +222,7 @@ export function ask(c: Ctx, ch: Challenge, body: HTMLElement, opts: { grade?: bo
     } else options();
 
     // admitting it beats a lucky guess: it counts as a miss and shows the answer
-    const forgot = opts.grade !== false && ch.kind !== 'speak' ? h('button', { class: 'ghost small forgot', onclick: () => { forgot!.remove(); submit('—'); } }, '🤷 Chưa nhớ') : null;
+    const forgot = opts.grade !== false && ch.kind !== 'speak' ? h('button', { class: 'ghost small forgot', onclick: () => { forgot!.remove(); submit(FORGOT); } }, '🤷 Chưa nhớ') : null;
     const box = h('div', { class: 'challenge' }, ...head, area, forgot ?? '', feedback);
     // development only: lets the simulated players in tests/playtest.mjs know what a right answer is
     if (import.meta.env.DEV) Object.assign(box.dataset, { answer: ch.answer, level: ch.level, kind: ch.kind });
@@ -232,13 +251,13 @@ export function practice(c: Ctx, title: string, ids: string[], opts: { intro?: N
     const m = modal(title, { onClose: () => { closed = true; c.commit(); resolve({ finished, right, total }); } });
     const run = async () => {
       if (opts.intro) {
-        await new Promise<void>((next) => m.body.replaceChildren(opts.intro!, h('button', { class: 'primary', onclick: () => next() }, 'Bắt đầu →')));
+        await new Promise<void>((next) => m.body.replaceChildren(opts.intro!, h('button', { class: 'primary go-on', onclick: () => next() }, 'Bắt đầu →')));
       }
       const queue: { id: string; retry: boolean; kind?: Challenge['kind']; tries?: number }[] = ids.map((id, i) => ({ id, retry: false, kind: opts.kinds?.[i] }));
       // two or three new words are introduced together; each is still asked on its own, as rehearsal
       const together = [...new Set(ids)].filter((id) => !c.save.cards[id] && c.words.some((w) => w.id === id));
-      const introduced = new Set<string>();
-      if (together.length >= 2 && together.length <= 4) {
+      const introduced = new Set<string>(together.filter(justRead));
+      if (together.length >= 2 && together.length <= 4 && introduced.size < together.length) {
         await Promise.race([learnTogether(c, together, m.body), m.closed]);
         if (closed) return;
         together.forEach((id) => introduced.add(id));
@@ -247,9 +266,9 @@ export function practice(c: Ctx, title: string, ids: string[], opts: { intro?: N
         const item = queue[i];
         const fresh = !c.save.cards[item.id];
         if (fresh && !introduced.has(item.id) && c.words.some((w) => w.id === item.id)) await learnCard(c, item.id, m.body);
-        // #14 a beginner is shown a grammar pattern before being asked about it
+        // a beginner is shown the very form about to be asked, and no other
         const drill = c.drills.find((d) => d.id === item.id);
-        const pattern = fresh && drill && viMode(c) === 'show' ? PATTERNS[drill.point] : undefined;
+        const pattern = fresh && drill && viMode(c) === 'show' ? patternFor(drill) : undefined;
         if (pattern) await patternCard(c, pattern, m.body);
         // only an answer given right after seeing a card is rehearsal
         const rehearsal = fresh && (!drill || !!pattern);

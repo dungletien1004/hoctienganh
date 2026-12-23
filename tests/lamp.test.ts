@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ACTS, WHY, type Form } from '../src/content/lamp';
-import { TICKS, clock, holds, makeLamp, sentence, times } from '../src/game/lamp';
+import { TICKS, clock, holds, makeLamp, sentence, standing, times } from '../src/game/lamp';
 
 describe("Ione's time lamp", () => {
   it('knows when each tense is true, at the edges too', () => {
@@ -16,7 +16,7 @@ describe("Ione's time lamp", () => {
   });
 
   it('has a solvable afternoon every day that a blind guess rarely hits', () => {
-    for (let band = 0; band < 4; band++) {
+    for (let band = 0; band < 5; band++) {
       let luck = 0;
       for (let d = 0; d < 366; d++) {
         const r = makeLamp(`lamp:${d}:${d % 5}`, band);
@@ -31,6 +31,11 @@ describe("Ione's time lamp", () => {
       }
       expect(luck).toBeLessThan(0.13);
     }
+  });
+
+  it('says how things stand when a sentence is not true yet', () => {
+    const r = { happenings: [{ act: 1, from: 5, to: 10 }], claims: [], ok: [], focus: { on: 0, form: 'now' as const } }, claim = { on: 0, form: 'now' as const };
+    expect([0, 4, 7, 11, 20].map((t) => standing(r, claim, t))).toEqual(['Nana chưa bắt đầu làm bánh', 'Nana chưa bắt đầu làm bánh (sắp rồi)', 'Nana đang làm bánh', 'Nana đã làm bánh xong, vừa xong', 'Nana đã làm bánh xong từ lâu hơn 20 phút']);
   });
 
   it('spells every tense for every happening', () => {

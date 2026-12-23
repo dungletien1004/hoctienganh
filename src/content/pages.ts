@@ -11,7 +11,7 @@ const DRAFTS: Draft[] = [
   {
     level: 'PreA1', zone: 'harbor', title: ['Two Girls', 'Hai cô bé'],
     lines: [['I see two girls.', 'Tôi thấy hai cô bé.'], ['One is big. One is small.', 'Một lớn. Một nhỏ.'], ['They are on a boat.', 'Họ ở trên thuyền.'], ['The boat is red.', 'Thuyền màu đỏ.']],
-    q: ['What colour is the boat?', 'Thuyền màu gì?'], options: [['Blue', 'Xanh'], ['Red', 'Đỏ'], ['White', 'Trắng']], answer: 1,
+    q: ['What colour is the boat?', 'Thuyền màu gì?'], options: [['Blue', 'Xanh dương'], ['Red', 'Đỏ'], ['White', 'Trắng']], answer: 1,
     why: '"The boat is red" = thuyền màu đỏ.',
   },
   {
@@ -53,8 +53,8 @@ const DRAFTS: Draft[] = [
   },
   {
     level: 'A1', zone: 'farm', title: ['Apples for Two', 'Táo cho hai người'],
-    lines: [['We are under the apple tree.', 'Chúng tôi ở dưới cây táo.'], ['My sister can climb. I cannot.', 'Chị biết trèo. Tôi thì không.'], ['She gives me the red apples.', 'Chị đưa tôi mấy quả đỏ.'], ['She eats the small green one.', 'Chị ăn quả xanh nhỏ.'], ['I want to be like her.', 'Tôi muốn được như chị.']],
-    q: ['Which apple does the sister eat?', 'Người chị ăn quả nào?'], options: [['A big red one', 'Quả đỏ to'], ['A yellow one', 'Quả vàng'], ['A small green one', 'Quả xanh nhỏ']], answer: 2,
+    lines: [['We are under the apple tree.', 'Chúng tôi ở dưới cây táo.'], ['My sister can climb. I cannot.', 'Chị biết trèo. Tôi thì không.'], ['She gives me the red apples.', 'Chị đưa tôi mấy quả đỏ.'], ['She eats the small green one.', 'Chị ăn quả nhỏ màu xanh lá.'], ['I want to be like her.', 'Tôi muốn được như chị.']],
+    q: ['Which apple does the sister eat?', 'Người chị ăn quả nào?'], options: [['A big red one', 'Quả đỏ to'], ['A yellow one', 'Quả vàng'], ['A small green one', 'Quả nhỏ màu xanh lá']], answer: 2,
     why: '"She eats the small green one": chị nhường quả ngon.',
   },
   {
@@ -128,7 +128,7 @@ const DRAFTS: Draft[] = [
   },
   {
     level: 'B2', zone: 'town', title: ['Minutes of the Council', 'Biên bản hội đồng'],
-    lines: [['The keeper requested that the lighthouse be sealed.', 'Người giữ đèn yêu cầu niêm phong hải đăng.'], ['She stated that she could no longer be trusted with a light.', 'Cô nói không còn đáng được giao một ngọn đèn.'], ['Several members objected, arguing that ships would be at risk.', 'Vài uỷ viên phản đối vì tàu thuyền sẽ gặp nguy.'], ['Nevertheless, the request was approved by one vote.', 'Dù vậy, yêu cầu được thông qua hơn một phiếu.'], ['It was agreed that the reason should not be made public.', 'Hội đồng nhất trí không công bố lý do.']],
+    lines: [['The keeper requested that the lighthouse be sealed.', 'Người giữ đèn yêu cầu niêm phong hải đăng.'], ['She stated that she could no longer be trusted with a light.', 'Cô nói không còn đáng được giao một ngọn đèn.'], ['Several members objected, arguing that ships would be at risk.', 'Vài uỷ viên phản đối vì tàu thuyền sẽ gặp nguy.'], ['Nevertheless, the request was approved by one vote.', 'Dù vậy, yêu cầu được thông qua với cách biệt đúng một phiếu.'], ['It was agreed that the reason should not be made public.', 'Hội đồng nhất trí không công bố lý do.']],
     q: ['Who wanted the lighthouse sealed?', 'Ai muốn niêm phong hải đăng?'], options: [['The keeper herself', 'Chính người giữ đèn'], ['The ship owners', 'Chủ tàu'], ['The whole town', 'Cả thị trấn']], answer: 0,
     why: '"The keeper requested that the lighthouse be sealed."',
   },

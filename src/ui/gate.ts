@@ -1,13 +1,15 @@
 /** The ferry gate, played at the dock's edge: rules on the post, six people in line. */
 import { CARRY_VI, TOP_VI, type Traveller } from '../content/gate';
-import { TRIPS, blame, correct, makeGate, stoppedBy } from '../game/gate';
-import { firstToday } from '../game/daily';
-import { applyAttempt } from '../game/rules';
 import { LEVELS } from '../content/types';
-import { levelIndex } from '../learning/proficiency';
+import { blame, correct, makeShift, mistake, stoppedBy, TRIPS } from '../game/gate';
+import { firstToday, keepPlace, placeOf } from '../game/daily';
+import { applyAttempt } from '../game/rules';
 import { sfx } from '../audio/audio';
+import type { Missed } from './activity';
 import { h, type Modal } from './dom';
-import { level, lineEl, type Ctx } from './context';
+import { lineEl, viMode, type Ctx } from './context';
+import { needsTrial, trialHead } from './howto';
+import { easy, lvOf, tell, type Done } from './round';
 
 const SHIRT = { red: '#d9513f', blue: '#3f7fd0', green: '#3f9a57', yellow: '#e0b23a' };
 const SKIN = ['#f2c49b', '#c98d63', '#8a5a3c'];
@@ -31,15 +33,21 @@ const describe = (v: Traveller, english: boolean) => (english
   ? [`${v.top} shirt`, v.hat ? 'hat' : '', v.carry ?? '', v.ticket ? 'ticket' : 'no ticket']
   : [`áo ${TOP_VI[v.top]}`, v.hat ? 'có mũ' : '', v.carry ? `mang ${CARRY_VI[v.carry]}` : '', v.ticket ? 'có vé' : 'không vé']).filter(Boolean).join(', ');
 
-export function gateGame(c: Ctx, m: Modal, day: string, done: (line: string, won?: boolean) => void) {
-  const band = Math.min(4, levelIndex(level(c)));
-  let served = 0, clean = 0;
+export const gateBand = (lv: number) => Math.min(4, lv);
 
-  const trip = (n: number) => {
-    if (n >= TRIPS) return done(`${served}/${TRIPS} chuyến phà đi đúng người.${clean === TRIPS ? ' Marlo kéo còi: “Not a single mistake!”' : served >= 3 ? ' “Good work at the gate!”' : ' Mai có luật mới, thử lại nhé.'}`, served >= 3);
-    const g = makeGate(`gate:${day}:${n}`, band);
+export function gateGame(c: Ctx, m: Modal, day: string, done: Done) {
+  const band = gateBand(lvOf(c)), chances = easy(c) ? 3 : 2;
+  const trips = makeShift(day, band);
+  const at = placeOf<{ n: number; served: number; clean: number; missed: Missed[] }>(c.save.games, 'gate') ?? { n: 0, served: 0, clean: 0, missed: [] };
+  // up to A1 the people are described in both languages
+  const label = (v: Traveller) => [h('small', {}, describe(v, band > 0)), band === 1 && viMode(c) === 'show' ? h('small', { class: 'vi' }, describe(v, false)) : ''];
+
+  const trip = () => {
+    const n = at.n;
+    if (n >= TRIPS) return done(`${at.served}/${TRIPS} chuyến phà đi đúng người.${at.clean === TRIPS ? ' Marlo kéo còi: “Not a single mistake!”' : ''}`, at.served >= 3, at.missed);
+    const g = trips[n];
     const picked = g.queue.map(() => false);
-    let tries = 0, hinted = false, settled = false;
+    let tries = 0, hinted = false, settled = false, marked = -1;
     const note = h('div', { class: 'feedback', 'aria-live': 'polite' });
     const line = h('div', { class: 'cards store' });
 
@@ -54,38 +62,64 @@ export function gateGame(c: Ctx, m: Modal, day: string, done: (line: string, won
         c.commit();
       }
       (ok ? sfx.good : sfx.bad)();
-      if (ok || tries >= 2) {
+      const slip = ok ? null : mistake(g, picked)!;
+      marked = slip?.who ?? -1;
+      if (ok || tries >= chances) {
         settled = true;
-        if (ok) { served++; if (tries === 1) clean++; }
+        if (ok) { at.served++; if (tries === 1) at.clean++; } else at.missed.push({ en: slip!.rule.en, vi: slip!.rule.vi });
+        at.n++;
+        keepPlace(c.save.games, 'gate', at);
+        c.commit();
         note.className = `feedback ${ok ? 'good' : 'bad'}`;
         note.replaceChildren(h('strong', {}, ok ? '⛴️ Đúng người rồi, phà chạy!' : '⛴️ Phà vẫn chạy. Xem luật nào giữ ai lại nhé'),
-          ok ? '' : h('div', { class: 'why' }, g.rules.map((r) => r.vi).join(' ')),
-          h('button', { class: 'primary', onclick: () => trip(n + 1) }, 'Tiếp tục →'));
+          ok ? '' : h('div', { class: 'why' }, ...g.rules.map((r, i) => h('div', {}, `Luật ${i + 1}: ${r.vi}`))),
+          h('button', { class: 'primary', onclick: trip }, 'Tiếp tục →'));
         draw();
         return void note.querySelector('button')!.focus();
       }
-      const off = picked.filter((x, i) => x !== g.answer[i]).length;
-      const rule = blame(g, picked);
+      const { who, rule } = slip!, off = picked.filter((x, i) => x !== g.answer[i]).length, nth = g.rules.indexOf(rule) + 1;
+      draw();
       note.className = 'feedback bad';
-      note.replaceChildren(h('strong', {}, `💡 ${off} người chưa đúng chỗ`), h('div', {}, `Đọc lại: “${rule.en}”`));
+      note.replaceChildren(h('strong', {}, `💡 ${off} người chưa đúng chỗ. Xem người số ${who + 1} (${describe(g.queue[who], false)}).`),
+        h('div', {}, slip!.let ? `Bạn cho lên, nhưng luật ${nth} giữ người này lại: ` : `Bạn để người này ở lại, nhưng không luật nào cấm. Đọc lại luật ${nth}: `, h('b', {}, `“${rule.en}”`)));
     };
 
-    const give = h('button', { class: 'primary store-give', onclick: open }, 'Mở cổng');
+    const give = h('button', { class: 'primary store-give', onclick: open }, '');
     const draw = () => {
       line.replaceChildren(...g.queue.map((v, i) => h('button', {
-        class: `card${settled ? (g.answer[i] ? ' solved' : '') : picked[i] ? ' picked' : ''}`, 'aria-pressed': String(picked[i]), disabled: settled,
+        class: `card${settled ? (g.answer[i] ? ' solved' : '') : picked[i] ? ' picked' : ''}${i === marked ? ' marked' : ''}`, 'aria-pressed': String(picked[i]), disabled: settled,
         onclick: () => { picked[i] = !picked[i]; draw(); },
-      }, person(v, i), h('small', {}, describe(v, band > 0)), settled && !g.answer[i] ? h('small', { class: 'gate-stop' }, `✋ ${stoppedBy(g, i).map((r) => `luật ${g.rules.indexOf(r) + 1}`).join(', ')}`) : '')));
+      }, h('b', { class: 'nth' }, String(i + 1)), person(v, i), ...label(v), settled && !g.answer[i] ? h('small', { class: 'gate-stop' }, `✋ ${stoppedBy(g, i).map((r) => `luật ${g.rules.indexOf(r) + 1}`).join(', ')}`) : '')));
       give.hidden = settled;
+      give.textContent = `Mở cổng (còn ${chances - tries} lần)`;
     };
     draw();
-    m.body.replaceChildren(h('div', { class: 'instruction' }, `Chuyến ${n + 1}/${TRIPS}: ai được lên phà?`),
+    tell(m, g.answer);
+    m.body.replaceChildren(h('div', { class: 'instruction' }, `Chuyến ${n + 1}/${TRIPS}: chạm mọi người được lên phà`),
       h('ol', { class: 'gate-rules' }, ...g.rules.map((r) => h('li', {}, lineEl(c, { en: r.en, vi: r.vi }, () => { hinted = true; }, true)))),
       line, give, note);
   };
 
-  m.body.replaceChildren(h('div', { class: 'big-icon' }, '⛴️'), h('p', { class: 'prompt' }, 'Trông cổng giúp Marlo'),
-    h('p', {}, 'Phà nhỏ nên mỗi chuyến có luật riêng. Đọc luật, chạm vào mọi người được phép lên rồi mở cổng. Ai chưa lên sẽ đi chuyến sau.'),
-    h('p', { class: 'vi' }, 'Mỗi chuyến được mở cổng hai lần.'),
-    h('button', { class: 'primary', onclick: () => trip(0) }, 'Ra cổng →'));
+  /** Three people and one rule, judged one by one as they are touched. */
+  const trial = () => {
+    const queue: Traveller[] = [{ top: 'blue', hat: false, carry: null, ticket: true }, { top: 'red', hat: true, carry: 'bag', ticket: true }, { top: 'green', hat: false, carry: 'fish', ticket: false }];
+    const on = new Set<number>();
+    const note = h('div', { class: 'feedback', 'aria-live': 'polite' }, 'Chạm vào từng người bạn nghĩ là được lên.'), line = h('div', { class: 'cards store' });
+    const touch = (i: number) => {
+      const ok = !queue[i].hat;
+      (ok ? sfx.good : sfx.count)();
+      if (ok) on.add(i);
+      draw();
+      note.className = `feedback ${ok ? 'good' : ''}`;
+      note.replaceChildren(h('div', {}, ok ? '✓ Người này không đội mũ → được lên.' : '✋ Người này đội mũ. Luật nói “No hats” → ở lại.'),
+        on.size === 2 ? h('div', { class: 'why' }, 'Đủ người rồi. Trong ván thật, chọn xong thì bấm Mở cổng.') : h('div', { class: 'why' }, 'Còn một người nữa được lên.'),
+        on.size === 2 ? h('button', { class: 'primary', onclick: trip }, 'Vào ca trực →') : '');
+      if (!on.size) note.lastElementChild!.textContent = 'Có hai người được lên.';
+    };
+    const draw = () => line.replaceChildren(...queue.map((v, i) => h('button', { class: `card${on.has(i) ? ' solved' : ''}`, onclick: () => touch(i) }, h('b', { class: 'nth' }, String(i + 1)), person(v, i), h('small', {}, describe(v, false)))));
+    draw();
+    m.body.replaceChildren(trialHead(trip), h('div', { class: 'instruction' }, 'Luật hôm nay:'), lineEl(c, { en: 'No hats, please.', vi: 'Xin đừng đội mũ.' }), line, note);
+    if (viMode(c) !== 'show') (m.body.querySelector('.line .vi') as HTMLElement).hidden = false;
+  };
+  if (!at.n && needsTrial(c, 'gate')) trial(); else trip();
 }

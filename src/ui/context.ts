@@ -11,6 +11,8 @@ export interface Ctx {
   drills: readonly Drill[];
   npcs: readonly Npc[];
   quests: readonly Quest[];
+  /** one game played easier (-1) or harder (+1) than the player's level; what is saved about the level does not change */
+  shift?: number;
   /** persist and refresh the HUD and world */
   commit(): void;
 }
@@ -27,7 +29,7 @@ export const level = (c: Ctx): Level => {
   const now = levelIndex(workingLevel(c.save.evidence, c.save.placed));
   if (!held || held.created !== c.save.created || held.placed !== c.save.placed) held = { created: c.save.created, placed: c.save.placed, at: now };
   held.at = Math.max(held.at, now);
-  return LEVELS[held.at];
+  return LEVELS[Math.max(0, Math.min(LEVELS.length - 1, held.at + (c.shift ?? 0)))];
 };
 
 /** How much Vietnamese support to show: fades out as ability grows. */

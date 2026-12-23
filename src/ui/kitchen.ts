@@ -1,7 +1,6 @@
-import { RECIPES } from '../content/kitchen';
-import { wantedToday } from '../learning/pick';
 /** Nana's kitchen: hear the recipe, fetch it from the island, then cook it the way she says. */
-import { ACTIONS, cooking, type ActionId } from '../content/kitchen';
+import { ACTIONS, cooking, RECIPES, type ActionId } from '../content/kitchen';
+import { wantedToday } from '../learning/pick';
 import type { Line, Word } from '../content/types';
 import { firstToday, seeded, shuffled } from '../game/daily';
 import { ingredientName, makeDish } from '../game/kitchen';
@@ -11,7 +10,8 @@ import { canSpeak, sfx } from '../audio/audio';
 import { ZONE_INFO } from '../world/layout';
 import { h, modal, toast } from './dom';
 import { level, lineEl, speak, viMode, type Ctx } from './context';
-import type { Activity, Host } from './activity';
+import { person, slim, small, watchLost } from './walk';
+import type { Activity, Host, Missed } from './activity';
 
 const COOK = 'n_nana';
 
@@ -37,11 +37,14 @@ export const dishToday = (c: Ctx, day: string) =>
 export function kitchenActivity(c: Ctx, day: string, host: Host): Activity {
   const dish = dishToday(c, day)!;
   const word = (id: string) => c.words.find((w) => w.id === id) as Word;
-  let at = 0, got = 0, hinted = false, missed = false;
-  /** the arrow points at the thing wanted: asked for, or, up to A2, after looking for half a minute */
-  let guided = false, since = performance.now();
-  const PATIENCE = 30_000;
+  const lv = levelIndex(level(c));
+  let at = 0, got = 0, hinted = false, slips = 0;
+  const missed: Missed[] = [];
+  /** the arrow points at the thing wanted: asked for, or after a while without getting nearer. A complete beginner is shown the first one */
+  let guided = lv === 0;
+  const astray = watchLost(lv);
   const guide = () => { if (guided || gathered()) return; guided = true; host.redraw(); };
+  const vi = (text: string) => (viMode(c) === 'english' ? '' : ` (${text})`);
   const say = (lines: Line[]) => speak(c, lines.map((l) => l.en).join(' '));
   const gathered = () => at >= dish.needs.length;
 
@@ -60,8 +63,8 @@ export function kitchenActivity(c: Ctx, day: string, host: Host): Activity {
         h('button', { class: 'speak huge', 'aria-label': 'Nghe lại', onclick: () => say(lines) }, '🔊'),
         h('button', { class: 'ghost small', onclick: () => { hinted = true; text.replaceChildren(...show(lines)); } }, '📄 Chữ')),
       text,
-      h('p', { class: 'hint' }, '🧺 Các món là những vật đứng trên bệ tròn khắp đảo. Đi tới từng món theo đúng thứ tự rồi bấm nút. Không thấy thì bấm 💡 Chỉ đường.'),
-      h('button', { class: 'primary', onclick: () => { since = performance.now(); m.close(); } }, button));
+      h('p', { class: 'hint' }, '🧺 Các món là những vật đứng trên bệ tròn khắp đảo. Đi tới từng món theo đúng thứ tự rồi bấm nút.'),
+      h('button', { class: 'primary', onclick: m.close }, button));
     say(lines);
   };
 
@@ -74,30 +77,44 @@ export function kitchenActivity(c: Ctx, day: string, host: Host): Activity {
     const text = h('div', {}, ...(canSpeak() ? [] : show([line])));
     const pot = h('div', { class: 'big-icon' }, '🥘');
     const note = h('div', { class: 'feedback', 'aria-live': 'polite' });
-    let step = 0;
+    let step = 0, stumbles = 0, clean = true;
+    const ORDER = ['First', 'then', 'and then'], done = h('div', { class: 'instruction' });
+    const progress = () => done.replaceChildren(dish.actions.map((x, i) => (i < step ? `✅ ${ACTIONS[x].en}` : i === step ? `👉 Việc ${i + 1}` : `⬜ Việc ${i + 1}`)).join('  '));
+    progress();
     const choices = shuffled([...new Set([...dish.actions, ...shuffled(Object.keys(ACTIONS) as ActionId[], seeded(`cook:${day}`))])].slice(0, 5), seeded(`pan:${day}`));
     m.body.append(pot,
       h('div', { class: 'row' },
         h('button', { class: 'speak huge', 'aria-label': 'Nghe lại', onclick: () => say([line]) }, '🔊'),
-        h('button', { class: 'ghost small', onclick: () => text.replaceChildren(...show([line])) }, '📄 Chữ')),
-      text,
+        h('button', { class: 'ghost small', onclick: () => { hinted = true; text.replaceChildren(...show([line])); } }, '📄 Chữ')),
+      text, done,
       h('div', { class: 'cards' }, ...choices.map((id) => h('button', { class: 'card', onclick: () => {
         if (step >= 3) return;
         if (id !== dish.actions[step]) {
           sfx.bad();
-          note.textContent = 'Chưa đến việc đó. Nghe lại nhé.';
+          clean = false;
+          const later = dish.actions.indexOf(id), want = ACTIONS[dish.actions[step]];
+          note.className = 'feedback bad';
+          note.replaceChildren(h('strong', {}, `Bạn chọn “${ACTIONS[id].en}” (${ACTIONS[id].vi})`),
+            h('div', {}, later < 0 ? 'Nana không nói việc này.' : later < step ? 'Việc này làm rồi.' : `Nana có nói, nhưng đó là việc thứ ${later + 1}.`),
+            h('div', {}, ++stumbles === 1 ? `Nghe từ ngay sau “${ORDER[step]}” nhé.` : `Nana nói: “${ORDER[step]} ${want.en} it”. “${want.en}” = ${want.vi}.`));
           return say([line]);
         }
         step++;
+        stumbles = 0;
+        progress();
+        speak(c, ACTIONS[id].en);
         sfx.good();
         burst(ACTIONS[id].icon, 4);
         pot.animate([{ transform: 'rotate(-12deg) scale(1.2)' }, { transform: 'rotate(10deg)' }, { transform: 'none' }], { duration: 500 });
-        note.textContent = '✓'.repeat(step);
+        note.className = 'feedback';
+        note.replaceChildren();
         if (step < 3) return;
+        if (!clean) missed.push({ ...line, why: 'Thứ tự các việc: First… then… and then…' });
+        if (firstToday(c.save.games, 'kitchen:cook')) applyAttempt(c.save, { id: 'kitchen:cook', level: lv >= 2 ? 'A2' : 'A1', skill: canSpeak() ? 'listening' : 'reading', ok: clean, hinted: hinted, point: 'listening', given: clean ? line.en : 'chọn nhầm thứ tự', expected: line.en });
         sfx.awaken();
         burst(dish.recipe.icon, 14);
         pot.textContent = dish.recipe.icon;
-        setTimeout(() => { m.close(); host.end(`${dish.recipe.icon} Món ${dish.recipe.vi} (${dish.recipe.en}) thơm phức! Nana Bo: “Delicious! Thank you, dear.”`); speak(c, 'Delicious! Thank you, dear.'); }, 900);
+        setTimeout(() => { m.close(); host.end(`${dish.recipe.icon} Món ${dish.recipe.vi} (${dish.recipe.en}) thơm phức! Nana Bo: “Delicious! Thank you, dear.” (Ngon tuyệt! Cảm ơn con.)`, true, missed); speak(c, 'Delicious! Thank you, dear.'); }, 900);
       } }, `${ACTIONS[id].icon} ${ACTIONS[id].vi}`))),
       note);
     say([line]);
@@ -109,23 +126,27 @@ export function kitchenActivity(c: Ctx, day: string, host: Host): Activity {
     panel: () => {
       const next = dish.needs[at];
       const zone = next ? word(next.word).zone : null;
-      return [
-        h('b', {}, `🍲 Bếp Nana (${at}/${dish.needs.length})`),
-        h('div', {}, dish.needs.map((n, i) => (i < at ? word(n.word).icon.repeat(n.qty) : '❔')).join(' ')),
-        h('div', { class: 'hint' }, gathered() ? 'Đủ rồi! Mang về cho Nana Bo ở quán cà phê.'
-          : guided ? `Theo mũi tên tới ${word(next.word).icon} ${ingredientName(next.word, next.qty)}${next.qty - got > 1 ? ' (chạm hai lần)' : ''}.`
-          : `Món thứ ${at + 1}: tìm và chạm đúng vật.${zone ? ` 🧭 Ở khu ${ZONE_INFO[zone].vi}` : ''}`),
-        h('div', { class: 'row wrap' },
-          h('button', { class: 'speak', onclick: () => say(dish.lines) }, '🔊 Công thức'),
-          h('button', { class: 'ghost small', onclick: recipe }, '📄 Chữ'),
-          guided || gathered() ? '' : h('button', { class: 'ghost small', onclick: guide }, '💡 Chỉ đường'),
-          h('button', { class: 'ghost small', onclick: host.quit }, 'Thôi')),
-      ];
+      const title = `🍲 Bếp Nana (${at}/${dish.needs.length}) ${dish.needs.slice(0, at).map((n) => word(n.word).icon.repeat(n.qty)).join('')}`;
+      const quit = h('button', { class: 'ghost small', onclick: host.quit }, 'Thôi');
+      if (!next) return slim(title, 'Đủ rồi! Mang về cho Nana Bo · quán cà phê, Làng.', quit);
+      const more = next.qty - got > 1 ? ', chạm hai lần' : '';
+      return slim(title,
+        guided ? `Theo mũi tên: ${word(next.word).icon} ${ingredientName(next.word, next.qty)}${more}. Ở khu ${ZONE_INFO[zone!].vi}`
+          : `Món ${at + 1}: ${got ? 'lấy thêm một nữa' : 'nghe rồi tìm'}.${zone ? ` Ở khu ${ZONE_INFO[zone].vi}` : ''}`,
+        small('🔊', 'Nghe món này', () => speak(c, next.line.en), 'speak'),
+        small('📄', 'Công thức', recipe),
+        guided ? null : small('💡 Chỉ đường', 'Chỉ đường', guide),
+        quit);
     },
-    marker: () => (gathered() ? 'cafe' : null),
-    arrow: () => (guided && !gathered() ? host.where(dish.needs[at].word) : null),
-    tick() { if (levelIndex(level(c)) <= 2 && performance.now() - since > PATIENCE) guide(); },
+    arrow: () => (gathered() ? person('cafe') : guided ? host.where(dish.needs[at].word) : null),
+    help: () => (gathered() ? person('cafe') : guided ? host.where(dish.needs[at].word) : null),
+    // lets main.ts put a wanted thing before a passer-by; the answer itself is not given out
+    asks: () => null,
+    tick(x, z) {
+      if (astray(String(at), x, z, gathered() || guided ? null : host.where(dish.needs[at].word))) guide();
+    },
     wants: (id) => !gathered() && !!host.where(id),
+    label: () => (gathered() ? null : '🧺 Lấy món này'),
     talk(id) {
       if (id !== COOK) return false;
       if (gathered()) cook();
@@ -137,13 +158,13 @@ export function kitchenActivity(c: Ctx, day: string, host: Host): Activity {
       const need = dish.needs[at];
       const target = word(need.word), touched = word(id);
       // a second guess says nothing about hearing, so only the first counts
-      if (!missed && got === 0 && firstToday(c.save.games, `kitchen:${target.id}`)) {
+      if (!slips && got === 0 && firstToday(c.save.games, `kitchen:${target.id}`)) {
         applyAttempt(c.save, { id: target.id, level: target.level, skill: canSpeak() ? 'listening' : 'reading', ok: id === target.id, hinted: hinted || guided, given: touched.en, expected: target.en, where: 'kitchen' });
       }
       if (id !== target.id) {
-        missed = true;
+        if (!slips++) missed.push({ ...need.line, why: `Bạn lấy “${touched.en}” (${touched.vi}).` });
         sfx.bad();
-        toast(`Đó là “${touched.en}” (${touched.vi}). Nghe lại công thức nhé.`);
+        toast(`Bạn lấy “${touched.en}” (${touched.vi}). Nana bảo: “${need.line.en}”${vi(need.line.vi)}`, 7000);
         speak(c, need.line.en);
         return true;
       }
@@ -156,8 +177,8 @@ export function kitchenActivity(c: Ctx, day: string, host: Host): Activity {
         toast(`${target.icon} ${ingredientName(target.id, need.qty)} ✓`);
         at++;
         got = 0;
-        missed = guided = false;
-        since = performance.now();
+        slips = 0;
+        guided = false;
         if (gathered()) sfx.good();
       }
       host.redraw();

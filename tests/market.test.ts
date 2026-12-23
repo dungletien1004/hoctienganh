@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { SELLERS } from '../src/content/market';
 import { WORDS } from '../src/content/words';
-import { haggle, inWords, makeMarket, MAX_OFFERS } from '../src/game/market';
+import { apart, haggle, inWords, makeMarket, MAX_OFFERS } from '../src/game/market';
 
 vi.setConfig({ testTimeout: 30000 });
 
@@ -52,6 +52,15 @@ describe('market day', () => {
       price = next.price;
     }
     expect(price).toBeLessThan(s.ask);
+  });
+
+  it('makes strong players work the price out, and shows where two numbers differ', () => {
+    for (const day of days.slice(0, 60)) for (let level = 0; level <= 6; level++) for (const s of makeMarket(day, level).stalls) {
+      expect(s.usual !== null).toBe(level >= 4);
+      if (s.usual) { expect(s.usual).toBeGreaterThan(s.ask); expect(s.choices).toContain(s.usual); }
+    }
+    expect(apart('thirteen', 'thirty')).toEqual(['thirt', 'een', 'y']);
+    expect(apart('nine', 'seven')).toEqual(['', 'nine', 'seven']);
   });
 
   it('writes numbers out', () => {

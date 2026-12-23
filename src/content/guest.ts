@@ -29,6 +29,8 @@ export interface Axis {
   /** the reason a B1 player gives, and what a card says */
   reason: [string, string];
   card: [Line, Line];
+  /** from B2: a question asked the way people ask, and an answer that has to be followed to its end */
+  wide: { ask: string; askVi: string; answer: [Line, Line] };
 }
 
 export const AXES: Record<Kind, [Axis, Axis]> = {
@@ -44,6 +46,10 @@ export const AXES: Record<Kind, [Axis, Axis]> = {
       complain: [l('Oh, that is hot. I’d like something cold.', 'Ôi, nóng quá. Mình muốn đồ lạnh.'), l('Oh, that is cold. I’d like something hot.', 'Ôi, lạnh quá. Mình muốn đồ nóng.')],
       reason: ['it is cold', 'it is hot'],
       card: [l('cold', 'lạnh'), l('hot', 'nóng')],
+      wide: { ask: 'Are you in the mood for something warming?', askVi: 'Bạn có muốn thứ gì ấm bụng không?', answer: [
+        l('I nearly said soup, but after an hour of sun on deck, the more ice the better.', 'Suýt nữa mình nói súp, nhưng phơi nắng cả tiếng trên boong rồi, càng nhiều đá càng tốt.'),
+        l('I was going to ask for ice cream, but my hands are still numb. The opposite, please.', 'Mình định xin kem, nhưng tay vẫn còn tê cóng. Cho mình thứ ngược lại nhé.'),
+      ] },
     },
     {
       ask: ['Are you thirsty?', 'Would you like a drink?'],
@@ -56,6 +62,10 @@ export const AXES: Record<Kind, [Axis, Axis]> = {
       complain: [l('I can’t drink that now. I am hungry.', 'Giờ mình không uống đâu. Mình đói.'), l('I don’t want to eat. I am thirsty.', 'Mình không muốn ăn. Mình khát.')],
       reason: ['you are hungry', 'you are thirsty'],
       card: [l('something to eat', 'đồ ăn'), l('a drink', 'đồ uống')],
+      wide: { ask: 'Shall I find you something to drink?', askVi: 'Mình tìm gì cho bạn uống nhé?', answer: [
+        l('I’ve done nothing but sip water since dawn. What I haven’t done is have breakfast.', 'Từ sáng sớm mình chỉ toàn nhấp nước. Cái mình chưa có là bữa sáng.'),
+        l('I thought I was hungry, but no. It’s my throat: it feels like sand.', 'Mình tưởng mình đói, nhưng không phải. Là cổ họng: khô như cát.'),
+      ] },
     },
   ],
   place: [
@@ -70,6 +80,10 @@ export const AXES: Record<Kind, [Axis, Axis]> = {
       complain: [l('It is too quiet there for me.', 'Chỗ đó yên quá.'), l('It is too busy there for me.', 'Chỗ đó đông quá.')],
       reason: ['it is busy', 'it is quiet'],
       card: [l('It is busy.', 'Chỗ đó đông vui.'), l('It is quiet.', 'Chỗ đó yên tĩnh.')],
+      wide: { ask: 'Would you rather get away from the crowds?', askVi: 'Bạn có muốn tránh chỗ đông người không?', answer: [
+        l('I thought so this morning. But I live alone, so honestly, the more faces the better.', 'Sáng nay thì mình nghĩ vậy. Nhưng mình sống một mình, nên thật ra càng nhiều người càng vui.'),
+        l('I did plan to see the crowds. On second thoughts, I’d rather hear myself think.', 'Mình có định đi xem chỗ đông vui. Nghĩ lại thì mình muốn chỗ nào nghe được cả suy nghĩ của mình.'),
+      ] },
     },
     {
       ask: ['Do you like the water?', 'Would you like to be near the water?'],
@@ -78,24 +92,32 @@ export const AXES: Record<Kind, [Axis, Axis]> = {
         [l('No, I don’t. I like dry places.', 'Không, mình thích chỗ khô ráo.'), l('Yes, I do. I love the water.', 'Có, mình rất thích nước.')],
         [l('No, I wouldn’t. No more water today!', 'Không, hôm nay đủ nước rồi!'), l('Yes, I would. I love the water.', 'Có, mình rất thích nước.')],
       ],
-      hint: [l('I felt sick on the boat. No more water!', 'Đi thuyền mình bị say. Thôi nước nhé!'), l('I could look at water all day.', 'Mình ngắm nước cả ngày cũng được.')],
+      hint: [l('I felt sick on the boat. No more water!', 'Mình bị say sóng. Cho mình tránh xa nước nhé!'), l('I could look at water all day.', 'Mình ngắm nước cả ngày cũng được.')],
       complain: [l('Oh, there is water there. No, thank you.', 'Ôi, chỗ đó có nước. Thôi.'), l('But there is no water there!', 'Nhưng chỗ đó không có nước!')],
       reason: ['it is dry', 'it is near the water'],
       card: [l('There is no water.', 'Không có nước.'), l('There is water.', 'Có nước.')],
+      wide: { ask: 'How do you feel about being near the water?', askVi: 'Bạn thấy sao nếu ở gần nước?', answer: [
+        l('I used to love it. After that crossing, I’d be happy never to see a wave again.', 'Trước đây mình mê lắm. Sau chuyến phà vừa rồi thì cả đời không thấy sóng nữa cũng được.'),
+        l('You’d think I’d had enough of it on the ferry. Not at all. I could watch it for hours.', 'Chắc bạn nghĩ đi phà là mình chán rồi. Không hề. Mình ngắm mấy tiếng cũng được.'),
+      ] },
     },
   ],
   activity: [
     {
-      ask: ['Do you like to move?', 'Would you like to move around?'],
-      askVi: ['Bạn có thích vận động không?', 'Bạn muốn đi lại, vận động không?'],
+      ask: ['Do you like to be active?', 'Would you like to do something active?'],
+      askVi: ['Bạn có thích vận động không?', 'Bạn muốn làm gì đó vận động không?'],
       answer: [
-        [l('No, I don’t. I like to sit still.', 'Không, mình thích ngồi yên.'), l('Yes, I do. I like to move.', 'Có, mình thích vận động.')],
+        [l('No, I don’t. I like to sit still.', 'Không, mình thích ngồi yên.'), l('Yes, I do. I like to be active.', 'Có, mình thích vận động.')],
         [l('No, I wouldn’t. I’d like to sit still.', 'Không, mình muốn ngồi yên.'), l('Yes, I would. I need to move.', 'Có, mình cần vận động.')],
       ],
       hint: [l('My legs are very tired.', 'Chân mình mỏi lắm.'), l('I sat on the ferry for hours.', 'Mình ngồi trên phà mấy tiếng liền.')],
       complain: [l('No, I can’t move any more today.', 'Không, hôm nay mình hết muốn cử động rồi.'), l('But I don’t want to sit still!', 'Nhưng mình không muốn ngồi yên!')],
-      reason: ['you like to sit still', 'you like to move'],
+      reason: ['you like to sit still', 'you like to be active'],
       card: [l('You sit still.', 'Ngồi yên.'), l('You move.', 'Vận động.')],
+      wide: { ask: 'Do you feel like doing something active?', askVi: 'Bạn có muốn làm gì đó vận động không?', answer: [
+        l('My head says yes, but my legs say otherwise. Let’s listen to my legs.', 'Đầu mình thì muốn, nhưng chân mình thì không. Nghe theo chân nhé.'),
+        l('I thought I needed a rest, but I’ve been sitting since five. Anything but a chair!', 'Mình tưởng mình cần nghỉ, nhưng mình ngồi từ năm giờ rồi. Gì cũng được, miễn không phải ghế!'),
+      ] },
     },
     {
       ask: ['Do you like doing things with friends?', 'Would you like some company?'],
@@ -108,6 +130,10 @@ export const AXES: Record<Kind, [Axis, Axis]> = {
       complain: [l('With other people? I’d like to be alone.', 'Với người khác à? Mình muốn ở một mình.'), l('All by myself? I’d like some friends.', 'Một mình à? Mình muốn có bạn.')],
       reason: ['you like to be alone', 'you like friends'],
       card: [l('By yourself.', 'Một mình.'), l('With friends.', 'Cùng bạn bè.')],
+      wide: { ask: 'Would you mind some company?', askVi: 'Có người đi cùng thì bạn có phiền không?', answer: [
+        l('It’s kind of you, but I’ve talked to forty strangers today. Just me and my thoughts, please.', 'Bạn tốt quá, nhưng hôm nay mình đã nói chuyện với bốn mươi người lạ. Cho mình một mình với suy nghĩ thôi.'),
+        l('Mind? I’d be glad of it. I haven’t met a soul here yet.', 'Phiền ư? Mình mừng ấy chứ. Mình chưa quen một ai ở đây.'),
+      ] },
     },
   ],
 };

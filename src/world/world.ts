@@ -12,6 +12,7 @@ import { makeCharacter, makePet, makeWisp, type Character } from './characters';
 import { ISLAND_RADIUS, SPOT_POS, ZONE_INFO, zoneAt } from './layout';
 import { ringPositions } from '../game/place';
 import { createFinale } from './finale';
+import { findPath } from './path';
 import { clamp, lerp, mulberry32 } from '../core/util';
 import { ZONES, type Npc, type SpotId, type Word, type ZoneId } from '../content/types';
 
@@ -20,10 +21,24 @@ export interface MoveInput { x: number; y: number; }
 /** A game with a scene of its own, such as the boat race: it moves the camera, the island goes on living round `focus`. */
 export interface Stage { readonly focus: THREE.Vector3; update(dt: number, clock: number, camera: THREE.PerspectiveCamera): void; }
 
-interface WordObj { word: Word; node: THREE.Group; model: THREE.Group | null; icon: THREE.Sprite; label: THREE.Sprite | null; awake: boolean; x: number; z: number; }
+interface WordObj { word: Word; node: THREE.Group; model: THREE.Group | null; icon: THREE.Sprite; label: THREE.Sprite | null; awake: boolean; x: number; z: number;
+  /** how close is close enough, and how high its bubble floats; larger for the big things below */
+  reach: number; top: number; }
 interface NpcObj { npc: Npc; ch: Character; mark: THREE.Sprite; markText: string; badge?: THREE.Sprite; badgeText?: string; x: number; z: number; home: [number, number]; block: { x: number; z: number; r: number }; }
 interface Wisp { node: THREE.Group; zone: ZoneId; x: number; z: number; phase: number; cooldown: number; }
 interface Collider { x: number; z: number; r: number; }
+
+/** Words whose thing already stands on the island: the bubble goes there, not over a small copy somewhere else. */
+const REAL: Record<string, { at: SpotId; dx?: number; dz?: number; reach: number; top: number }> = {
+  w_boat: { at: 'boat', reach: 5, top: 3 },
+  w_box: { at: 'harbor_crates', dx: -1, dz: 0.5, reach: 3.8, top: 2.6 },
+  w_fountain: { at: 'fountain', reach: 5.6, top: 5.4 },
+  w_barn: { at: 'barn', dx: -2, dz: -2, reach: 7, top: 8 },
+  w_campfire: { at: 'campfire', reach: 3.6, top: 3 },
+  w_bridge: { at: 'old_bridge', reach: 4, top: 3.4 },
+  w_library: { at: 'library', dx: -3, dz: -2, reach: 7.4, top: 9 },
+  w_tower: { at: 'clock_tower', dz: -3, reach: 5.2, top: 8 },
+};
 
 const DAY_SECONDS = 480;
 const SPEED = 9;
@@ -143,6 +158,14 @@ export class World {
     });
   }
 
+  private things = new Map<string, THREE.Group>();
+  private placeThing(wordId: string, parts: THREE.Object3D[]) {
+    const g = new THREE.Group();
+    g.add(bakedMesh(bakeGeometry(parts)));
+    this.things.set(wordId, g);
+    return g;
+  }
+
   private buildLandmarks() {
     const at = (s: SpotId, dx = 0, dz = 0) => [SPOT_POS[s][0] + dx, SPOT_POS[s][1] + dz] as const;
     // harbor
@@ -151,8 +174,12 @@ export class World {
       const sin = Math.sin(l.rot ?? 0), cos = Math.cos(l.rot ?? 0);
       for (const [dx, dz, r] of l.solid ?? []) this.colliders.push({ x: l.x + dx * cos + dz * sin, z: l.z - dx * sin + dz * cos, r });
     }
-    this.place(kit.boat(), ...at('boat'), 2, -0.3);
-    for (const [dx, dz] of [[0, 0], [1.4, 0.3], [0.4, 1.4]]) this.place(kit.crate(), ...at('harbor_crates', dx - 1.5, dz), 0.9, dx);
+    // the first two things named in the game: grey until their word comes back, so they are kept out of the bake
+    const boat = this.placeThing('w_boat', [kit.boat()]);
+    this.place(boat, ...at('boat'), 2, -0.3);
+    const crates = [[0, 0], [1.4, 0.3], [0.4, 1.4]].map(([dx, dz]) => { const c = kit.crate(); c.position.set(dx - 1.5, 0, dz); c.rotation.y = dx; return c; });
+    this.place(this.placeThing('w_box', crates), ...at('harbor_crates'));
+    for (const [dx, dz] of [[0, 0], [1.4, 0.3], [0.4, 1.4]]) this.colliders.push({ x: SPOT_POS.harbor_crates[0] + dx - 1.5, z: SPOT_POS.harbor_crates[1] + dz, r: 0.9 });
     this.place(kit.stall(0x3f88c5), ...at('fish_stall', 0, -2.5), 2, -0.4);
     // village
     this.place(kit.fountain(), ...at('fountain'), 3.3);
@@ -230,7 +257,9 @@ export class World {
     const glassGeometry = panes.length ? bakeGeometry(panes) : null;
     for (const m of [...unlit, ...panes, ...baked.flatMap((b) => b.meshes)]) m.removeFromParent();
     for (const { zone, geometry } of baked) {
-      this.scene.add(bakedMesh(geometry));
+      const mesh = bakedMesh(geometry);
+      mesh.material = (this.wallMat ??= this.windowed((mesh.material as THREE.Material).clone()));
+      this.scene.add(mesh);
       this.statics.push({ geometry, zone, base: (geometry.attributes.color.array as Float32Array).slice() });
     }
     if (glow) this.scene.add(new THREE.Mesh(glow, new THREE.MeshBasicMaterial({ vertexColors: true })));
@@ -521,8 +550,10 @@ export class World {
       const zone = ZONE_INFO[zoneId];
       const rnd = mulberry32(zoneId.length * 977 + words.length);
       words.forEach((word, i) => {
+        const real = REAL[word.id];
         let x = zone.x, z = zone.z;
-        for (let tries = 0; tries < 60; tries++) {
+        if (real) { x = SPOT_POS[real.at][0] + (real.dx ?? 0); z = SPOT_POS[real.at][1] + (real.dz ?? 0); }
+        else for (let tries = 0; tries < 60; tries++) {
           const a = i * 2.39996 + tries * 0.7;
           const r = zone.r * (0.28 + 0.66 * Math.sqrt((i + 0.5) / words.length)) - (tries % 5) + rnd();
           x = zone.x + Math.cos(a) * r;
@@ -536,23 +567,25 @@ export class World {
         const node = kit.group();
         node.position.set(x, 0, z);
         const awake = awakened.has(word.id);
-        const model = wordModel(word.id);
-        const icon = kit.sprite(word.icon, { bubble: true, grey: !awake, size: model ? 0.8 : 1.6 });
-        icon.position.y = model ? 2.3 : 1.6;
-        if (model) {
+        const model = real ? this.things.get(word.id) ?? null : wordModel(word.id);
+        const icon = kit.sprite(word.icon, { bubble: true, grey: !awake, size: model && !real ? 0.8 : 1.6 });
+        const top = real?.top ?? (model ? 2.3 : 1.6);
+        icon.position.y = top;
+        if (real) { if (model) setModelGrey(model, !awake); } else if (model) {
           setModelGrey(model, !awake);
           node.add(model);
         }
         node.add(icon);
-        const obj: WordObj = { word, node, model, icon, label: null, awake, x, z };
+        const obj: WordObj = { word, node, model, icon, label: null, awake, x, z, reach: real?.reach ?? 2.6, top };
         if (awake) this.labelWord(obj);
         this.scene.add(node);
         this.words.push(obj);
       });
     }
-    const rings = new THREE.InstancedMesh(kit.cyl(0.75, 0.9, 0.18, 12), kit.mat(0xcfc9da), this.words.length);
+    const small = this.words.filter((w) => !REAL[w.word.id]);
+    const rings = new THREE.InstancedMesh(kit.cyl(0.75, 0.9, 0.18, 12), kit.mat(0xcfc9da), small.length);
     const m = new THREE.Matrix4();
-    this.words.forEach((w, i) => rings.setMatrixAt(i, m.makeTranslation(w.x, 0.09, w.z)));
+    small.forEach((w, i) => rings.setMatrixAt(i, m.makeTranslation(w.x, 0.09, w.z)));
     rings.receiveShadow = true;
     rings.computeBoundingSphere();
     this.scene.add(rings);
@@ -578,7 +611,7 @@ export class World {
 
   private labelWord(o: WordObj) {
     o.label = kit.sprite(o.word.en, { size: 3.4 });
-    o.label.position.y = o.model ? 2.95 : 2.85;
+    o.label.position.y = o.top + (REAL[o.word.id] || !o.model ? 1.25 : 0.65);
     o.node.add(o.label);
   }
 
@@ -588,8 +621,8 @@ export class World {
     o.awake = true;
     o.node.remove(o.icon);
     kit.disposeSprite(o.icon);
-    o.icon = kit.sprite(o.word.icon, { bubble: true, size: o.model ? 0.8 : 1.6 });
-    o.icon.position.y = o.model ? 2.3 : 1.6;
+    o.icon = kit.sprite(o.word.icon, { bubble: true, size: o.model && !REAL[wordId] ? 0.8 : 1.6 });
+    o.icon.position.y = o.top;
     if (o.model) setModelGrey(o.model, false);
     o.node.add(o.icon);
     this.labelWord(o);
@@ -783,12 +816,65 @@ export class World {
 
   get target() { return this.markerTarget; }
 
+  /**
+   * Where the target shows on the screen (-1..1, y up) and how far off it is, for the pointer at the edge.
+   * `seen` is false when it is behind the camera; x and y then still say which way to turn.
+   */
+  aim(): { x: number; y: number; seen: boolean; metres: number } | null {
+    if (!this.markerTarget) return null;
+    const [tx, tz] = this.markerTarget;
+    const v = new THREE.Vector3(tx, 1.4, tz).applyMatrix4(this.camera.matrixWorldInverse);
+    const seen = v.z < -0.5;
+    const metres = Math.hypot(tx - this.pos.x, tz - this.pos.z);
+    if (!seen) return { x: v.x, y: -Math.abs(v.z), seen, metres };
+    v.applyMatrix4(this.camera.projectionMatrix);
+    return { x: v.x, y: v.y, seen, metres };
+  }
+
+  /** dots on the ground along the way to the target */
+  trail = false;
+  private dots: THREE.InstancedMesh | null = null;
+  private trailAt = { t: 0, key: '' };
+  private updateTrail() {
+    const on = this.trail && !!this.markerTarget && !this.stage;
+    if (this.dots) this.dots.visible = on;
+    if (!on) return;
+    const [tx, tz] = this.markerTarget!, key = `${tx},${tz},${Math.round(this.pos.x)},${Math.round(this.pos.z)}`;
+    if (key === this.trailAt.key || this.clock < this.trailAt.t) return;
+    this.trailAt = { t: this.clock + 0.35, key };
+    if (!this.dots) {
+      this.dots = new THREE.InstancedMesh(new THREE.CircleGeometry(0.22, 10).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.9, depthWrite: false }), 16);
+      this.dots.frustumCulled = false;
+      this.dots.name = 'trail';
+      this.scene.add(this.dots);
+    }
+    const path = findPath(this.pos, { x: tx, z: tz }, (a, b) => this.free(a, b)) ?? [], m = new THREE.Matrix4();
+    let n = 0, at: { x: number; z: number } = this.pos, left = 1.6;
+    for (const p of path) {
+      const len = Math.hypot(p.x - at.x, p.z - at.z);
+      for (; left < len && n < 16; left += 1.5) this.dots.setMatrixAt(n++, m.makeTranslation(at.x + ((p.x - at.x) * left) / len, 0.16, at.z + ((p.z - at.z) * left) / len));
+      left -= len;
+      at = p;
+    }
+    this.dots.count = n;
+    this.dots.instanceMatrix.needsUpdate = true;
+  }
+
+  showSigns(on: boolean) { if (this.signs) this.signs.shown = this.signs.group.visible = on; }
+
+  /** Turn the player and the camera towards a point: the first thing to do should be the first thing seen. */
+  face(x: number, z: number) {
+    this.heading = Math.atan2(x - this.pos.x, z - this.pos.z);
+    this.camYaw = this.heading + Math.PI;
+    this.updateCamera(1);
+  }
+
   /** Written names give the answer away during a hunt. */
   setWordLabels(visible: boolean) {
     this.labelsOn = visible;
   }
 
-  wordPositions() { return this.words.map((w) => ({ id: w.word.id, x: w.x, z: w.z, awake: w.awake, zone: w.word.zone! })); }
+  wordPositions() { return this.words.map((w) => ({ id: w.word.id, x: w.x, z: w.z, awake: w.awake, zone: w.word.zone!, reach: w.reach })); }
   npcPositions() { return this.npcs.map((n) => ({ x: n.x, z: n.z, id: n.npc.id })); }
 
   teleport(x: number, z: number) {
@@ -806,9 +892,12 @@ export class World {
   near(): Near | null {
     const d = (x: number, z: number) => Math.hypot(x - this.pos.x, z - this.pos.z);
     const npc = this.npcs.filter((n) => d(n.x, n.z) < 3.4).sort((a, b) => d(a.x, a.z) - d(b.x, b.z))[0];
-    const word = this.words.filter((w) => d(w.x, w.z) < 2.6).sort((a, b) => d(a.x, a.z) - d(b.x, b.z))[0];
+    const words = this.words.filter((w) => d(w.x, w.z) < w.reach).sort((a, b) => d(a.x, a.z) - d(b.x, b.z));
+    // a big thing already awake steps back: the race starts at the boat, the games at the square
+    const word = words.find((w) => !w.awake || !REAL[w.word.id]);
     // a grey word the player is standing closer to wins over a neighbour a few steps off
-    if (npc && !(word && !word.awake && d(word.x, word.z) < d(npc.x, npc.z))) return { kind: 'npc', id: npc.npc.id };
+    // (beside one of the big things, which reach far, whoever is within arm's length comes first)
+    if (npc && !(word && !word.awake && d(word.x, word.z) < d(npc.x, npc.z) && !(REAL[word.word.id] && d(npc.x, npc.z) < 2.6))) return { kind: 'npc', id: npc.npc.id };
     if (word) return { kind: 'word', id: word.word.id };
     const sign = this.signs?.near(this.pos.x, this.pos.z);
     if (sign) return { kind: 'sign', id: sign };
@@ -818,6 +907,7 @@ export class World {
     for (const [id, p] of this.pages) if (p.visible && d(p.position.x, p.position.z) < 2.6) return { kind: 'page', id };
     if (d(...SPOT_POS.lighthouse) < 8) return { kind: 'tower', id: 'tower' };
     if (d(...SPOT_POS.garden) < 8) return { kind: 'garden', id: 'garden' };
+    if (words[0]) return { kind: 'word', id: words[0].word.id };
     return null;
   }
 
@@ -837,10 +927,56 @@ export class World {
     });
   }
 
+  /** open ground, whoever asks: unlike `blocked` it does not depend on which way the player is going */
+  private free(x: number, z: number): boolean {
+    if (Math.hypot(x, z) > ISLAND_RADIUS - 1.5 && !(Math.abs(x) < 2 && z > 0 && z < 86)) return false;
+    const zone = zoneAt(x, z);
+    if (zone && !this.unlocked.has(zone) && zoneAt(this.pos.x, this.pos.z) !== zone) return false;
+    const clear = (c: Collider) => (x - c.x) ** 2 + (z - c.z) ** 2 >= (c.r + 0.5) ** 2;
+    return (this.nearby(x, z) ?? []).every(clear) && this.npcs.every((n) => clear(n.block));
+  }
+
+  /** Solid things by eight-metre square, since a search asks about thousands of points. People move, so they are looked at apart. */
+  private squares: { of: Collider[]; n: number; map: Map<number, Collider[]> } | null = null;
+  private nearby(x: number, z: number): Collider[] | undefined {
+    const S = 8, key = (i: number, j: number) => (i + 64) * 256 + j + 64;
+    if (this.squares?.of !== this.colliders || this.squares.n !== this.colliders.length) {
+      const people = new Set<Collider>(this.npcs.map((n) => n.block)), map = new Map<number, Collider[]>();
+      for (const c of this.colliders) {
+        if (people.has(c)) continue;
+        const by = c.r + 0.5;
+        for (let i = Math.floor((c.x - by) / S); i <= Math.floor((c.x + by) / S); i++) for (let j = Math.floor((c.z - by) / S); j <= Math.floor((c.z + by) / S); j++) {
+          const list = map.get(key(i, j));
+          if (list) list.push(c); else map.set(key(i, j), [c]);
+        }
+      }
+      this.squares = { of: this.colliders, n: this.colliders.length, map };
+    }
+    return this.squares.map.get(key(Math.floor(x / S), Math.floor(z / S)));
+  }
+
   private goal: { x: number; z: number; stuck: number } | null = null;
+  /** the corners still to pass, where the walk is heading in the end, and how near to that is near enough */
+  private route: { x: number; z: number }[] = [];
+  private end = { x: 0, z: 0, reach: 0 };
+  get walking() { return !!this.goal; }
+
+  /** Set off towards a point, round whatever is in between. False when there is no way. */
+  walkTowards(x: number, z: number, reach = 0): boolean {
+    if (this.frozen) return false;
+    this.skipGlance();
+    const path = findPath(this.pos, { x, z }, (a, b) => this.free(a, b));
+    if (!path) return false;
+    this.stopWalking();
+    if (!path.length) return true;
+    this.goal = { ...path[0], stuck: 0 };
+    this.route = path.slice(1);
+    this.end = { x, z, reach };
+    return true;
+  }
   private goalRing: THREE.Mesh | null = null;
 
-  /** Walk to the spot of ground under a tap. Obstacles are slid around, not path-found. */
+  /** Walk to the spot of ground under a tap, or as near to it as one can stand. */
   walkTo(clientX: number, clientY: number) {
     if (this.frozen) return;
     // a tap during the look out to sea only ends it
@@ -849,7 +985,12 @@ export class World {
     ray.setFromCamera(new THREE.Vector2((clientX / window.innerWidth) * 2 - 1, -(clientY / window.innerHeight) * 2 + 1), this.camera);
     const hit = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3());
     if (!hit || Math.hypot(hit.x - this.pos.x, hit.z - this.pos.z) > 45) return;
-    this.goal = { x: hit.x, z: hit.z, stuck: 0 };
+    // with no way there, walk straight at it and slide along whatever is met
+    if (!this.walkTowards(hit.x, hit.z)) {
+      this.route = [];
+      this.end = { x: hit.x, z: hit.z, reach: 0 };
+      this.goal = { x: hit.x, z: hit.z, stuck: 0 };
+    }
     if (!this.goalRing) {
       this.goalRing = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.7, 24), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.9 }));
       this.goalRing.rotation.x = -Math.PI / 2;
@@ -879,6 +1020,7 @@ export class World {
 
   private stopWalking() {
     this.goal = null;
+    this.route = [];
     if (this.goalRing) this.goalRing.visible = false;
   }
 
@@ -923,7 +1065,12 @@ export class World {
       pace = mag;
     } else if (this.goal) {
       const gap = Math.hypot(this.goal.x - this.pos.x, this.goal.z - this.pos.z);
-      if (gap < 0.5) this.stopWalking();
+      if (Math.hypot(this.end.x - this.pos.x, this.end.z - this.pos.z) < this.end.reach) this.stopWalking();
+      else if (gap < 0.5) {
+        const next = this.route.shift();
+        if (next) this.goal = { ...next, stuck: 0 };
+        else this.stopWalking();
+      }
       else {
         [dx, dz] = this.steer((this.goal.x - this.pos.x) / gap, (this.goal.z - this.pos.z) / gap, Math.min(gap, 1.8));
         pace = 1;
@@ -991,10 +1138,11 @@ export class World {
       if (w.label) w.label.visible = this.labelsOn && d < 17;
       // the ones being called hop, so the player knows which grey things are in play
       const called = this.calling.has(w.word.id) && !w.awake;
-      w.icon.position.y = (w.model ? 2.3 : 1.6) + (called ? Math.abs(Math.sin(this.clock * 4 + w.x)) * 0.7 : Math.sin(this.clock * 1.8 + w.x) * 0.16);
+      w.icon.position.y = w.top + (called ? Math.abs(Math.sin(this.clock * 4 + w.x)) * 0.7 : Math.sin(this.clock * 1.8 + w.x) * 0.16);
       if (called) w.icon.visible = true;
     }
     this.signs?.update(this.pos.x, this.pos.z);
+    this.updateTrail();
     this.updateWisps(dt);
     for (const b of this.bosses.values()) {
       b.position.y = 4.6 + Math.sin(this.clock * 1.4) * 0.4;
@@ -1188,10 +1336,12 @@ export class World {
     // answers have to be read: places on the open part of the screen come first
     this.camera.updateMatrixWorld();
     const p = new THREE.Vector3();
-    const seen = (x: number, z: number) => { p.set(x, 1.5, z).project(this.camera); return p.z < 1 && Math.abs(p.x) < 0.72 && p.y < (this.camera.aspect < 1 ? 0.2 : 0.42) && p.y > -0.6 && open(x, z); };
+    const seen = (x: number, z: number) => { p.set(x, 1.5, z).project(this.camera); return p.z < 1 && Math.abs(p.x) < 0.72 && p.y < (this.camera.aspect < 1 ? 0.2 : 0.42) && p.y > -0.6 && roomy(x, z) && open(x, z); };
+    // the whole ring has to be free, not only its middle
+    const roomy = (x: number, z: number) => this.colliders.every((c) => Math.hypot(x - c.x, z - c.z) > c.r + 1.7);
     // nobody should have to work out a way round a fence to give an answer
     const open = (x: number, z: number) => [0.2, 0.35, 0.5, 0.65, 0.8].every((t) => !this.blocked(this.pos.x + (x - this.pos.x) * t, this.pos.z + (z - this.pos.z) * t));
-    const free = this.freeGround(labels.length, 4, seen) ?? this.freeGround(labels.length, 4);
+    const free = this.freeGround(labels.length, 4, seen) ?? this.freeGround(labels.length, 4, (x, z) => roomy(x, z) && open(x, z)) ?? this.freeGround(labels.length, 4, open) ?? this.freeGround(labels.length, 4);
     if (!free) return false;
     this.answers = labels.map((text, i) => {
       const ring = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.5, 28), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.9, depthWrite: false }));
@@ -1356,6 +1506,21 @@ export class World {
         if (seen.z > uPlayer.z + 1.5 && distance(seen.xy / -seen.z, uPlayer.xy / -uPlayer.z) < 0.22
           && mod(floor(gl_FragCoord.x) + 2.0 * floor(gl_FragCoord.y), 4.0) > 0.5) discard;`);
     };
+  }
+
+  private wallMat: THREE.Material | null = null;
+
+  /** Buildings do not duck like trees: the part between the camera and the player is cut open instead, from waist height up. */
+  private windowed(mat: THREE.Material) {
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uPlayer = this.playerInView;
+      shader.vertexShader = 'varying float vHigh;\n' + shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vHigh = (modelMatrix * vec4(transformed, 1.0)).y;');
+      shader.fragmentShader = 'uniform vec3 uPlayer;\nvarying float vHigh;\n' + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+        vec3 seen = -vViewPosition;
+        float off = distance(seen.xy / -seen.z, uPlayer.xy / -uPlayer.z);
+        if (vHigh > 1.0 && seen.z > uPlayer.z + 1.5 && (off < 0.13 || (off < 0.2 && mod(floor(gl_FragCoord.x) + 2.0 * floor(gl_FragCoord.y), 4.0) > 0.5))) discard;`);
+    };
+    return mat;
   }
 
   private updateCamera(dt: number) {

@@ -5,15 +5,13 @@ import { chromium } from 'playwright-core';
 
 const url = process.env.E2E_URL ?? 'http://localhost:5173/', ROUNDS = 6;
 setTimeout(() => { console.log('  FAIL gave up: the run took too long'); process.exit(1); }, 4 * 60_000).unref();
-const browser = await chromium.launch({ channel: process.env.E2E_CHANNEL ?? 'msedge', args: ['--mute-audio', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const browser = await chromium.launch({ channel: process.env.E2E_CHANNEL ?? 'msedge', args: ['--mute-audio', '--use-gl=angle', ...(process.env.E2E_GPU ? ['--use-angle=d3d11', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])] });
 const context = await browser.newContext({ viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true });
 const page = await context.newPage(), fails = [], errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 await page.addInitScript(() => { speechSynthesis.speak = () => {}; for (const k of ['AudioContext', 'webkitAudioContext']) Object.defineProperty(window, k, { value: undefined }); });
 await page.goto(url, { timeout: 120000 });
 await page.getByRole('button', { name: /Bắt đầu/ }).tap();
-await page.getByRole('textbox').fill('Touch');
-await page.getByRole('button', { name: /Xong/ }).tap();
 await page.getByRole('button', { name: /mới bắt đầu/ }).tap();
 const cdp = await context.newCDPSession(page);
 const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });

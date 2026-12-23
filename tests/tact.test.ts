@@ -15,6 +15,25 @@ describe('finding the right words', () => {
     }
   });
 
+  it('cannot be won by picking the longest reply', () => {
+    const turns = SCENES.flatMap((s) => s.turns), size = (t: (typeof turns)[number], mood: number) => t.replies.find((r) => r.mood === mood)!.text.length;
+    const longest = turns.filter((t) => size(t, 2) >= size(t, 0) && size(t, 2) >= size(t, -2)).length;
+    expect(longest / turns.length).toBeLessThanOrEqual(0.4);
+    // nor does the trick win many whole conversations
+    const fooled = SCENES.filter((s) => won(s.turns.reduce((m, t) => warmer(m, [...t.replies].sort((a, b) => b.text.length - a.text.length)[0]), START))).length;
+    expect(fooled / SCENES.length).toBeLessThanOrEqual(0.4);
+  });
+
+  it('says everything in Vietnamese too', () => {
+    for (const s of SCENES) {
+      expect(s.goodVi && s.badVi, s.id).toBeTruthy();
+      for (const t of s.turns) {
+        expect(t.vi, t.say).toBeTruthy();
+        for (const r of t.replies) expect(r.vi && r.answerVi, r.text).toBeTruthy();
+      }
+    }
+  });
+
   it('has a scene for every level', () => {
     for (let lv = 0; lv < 7; lv++) expect(todaysScene('2027-01-05', lv)).toBeTruthy();
   });

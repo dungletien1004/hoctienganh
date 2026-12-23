@@ -8,6 +8,16 @@ export interface GroupPuzzle {
   groups: { en: string; vi: string; words: [string, string, string, string] }[];
 }
 
+/** Meanings of the easy puzzle words that the island does not teach: up to A1 every card says what it is. */
+export const BASKET_VI: Record<string, string> = {
+  desk: 'bàn học', grape: 'quả nho', doll: 'búp bê', kite: 'con diều', robot: 'người máy', shoe: 'chiếc giày', lion: 'sư tử', tiger: 'con hổ', monkey: 'con khỉ', zebra: 'ngựa vằn', arm: 'cánh tay', toe: 'ngón chân',
+  sunny: 'có nắng', rainy: 'có mưa', windy: 'có gió', cloudy: 'nhiều mây', garage: 'nhà để xe', knee: 'đầu gối', finger: 'ngón tay', onion: 'củ hành', cucumber: 'dưa chuột', bank: 'ngân hàng', park: 'công viên', sock: 'chiếc tất', skirt: 'chân váy', scarf: 'khăn quàng',
+  supper: 'bữa khuya', football: 'bóng đá', tennis: 'quần vợt', golf: 'đánh gôn', rugby: 'bóng bầu dục', sofa: 'ghế sô-pha', wardrobe: 'tủ quần áo', shelf: 'cái kệ', shark: 'cá mập', whale: 'cá voi', crab: 'con cua', octopus: 'bạch tuộc',
+  fork: 'cái nĩa', knife: 'con dao', ant: 'con kiến', fly: 'con ruồi', butterfly: 'con bướm', train: 'tàu hoả', plane: 'máy bay', taxi: 'xe taxi', ship: 'tàu thuỷ', piano: 'đàn piano', guitar: 'đàn ghi-ta', drum: 'cái trống', violin: 'đàn vĩ cầm', goat: 'con dê',
+  maths: 'môn toán', history: 'môn lịch sử', art: 'môn mỹ thuật', science: 'môn khoa học', lake: 'cái hồ', wake: 'thức dậy', wash: 'rửa, giặt', purple: 'màu tím', twenty: 'hai mươi', thirty: 'ba mươi', forty: 'bốn mươi', uncle: 'chú, bác trai', aunt: 'cô, dì', cousin: 'anh chị em họ', grandma: 'bà',
+  soap: 'xà phòng', towel: 'cái khăn tắm', toothbrush: 'bàn chải răng', shampoo: 'dầu gội', pear: 'quả lê', peach: 'quả đào', melon: 'quả dưa', circle: 'hình tròn', square: 'hình vuông', triangle: 'hình tam giác', warm: 'ấm', cool: 'mát',
+};
+
 export const GROUP_PUZZLES: GroupPuzzle[] = [
   {
     id: 'gp_prea1_01',

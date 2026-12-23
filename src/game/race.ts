@@ -77,12 +77,16 @@ export interface BandRules {
   par: number; limit: number;
 }
 export const BANDS: Record<Band, BandRules> = {
-  picture: { gates: 12, slow: 12.5, fast: 16, lead: 5, twoWay: 4, par: 106, limit: 150 },
+  picture: { gates: 12, slow: 12.5, fast: 16, lead: 5, twoWay: 4, par: 106, limit: 190 },
   word: { gates: 13, slow: 13, fast: 17.5, lead: 5, twoWay: 2, par: 100, limit: 140 },
   sentence: { gates: 11, slow: 13, fast: 17.5, lead: 6.2, twoWay: 1, par: 100, limit: 140 },
 };
 
 export const gateAt = (band: Band, i: number) => ((i + 1) * TOTAL) / (BANDS[band].gates + 0.6);
+/** gates in the trial run before the first race: enough to feel the helm, over in half a minute */
+export const TRIAL_GATES = 3;
+/** right gates it takes to be paid, just over half: a boat nobody steers gets a third to a half of them by luck */
+export const paidFrom = (band: Band) => Math.floor(BANDS[band].gates / 2) + 1;
 export const waysAt = (band: Band, i: number) => (i < BANDS[band].twoWay ? 2 : 3);
 /** Which way through a gate a boat at `lat` is heading for; 0 is on the left. */
 export const wayOf = (lat: number, ways: number) => clamp(Math.floor(((lat + HALF) / (2 * HALF)) * ways), 0, ways - 1);
@@ -136,7 +140,8 @@ export function makeQuestion(word: Word, words: readonly Word[], band: Band, way
   if (!voice && kind === 'look') kind = 'sense';
   // spelling and hearing are tested against look-alikes, meaning against words of the same family
   const ranked = kind === 'look' || kind === 'gap'
-    ? others.map((w) => ({ w, k: likeness(word.en, w.en) + rand() * 0.12 })).sort((a, b) => b.k - a.k).map((x) => x.w)
+    // a word of the same family would fit the gap as well (a lugubrious moan, a sonorous moan)
+    ? others.filter((w) => kind === 'look' || w.topic !== word.topic).map((w) => ({ w, k: likeness(word.en, w.en) + rand() * 0.12 })).sort((a, b) => b.k - a.k).map((x) => x.w)
     // abstract words of one family are often near-synonyms (regret, remorse), and a sentence may name a second thing
     : band === 'sentence' ? others.filter((w) => w.topic !== word.topic && !blank(word.ex, w.en)) : others;
   const wrong: Word[] = [];
@@ -217,13 +222,18 @@ export interface RaceResult { finished: boolean; ms: number; right: number; gate
 /** the best finished run of one band: kept in the save, drawn as a ghost */
 export interface RaceBest { ms: number; stars: number; splits: number[]; }
 
-export interface RaceOptions { words: readonly Word[]; pool: readonly Word[]; band: Band; voice: boolean; rand?: () => number; best?: RaceBest | null; }
+export interface RaceOptions { words: readonly Word[]; pool: readonly Word[]; band: Band; voice: boolean; rand?: () => number; best?: RaceBest | null;
+  /** the trial run: three gates, no rocks, no clock, and pearls that lead to the first right way */
+  trial?: boolean; }
 
 const RIGHT_SHARE = 0.75;
 
 export class Race {
   readonly rules: BandRules;
   readonly course: Thing[];
+  readonly gates: number;
+  /** how far there is to go */
+  readonly length: number;
   readonly boat: Boat = { s: -6, lat: 0, v: 0, yaw: 0, slide: 0, helm: 0, y: 0, vy: 0, boost: 0, drag: 0, turbo: 0.35, turboOn: false, safe: 0 };
   time = 0;
   /** the next gate */
@@ -245,12 +255,14 @@ export class Race {
   constructor(readonly opts: RaceOptions) {
     this.rand = opts.rand ?? Math.random;
     this.rules = BANDS[opts.band];
-    this.course = makeCourse(opts.band, this.rand);
+    this.gates = opts.trial ? TRIAL_GATES : this.rules.gates;
+    this.length = opts.trial ? gateAt(opts.band, TRIAL_GATES - 1) + 32 : TOTAL;
+    this.course = makeCourse(opts.band, this.rand).filter((t) => !opts.trial || (t.kind === 'pearl' && t.y < 1 && t.s > gateAt(opts.band, 0) && t.s < this.length));
     this.queue = [...opts.words];
   }
 
-  get gateS() { return this.gate < this.rules.gates ? gateAt(this.opts.band, this.gate) : TOTAL; }
-  get ways() { return waysAt(this.opts.band, this.gate); }
+  get gateS() { return this.gate < this.gates ? gateAt(this.opts.band, this.gate) : this.length; }
+  get ways() { return this.opts.trial ? 2 : waysAt(this.opts.band, this.gate); }
   get cruise() { return lerp(this.rules.slow, this.rules.fast, clamp(this.boat.s / TOTAL, 0, 1)); }
 
   /** Where the best run was at this moment. */
@@ -273,6 +285,11 @@ export class Race {
     this.again = back >= 0;
     const word = back >= 0 ? this.retry.splice(back, 1)[0].word : this.queue.shift() ?? this.opts.words[Math.floor(this.rand() * this.opts.words.length)];
     this.question = makeQuestion(word, this.opts.pool, this.opts.band, this.ways, this.gate, this.opts.voice, this.rand);
+    if (this.opts.trial && !this.gate) {
+      const to = wayMiddle(this.question.choices.findIndex((c) => c.ok), this.ways), from = this.boat.s + 14, len = this.gateS - 3 - from;
+      for (let k = 0; k < 9; k++) this.course.push({ kind: 'pearl', s: from + (len * k) / 8, lat: to * Math.min(1, k / 4), r: 1.7, y: 0.5 });
+      this.course.sort((a, b) => a.s - b.s);
+    }
     return this.question;
   }
 
@@ -355,7 +372,7 @@ export class Race {
     }
 
     // ----- gates -----
-    if (this.gate < this.rules.gates) {
+    if (this.gate < this.gates) {
       if (!this.question && this.gateS - b.s < Math.max(this.cruise, b.v) * this.rules.lead) out.push({ type: 'ask', question: this.ask() });
       if (b.s >= this.gateS) {
         const q = this.question ?? this.ask();
@@ -383,14 +400,14 @@ export class Race {
     }
 
     if (b.s >= LOOP * this.lapped && this.lapped < LAPS) { this.lapped++; out.push({ type: 'lap' }); }
-    if (b.s >= TOTAL) { this.over = this.finished = true; out.push({ type: 'finish' }); }
-    else if (this.time >= this.rules.limit) { this.over = true; out.push({ type: 'timeout' }); }
+    if (b.s >= this.length) { this.over = this.finished = true; out.push({ type: 'finish' }); }
+    else if (this.time >= this.rules.limit && !this.opts.trial) { this.over = true; out.push({ type: 'timeout' }); }
     return out;
   }
 
   result(): RaceResult {
     const ms = Math.round(this.time * 1000);
-    return { finished: this.finished, ms, right: this.right, gates: this.rules.gates, stars: starsFor(this.opts.band, this.finished, ms, this.right), splits: [...this.splits], missed: [...this.missed] };
+    return { finished: this.finished, ms, right: this.right, gates: this.gates, stars: starsFor(this.opts.band, this.finished, ms, this.right), splits: [...this.splits], missed: [...this.missed] };
   }
 }
 

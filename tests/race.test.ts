@@ -5,7 +5,7 @@ import { migrate, newSave } from '../src/core/save';
 import { pickWords } from '../src/learning/pick';
 import { coastRadius } from '../src/world/scenery';
 import {
-  BANDS, bandOf, gateAt, HALF, keepBest, LOOP, makeCourse, makeQuestion, place, Race, TOTAL, trackAt, usable, wayMiddle, wayOf, waysAt, type Band, type Helm, type RaceEvent,
+  BANDS, bandOf, gateAt, HALF, keepBest, LOOP, makeCourse, makeQuestion, paidFrom, place, Race, TOTAL, TRIAL_GATES, trackAt, usable, wayMiddle, wayOf, waysAt, type Band, type Helm, type RaceEvent,
 } from '../src/game/race';
 
 const LEVEL = { picture: 'PreA1', word: 'A2', sentence: 'B1' } as const;
@@ -119,6 +119,16 @@ describe('questions', () => {
     }
   });
 
+  it('leaves out words of the same family where one is missing from a sentence', () => {
+    const list = WORDS.filter((w) => usable('sentence')(w) && ['B2', 'C1', 'C2'].includes(w.level));
+    for (const w of list) {
+      const q = makeQuestion(w, WORDS, 'sentence', 3, 0, true, mulberry32(5));
+      expect(q.kind).toBe('gap');
+      expect(q.choices, w.en).toHaveLength(3);
+      for (const c of q.choices) if (!c.ok) expect(WORDS.find((x) => x.id === c.id)!.topic, `${w.en} / ${c.label}`).not.toBe(w.topic);
+    }
+  });
+
   it('sets look-alikes against each other when spelling is asked', () => {
     const w = WORDS.find((x) => x.en === 'ship') ?? WORDS.find((x) => x.en === 'boat')!;
     const q = makeQuestion(w, WORDS, 'word', 3, 0, true, mulberry32(1));
@@ -147,6 +157,38 @@ describe('sailing', () => {
       expect(bad.ms).toBeGreaterThan(good.ms + 12000);
       expect(bad.stars).toBeLessThanOrEqual(1);
       expect(sail(band, 5, { helmsman: false }).r.stars).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('is not paid for when nobody is at the helm', () => {
+    // beginners’ first gates have two ways, so luck alone gets further there; it must still fall short nearly always
+    for (const band of bands) {
+      let paid = 0;
+      for (let seed = 1; seed <= 40; seed++) { const { r } = sail(band, seed, { helmsman: false }); if (r.finished && r.right >= paidFrom(band)) paid++; }
+      expect(paid, band).toBeLessThanOrEqual(12);
+      expect(sail(band, 3).r.right).toBeGreaterThanOrEqual(paidFrom(band));
+    }
+  });
+
+  it('has a trial run: three gates, no rocks, no clock, and pearls to the first right way', () => {
+    for (const band of bands) {
+      const rand = mulberry32(9);
+      const race = new Race({ words: WORDS.filter(usable(band)).slice(0, 13), pool: WORDS, band, voice: true, rand, trial: true });
+      expect(race.course.every((t) => t.kind === 'pearl')).toBe(true);
+      let led = false;
+      while (!race.over && race.time < 400) {
+        for (const e of race.step(1 / 30, { steer: 0, brake: race.time < 200, turbo: false })) {
+          if (e.type !== 'ask') continue;
+          expect(e.question.choices).toHaveLength(2);
+          const last = race.course.filter((t) => t.s < race.gateS).at(-1)!;
+          if (!race.gate) led = e.question.choices[wayOf(last.lat, 2)].ok;
+        }
+      }
+      expect(led).toBe(true);
+      const r = race.result();
+      expect(r.finished).toBe(true);
+      expect(r.gates).toBe(TRIAL_GATES);
+      expect(r.splits).toHaveLength(TRIAL_GATES);
     }
   });
 

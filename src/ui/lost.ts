@@ -1,38 +1,44 @@
 /** Lost in the Fog: find someone from what they say they see, then take them where they ask. */
 import { LOST_PLACES } from '../content/lost';
 import type { Line, SpotId } from '../content/types';
-import { seeded } from '../game/daily';
-import { isNear, LOST_TRIES, makeLost } from '../game/lost';
+import { firstToday, seeded } from '../game/daily';
+import { isNear, judgeCall, LOST_TRIES, makeLost } from '../game/lost';
 import { applyAttempt, openZones } from '../game/rules';
-import { firstToday } from '../game/daily';
 import { levelIndex } from '../learning/proficiency';
 import { canSpeak, sfx } from '../audio/audio';
 import { SPOT_POS, zoneAt } from '../world/layout';
 import { h, modal, toast } from './dom';
 import { level, lineEl, speak, viMode, type Ctx } from './context';
-import type { Activity, Host } from './activity';
+import { slim, small, watchLost, withZone, zoneName } from './walk';
+import type { Activity, Host, Missed } from './activity';
 
 export const lostSpots = (c: Ctx) => {
   const open = openZones(c.save);
+  // up to A1 nobody is lost further off than the farm: the words are the search, not the walk
+  if (levelIndex(level(c)) <= 1) for (const z of ['forest', 'town', 'lighthouse'] as const) open.delete(z);
   return (Object.keys(LOST_PLACES) as SpotId[]).filter((s) => { const z = zoneAt(...SPOT_POS[s]); return !z || open.has(z); });
 };
 
 export function lostActivity(c: Ctx, day: string, host: Host): Activity {
-  const lost = makeLost(day, levelIndex(level(c)), lostSpots(c))!;
-  const nameOf = (s: SpotId) => LOST_PLACES[s]!.name;
+  const lv = levelIndex(level(c));
+  const lost = makeLost(day, lv, lostSpots(c))!;
+  const nameOf = (s: SpotId) => LOST_PLACES[s]!.name, viOf = (s: SpotId) => LOST_PLACES[s]!.vi;
+  const both = (s: SpotId) => `${nameOf(s)} (${viOf(s)})`;
   let stage: 'search' | 'ask' | 'walk' = 'search';
   let here = { x: 0, z: 0 };
-  // read instead of heard, and with the Vietnamese under it for a beginner: that answer was helped
-  let read = !canSpeak();
-  const band = levelIndex(level(c)) >= 3 ? 'B1' : 'A1';
+  // read instead of heard, or shown the way: that answer was helped
+  let read = !canSpeak(), guided = false;
+  const missed: Missed[] = [], astray = watchLost(lv, 45);
+  const band = lv >= 3 ? 'B1' : 'A1';
   /** one answer for finding the place described, one for understanding where they want to go; first try of the day only */
   const record = (what: 'describe' | 'want', ok: boolean, given: string, expected: string) => {
     if (!firstToday(c.save.games, `lost:${what}`)) return;
-    applyAttempt(c.save, { id: `lost:${what}`, level: band, skill: read ? 'reading' : 'listening', ok, hinted: read && viMode(c) === 'show', point: 'listening', given, expected });
+    applyAttempt(c.save, { id: `lost:${what}`, level: band, skill: read ? 'reading' : 'listening', ok, hinted: guided || (viMode(c) === 'show' && (read || what === 'want')), point: 'listening', given, expected });
     c.commit();
   };
   // wrong tries are kept in the save: giving up and starting again must not refill them
   const spent = () => c.save.games.tried.filter((t) => t.startsWith('lost:miss:')).length;
+  const left = () => Math.max(0, LOST_TRIES - spent());
   const say = (lines: Line[]) => speak(c, lines.map((l) => l.en).join(' '));
 
   /** false once there are no tries left and the game has ended */
@@ -40,8 +46,8 @@ export function lostActivity(c: Ctx, day: string, host: Host): Activity {
     c.save.games.tried.push(`lost:miss:${spent()}`);
     c.commit();
     sfx.bad();
-    if (spent() < LOST_TRIES) return true;
-    host.end(`🌫️ Sương dày quá, ${lost.name} tự mò ra ${nameOf(lost.at)} rồi về. Mai thử lại nhé.`, false);
+    if (left()) return true;
+    host.end(`🌫️ Hết lượt gọi rồi. ${lost.name} đứng ở ${both(lost.at)}, khu ${zoneName(lost.at)}, và muốn tới ${both(lost.home)}.`, false, missed);
     return false;
   };
 
@@ -59,17 +65,23 @@ export function lostActivity(c: Ctx, day: string, host: Host): Activity {
     return m;
   };
 
-  const describe = () => void hear(`🌫️ ${lost.name} gọi từ trong Sương`, lost.lines);
+  const describe = () => {
+    const m = hear(`🌫️ ${lost.name} gọi từ trong Sương`, lost.lines,
+      h('p', { class: 'hint' }, `Đi tới chỗ giống lời tả rồi bấm 📣 Gọi. Bạn được gọi sai ${LOST_TRIES} lần.`));
+    m.body.append(h('button', { class: 'primary', onclick: m.close }, 'Đi tìm →'));
+  };
 
   const ask = () => {
-    const note = h('div', { class: 'feedback', 'aria-live': 'polite' });
+    const note = h('div', { class: 'feedback bad', 'aria-live': 'polite' });
     const m = hear(`🙋 ${lost.name}`, [{ en: 'You found me! Thank you.', vi: 'Bạn tìm thấy mình rồi! Cảm ơn.' }, lost.want],
-      h('p', { class: 'hint' }, 'Nói cho bạn ấy biết hai người sẽ đi đâu.'),
+      h('p', { class: 'hint' }, `${lost.name} muốn đi đâu? Nói cho bạn ấy biết hai người sẽ tới đó.`),
       h('div', {}, ...lost.choices.map((s) => h('button', { class: 'option', onclick: () => {
         record('want', s === lost.home, nameOf(s), `${lost.want.en} → ${nameOf(lost.home)}`);
         if (s !== lost.home) {
+          missed.push({ ...lost.want, why: `Bạn chọn ${both(s)}. Đúng là ${both(lost.home)}.` });
           if (!miss()) return m.close();
-          note.textContent = `Không phải chỗ đó. Nghe lại nhé. (còn ${LOST_TRIES - spent()} lần)`;
+          note.replaceChildren(h('strong', {}, `${nameOf(s)} = ${viOf(s)}. Chưa phải chỗ đó.`),
+            h('div', {}, `${lost.name} nói: “${lost.want.en}”${viMode(c) === 'english' ? '' : ` (${lost.want.vi})`}`), h('div', { class: 'why' }, `Còn ${left()} lần.`));
           return say([lost.want]);
         }
         m.close();
@@ -77,19 +89,35 @@ export function lostActivity(c: Ctx, day: string, host: Host): Activity {
         sfx.good();
         speak(c, `Follow me. We are going to ${nameOf(s)}.`);
         host.redraw();
-      } }, `Follow me. We are going to ${nameOf(s)}.`))), note);
+      } }, `Follow me. We are going to ${nameOf(s)}.`, viMode(c) === 'show' ? h('small', { class: 'vi', style: 'display:block' }, `Đi theo mình. Mình sẽ tới ${viOf(s)}.`) : ''))), note);
   };
 
   const call = () => {
-    record('describe', isNear(here.x, here.z, lost.at), 'gọi ở chỗ khác', `${lost.lines.map((l) => l.en).join(' ')} → ${nameOf(lost.at)}`);
-    if (!isNear(here.x, here.z, lost.at)) {
-      if (miss()) {
-        toast(`📣 Không ai trả lời. Nghe lại xem bạn ấy thấy gì. (còn ${LOST_TRIES - spent()} lần)`, 3500);
-        host.redraw();
-      }
+    const found = isNear(here.x, here.z, lost.at);
+    record('describe', found, 'gọi ở chỗ khác', `${lost.lines.map((l) => l.en).join(' ')} → ${nameOf(lost.at)}`);
+    if (!found) {
+      const { here: place, far } = judgeCall(here.x, here.z, lost.at), [key] = lost.lines;
+      missed.push({ ...key, why: `Bạn gọi ở ${place ? both(place) : 'chỗ không có gì khớp'}. Đúng là ${both(lost.at)}.` });
+      // up to A1 the first wrong call is for learning how the game goes
+      const free = lv <= 1 && firstToday(c.save.games, 'lost:free');
+      if (free) sfx.bad();
+      if (!free && !miss()) return;
+      // the next step down: from the second miss a beginner is told which part of the island to go to
+      const way = far === 'near' ? 'Gần lắm rồi, đi vòng quanh đây xem.' : far === 'zone' ? 'Đúng khu rồi, nhưng ở chỗ khác.' : lv <= 1 || left() === 1 ? `Còn xa: tìm ở khu ${zoneName(lost.at)}.` : 'Còn xa lắm, thử khu khác.';
+      const m = modal('📣 Không ai trả lời');
+      m.body.append(
+        h('div', { class: 'versus' },
+          h('div', {}, h('small', {}, `🌫️ ${lost.name} nói`), lineEl(c, key, () => { read = true; })),
+          h('div', {}, h('small', {}, '📍 Còn bạn'), h('div', {}, place ? `Bạn đang ở ${both(place)}. Ở đây không có điều đó.` : 'Quanh chỗ bạn đứng không có điều đó.'))),
+        h('p', {}, `🧭 ${way}`),
+        h('small', { class: 'hint' }, free ? 'Lần gọi đầu không mất tim.' : `Còn ${left()} lần gọi.`),
+        h('button', { class: 'primary', onclick: m.close }, 'Đi tìm tiếp →'));
+      speak(c, key.en);
+      host.redraw();
       return;
     }
     stage = 'ask';
+    guided = false;
     sfx.awaken();
     host.redraw();
     ask();
@@ -104,29 +132,35 @@ export function lostActivity(c: Ctx, day: string, host: Host): Activity {
   };
 
   // already out of tries (the game was left after the last miss): settle it once the panel is up
-  if (spent() >= LOST_TRIES) setTimeout(() => host.end(`🌫️ Hôm nay ${lost.name} đã tự về rồi. Mai thử lại nhé.`, false), 0);
+  if (!left()) setTimeout(() => host.end(`🌫️ Hôm nay ${lost.name} đã tự về rồi.`, false), 0);
   else describe();
 
   return {
     // nobody to see until they are found, so looking around is no substitute for listening
     actors: () => (stage === 'search' ? [] : [{ spot: lost.at, look, name: lost.name, follow: stage === 'walk' }]),
-    panel: () => [
-      h('b', {}, `🌫️ Lạc trong Sương ${'❤️'.repeat(Math.max(0, LOST_TRIES - spent()))}`),
-      h('small', {}, stage === 'search' ? `Đi tới chỗ ${lost.name} tả rồi gọi.` : stage === 'ask' ? `Trả lời ${lost.name}.` : `Dẫn ${lost.name} đi.`),
-      h('div', { class: 'row wrap' },
-        stage === 'search' ? h('button', { class: 'primary', onclick: call }, '📣 Gọi ở đây') : null,
-        stage === 'ask' ? h('button', { class: 'primary', onclick: ask }, '💬 Trả lời') : null,
-        h('button', { class: 'speak', 'aria-label': 'Nghe lại', onclick: () => say(stage === 'search' ? lost.lines : [lost.want]) }, '🔊'),
-        stage === 'search' ? h('button', { class: 'ghost small', onclick: describe }, '📄') : null,
-        h('button', { class: 'ghost small', onclick: host.quit }, 'Thôi')),
-    ],
-    marker: () => (stage === 'walk' ? lost.home : null),
+    panel: () => slim(`🌫️ Lạc trong Sương ${'❤️'.repeat(left())}`,
+      stage === 'ask' ? `Trả lời ${lost.name}.` : stage === 'walk' ? `Dẫn ${lost.name} tới ${withZone(viOf(lost.home), lost.home)}.`
+        : guided ? `Theo mũi tên tới khu ${zoneName(lost.at)}, rồi gọi.` : `Tìm ${lost.name}: tới chỗ giống lời tả, rồi gọi.`,
+      stage === 'search' ? h('button', { class: 'primary small', onclick: call }, '📣 Gọi ở đây') : null,
+      stage === 'ask' ? h('button', { class: 'primary small', onclick: ask }, '💬 Trả lời') : null,
+      // with the arrow on there is a button more in the row, and nothing left to work out
+      stage === 'walk' || guided ? null : small('🔊', 'Nghe lại', () => say(stage === 'search' ? lost.lines : [lost.want]), 'speak'),
+      stage === 'search' && !guided ? small('📄', 'Lời tả', describe) : null,
+      h('button', { class: 'ghost small', onclick: host.quit }, 'Thôi')),
+    marker: () => (stage === 'walk' ? lost.home : guided ? lost.at : null),
+    help: () => (stage === 'walk' ? { spot: lost.home } : stage === 'ask' || guided ? { spot: lost.at } : null),
     tick(x, z) {
       here = { x, z };
+      // up to A1 the arrow ends a search that is going nowhere; above that, working out the place is the game
+      if (stage === 'search' && lv <= 1 && astray('at', x, z, guided ? null : { x: SPOT_POS[lost.at][0], z: SPOT_POS[lost.at][1] })) {
+        guided = true;
+        toast('💡 Khó tìm nhỉ? Đi theo mũi tên nhé.', 3500);
+        host.redraw();
+      }
       if (stage !== 'walk' || !isNear(x, z, lost.home)) return;
-      const thanks = `Here we are. Thank you so much!`;
+      const thanks = 'Here we are. Thank you so much!';
       speak(c, thanks);
-      host.end(`🌫️ ${lost.name}: “${thanks}” Bạn đã đưa bạn ấy tới ${nameOf(lost.home)}.`);
+      host.end(`🌫️ ${lost.name}: “${thanks}” Bạn đã đưa bạn ấy tới ${both(lost.home)}.`, true, missed);
     },
   };
 }

@@ -11,6 +11,7 @@
     "test": "vitest run",
     "e2e": "node tests/e2e.mjs",
     "e2e:games": "node tests/e2e-games.mjs",
+    "e2e:first": "node tests/e2e-first.mjs",
     "e2e:touch": "node tests/touch.mjs"
   },
   "dependencies": {

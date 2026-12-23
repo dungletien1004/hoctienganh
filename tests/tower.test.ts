@@ -48,7 +48,12 @@ describe('the fog tower', () => {
     const [plain] = doors(s, climb, shelf, 'PreA1', rand);
     expect(s.cards[plain.id]).toBeTruthy();
     expect(['ear', 'meaning']).toContain(plain.room);
-    expect(pass(climb, plain, false, 'PreA1')).toBe('hurt');
+    // the foot of the tower costs a beginner nothing; higher up a miss does
+    expect(pass(climb, plain, false, 'PreA1')).toBe('spared');
+    expect(climb.hearts).toBe(5);
+    const high = { ...newClimb('PreA1'), height: 3 };
+    expect(pass(high, { ...plain, id: 'other' }, false, 'PreA1')).toBe('hurt');
+    expect(pass(newClimb('B1'), plain, false, 'B1')).toBe('hurt');
     const second = doors(s, climb, shelf, 'PreA1', rand);
     expect(second[0].id).toBe(plain.id);
     expect(second[1].id).not.toBe(plain.id);
@@ -58,6 +63,14 @@ describe('the fog tower', () => {
     const other = newClimb('B1'), [first] = doors(s, other, shelf, 'B1', rand);
     pass(other, first, false, 'B1');
     expect(other.again).toBeNull();
+  });
+
+  it('comes back to what a beginner knows best after two misses in a row', () => {
+    const s = newSave(), rand = seeded('slips');
+    for (const w of WORDS.filter((x) => x.level === 'PreA1').slice(0, 20)) applyAttempt(s, { id: w.id, level: w.level, skill: 'reading', ok: true });
+    const sure = Object.keys(s.cards).slice(0, 5);
+    for (const id of sure) s.cards[id].stability = 99;
+    for (let i = 0; i < 30; i++) expect(sure).toContain(doors(s, { ...newClimb('PreA1'), slips: 2 }, shelf, 'PreA1', rand)[0].id);
   });
 
   it('takes a shield before a heart, and ends when the hearts are gone', () => {

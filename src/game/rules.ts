@@ -5,6 +5,7 @@ import { dayKey, shuffle } from '../core/util';
 import { record, workingLevel, levelIndex } from '../learning/proficiency';
 import { dueIds, review } from '../learning/srs';
 import { SPOT_POS, zoneAt, zoneUnlocked } from '../world/layout';
+import { FIRST_WORDS } from '../content/words';
 
 export const DAILY = { reviews: 12, awakened: 3, wisps: 1, reward: 60 };
 
@@ -29,6 +30,9 @@ export interface Attempt {
   point?: string; given?: string; expected?: string;
 }
 
+/** what stands in for an answer when the player says they do not remember */
+export const FORGOT = '—';
+
 /** The single place where an answer changes memory, ability estimate, errors and rewards. */
 export function applyAttempt(s: SaveData, a: Attempt, now = new Date()) {
   rollDay(s, dayKey(now));
@@ -39,7 +43,10 @@ export function applyAttempt(s: SaveData, a: Attempt, now = new Date()) {
     s.recall.push({ gapDays: Math.floor(gapDays), ok: a.ok });
     if (s.recall.length > 500) s.recall.shift();
   }
-  review(s.cards, a.id, a.ok, a.hinted, now);
+  // Said back right after its card, a word is only on the tongue: it comes round again soon, as after help.
+  // One that was never introduced and is not known has not been met: it still gets its card before the next question.
+  const unmet = !a.ok && !a.noEvidence && a.given === FORGOT && a.id.startsWith('w_') && !s.cards[a.id];
+  if (!unmet) review(s.cards, a.id, a.ok, a.hinted || a.noEvidence, now);
   // a helped answer says little either way; counting only its failures would let beginners do nothing but lose ground
   if (!a.noEvidence && !a.hinted) record(s.evidence[a.skill], a.level, a.ok);
   if (a.ok && !a.hinted && a.where && !s.uses[a.id]?.includes(a.where)) (s.uses[a.id] ??= []).push(a.where);
@@ -100,7 +107,9 @@ export function newWords(s: SaveData, words: readonly Word[], n: number, rnd = M
     const d = levelIndex(w.level) - at;
     return d === 0 ? 0 : d < 0 ? -d : d + LEVELS.length;
   };
-  return shuffle(fresh, rnd).sort((a, b) => byDistance(a) - byDistance(b)).slice(0, n);
+  // a beginner gets the words sentences are made of before "toy" and "twelve"
+  const turn = (w: Word) => { const i = FIRST_WORDS.indexOf(w.id); return i < 0 ? FIRST_WORDS.length : i; };
+  return shuffle(fresh, rnd).sort((a, b) => byDistance(a) - byDistance(b) || (at === 0 ? turn(a) - turn(b) : 0)).slice(0, n);
 }
 
 /** Due memories first; if nothing is due, the weakest seen ones so an encounter is never empty. */

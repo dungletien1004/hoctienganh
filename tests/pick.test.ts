@@ -14,7 +14,8 @@ const answer = (s: ReturnType<typeof newSave>, w: (typeof WORDS)[number], ok: bo
 
 describe('shared word picker', () => {
   it('fills every daily game at every level, even for a brand new player', () => {
-    for (const lv of LEVELS) for (const { n, fresh, fit } of Object.values(ROUNDS)) {
+    for (const lv of LEVELS) for (const { n, fresh, fit: any } of Object.values(ROUNDS)) {
+      const fit = (w: (typeof WORDS)[number]) => any(w, LEVELS.indexOf(lv));
       const got = pickWords(newSave(), WORDS, lv, n, { fit, fresh, rand: seeded(lv) });
       expect(got).toHaveLength(n);
       expect(new Set(got).size).toBe(n);

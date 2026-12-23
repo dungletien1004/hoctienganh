@@ -358,8 +358,8 @@ export class RaceScene implements Stage {
     this.boat.position.set(x, water - 0.12 + b.y + this.bob * 0.6 + chop + fast * 0.12, z);
     this.boat.rotation.set(this.pitch + (swell(x + t.tx * 2, z + t.tz * 2, this.clock) - swell(x - t.tx * 2, z - t.tz * 2, this.clock)) * -0.22 + chop * 0.5, yaw, this.roll, 'YXZ');
     this.focus.set(x, 0, z);
-    // blink after a hit
-    this.hull.visible = !(b.safe > 0 && Math.floor(b.safe * 12) % 2);
+    // blink after a hit, boat and rider together: a sailor left standing on the water looked like a fault
+    this.boat.visible = !(b.safe > 0 && Math.floor(b.safe * 8) % 2);
     this.rider.animate(dt, 0);
     const side = place(b.s + 3.4 + Math.sin(this.clock * 0.9) * 0.6, b.lat + 2.3 + Math.sin(this.clock * 1.4) * 0.5);
     this.pet.root.position.set(side[0], water + 2.9 + b.y * 0.6 + Math.sin(this.clock * 3) * 0.2, side[1]);
@@ -534,4 +534,4 @@ export class RaceScene implements Stage {
 }
 
 /** how much of the race is done, for the progress line */
-export const progress = (race: Race) => clamp(race.boat.s / TOTAL, 0, 1);
+export const progress = (race: Race) => clamp(race.boat.s / race.length, 0, 1);

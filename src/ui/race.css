@@ -15,6 +15,11 @@
 .race-time { font-size: 30px; font-weight: 800; text-align: center; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .race-time small { display: block; font-size: 14px; font-weight: 600; color: var(--muted); }
 .race-goals { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 14px; justify-content: center; }
+.race-new { display: flex; flex-wrap: wrap; gap: 6px; }
+.race-new b { flex-basis: 100%; }
+.race-new button { text-align: left; }
+.race-new small { margin-left: 6px; color: var(--muted); }
+.race-line.trial b { display: none; }
 .race-missed { display: grid; gap: 4px; }
 .race-missed > div { display: flex; gap: 8px; align-items: center; background: #f4eddc; border-radius: 10px; padding: 4px 8px; font-size: 14px; }
 
@@ -32,6 +37,8 @@
 .race-line .ghost { opacity: .45; }
 .race-pause { width: 44px; padding: 0; background: rgba(255,250,240,.92); font-weight: 800; }
 .race-mid { position: absolute; left: 50%; top: calc(max(8px, env(safe-area-inset-top)) + 54px); transform: translateX(-50%); width: min(560px, calc(100% - 16px)); display: grid; gap: 8px; justify-items: center; }
+/* a long line must wrap, not push the answers off the screen */
+.race-mid { grid-template-columns: minmax(0, 1fr); }
 .race-ask { width: 100%; display: grid; gap: 6px; }
 .race-task { display: flex; gap: 8px; align-items: center; justify-content: center; }
 .race-task > span { background: rgba(35,48,74,.86); color: #fff; border-radius: 99px; padding: 4px 14px; font-weight: 700; font-size: 15px; }

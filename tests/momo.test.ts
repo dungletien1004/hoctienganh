@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { PLACES, makeTask, model, parse, perform, solved, type Yard } from '../src/game/momo';
+import { PLACES, answered, gaps, makeTask, model, parse, perform, solved, type Yard } from '../src/game/momo';
 
 const yard = (): Yard => ({ momo: null, things: [
-  { id: 'red book', icon: '', noun: 'book', adj: 'red', vi: '' }, { id: 'blue book', icon: '', noun: 'book', adj: 'blue', vi: '' }, { id: 'fish', icon: '', noun: 'fish', vi: '' }],
+  { id: 'red book', icon: '', noun: 'book', adj: 'red', vi: 'sách đỏ' }, { id: 'blue book', icon: '', noun: 'book', adj: 'blue', vi: 'sách xanh' }, { id: 'fish', icon: '', noun: 'fish', vi: 'con cá' }],
 at: { 'red book': 'ground', 'blue book': 'ground', fish: 'ground' } });
 const run = (text: string) => {
   const p = parse(text);
@@ -27,7 +27,7 @@ describe('Momo does what you say', () => {
   });
 
   it('asks instead of guessing, and changes nothing', () => {
-    expect(run('Put the book on the bench')).toEqual({ ok: false, ask: 'Which book? The red one or the blue one?' });
+    expect(run('Put the book on the bench')).toMatchObject({ ok: false, which: true, ask: 'Which book? The red one or the blue one?' });
     expect(run('Put it on the bench')).toMatchObject({ ok: false });
     expect(run('Put the fish on the well')).toMatchObject({ ok: false });
     expect(run('Throw the fish')).toEqual({ stuck: 'throw' });
@@ -35,8 +35,41 @@ describe('Momo does what you say', () => {
     expect(parse('put fish in well')).toMatchObject({ missingArticle: true });
   });
 
+  it('follows the short ways of saying which one, and a verb said once', () => {
+    expect(at('put the blue one on the bench', 'blue book')).toEqual({ prep: 'on', place: 'bench' });
+    expect(at('Put a red one under the tree.', 'red book')).toEqual({ prep: 'under', place: 'tree' });
+    const both = 'put the red book in the well and the blue book behind the bench';
+    expect(at(both, 'red book')).toEqual({ prep: 'in', place: 'well' });
+    expect(at(both, 'blue book')).toEqual({ prep: 'behind', place: 'bench' });
+    // "a book" leaves the choice to Momo
+    expect(run('put a book on the bench')).toMatchObject({ ok: true });
+    expect(run('put the zebra on the bench')).toEqual({ stuck: 'zebra' });
+  });
+
+  it('takes a short answer to its question', () => {
+    const p = parse('put the book on the bench');
+    for (const [text, id] of [['the red one', 'red book'], ['blue', 'blue book'], ['The blue book, please.', 'blue book']]) {
+      const r = perform(yard(), answered('orders' in p ? p.orders : [], text)!);
+      expect(r.ok && r.yard.at[id], text).toEqual({ prep: 'on', place: 'bench' });
+    }
+    expect(answered('orders' in p ? p.orders : [], 'put it in the well')).toBeNull();
+  });
+
+  it('is not done while something lies where the picture has nothing', () => {
+    for (let band = 0; band < 4; band++) {
+      const t = makeTask('extra', band), p = parse(model(t)), r = perform(t.yard, 'orders' in p ? p.orders : []);
+      const extra = t.yard.things.find((x) => !t.goal[x.id])!;
+      if (!r.ok) throw new Error('not done');
+      const wrong = { ...r.yard, at: { ...r.yard.at, [extra.id]: { prep: 'under' as const, place: 'tree' } } };
+      expect(solved(t, wrong)).toBe(false);
+      expect(gaps(t, wrong)).toEqual([{ id: extra.id, now: { prep: 'under', place: 'tree' }, want: null }]);
+      const back = parse(`Put the ${extra.id} back on the grass.`), done = perform(wrong, 'orders' in back ? back.orders : []);
+      expect(done.ok && solved(t, done.yard)).toBe(true);
+    }
+  });
+
   it('has a yard every day that one good sentence can solve', () => {
-    for (let band = 0; band < 3; band++) for (let d = 0; d < 366; d++) {
+    for (let band = 0; band < 4; band++) for (let d = 0; d < 366; d++) {
       const t = makeTask(`momo:${d}:0`, band);
       expect(solved(t, t.yard)).toBe(false);
       const p = parse(model(t));

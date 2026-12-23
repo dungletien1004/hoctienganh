@@ -5,7 +5,7 @@ export const ISLAND_RADIUS = 86;
 export interface Zone { x: number; z: number; r: number; en: string; vi: string; need: number; level: Level; ground: number; }
 
 export const ZONE_INFO: Record<ZoneId, Zone> = {
-  harbor:     { x: 0,   z: 60,  r: 22, en: 'Harbor',     vi: 'Bến cảng',    need: 0,  level: 'PreA1', ground: 0xd9c08a },
+  harbor:     { x: 0,   z: 60,  r: 22, en: 'Harbour',    vi: 'Bến cảng',    need: 0,  level: 'PreA1', ground: 0xd9c08a },
   village:    { x: 0,   z: 17,  r: 21, en: 'Village',    vi: 'Làng',        need: 5,  level: 'A1',    ground: 0x8fc15c },
   farm:       { x: -44, z: 20,  r: 21, en: 'Farm',       vi: 'Nông trại',   need: 14, level: 'A2',    ground: 0xb7b94f },
   forest:     { x: 44,  z: 10,  r: 23, en: 'Forest',     vi: 'Rừng',        need: 26, level: 'B1',    ground: 0x4f9457 },

@@ -2,7 +2,7 @@ import type { Card } from 'ts-fsrs';
 import { dayKey } from './util';
 import { OLD_STEPS, QUEST_LAYOUT } from '../content/quest-layout';
 import { QUESTS } from '../content/quests';
-import type { Level, Skill } from '../content/types';
+import { LEVELS, type Level, type Skill } from '../content/types';
 import type { RaceBest } from '../game/race';
 
 export const SAVE_VERSION = 1;
@@ -66,6 +66,10 @@ export interface SaveData {
   friends: { games: Record<string, number>; read: string[] };
   /** ids of the island's signs that have been mended */
   signs: string[];
+  /** the first steps have been shown, or the player turned the guide off */
+  guided: boolean;
+  /** the last scene of the story has been watched to its end */
+  endingSeen: boolean;
 }
 
 export function newSave(): SaveData {
@@ -107,6 +111,8 @@ export function newSave(): SaveData {
     tower: { runs: 0, best: 0 },
     friends: { games: {}, read: [] },
     signs: [],
+    guided: false,
+    endingSeen: false,
   };
 }
 
@@ -135,6 +141,12 @@ export function migrate(raw: unknown): SaveData | null {
   for (const [k, v] of Object.entries(base)) {
     if (v !== null && v !== undefined && kind(fix[k]) !== kind(v)) fix[k] = v;
   }
+  // saves from before the guide: whoever has done anything knows how to walk
+  if (r.guided === undefined) out.guided = out.questsDone.length > 0 || out.awakened.length > 0;
+  if (r.endingSeen === undefined) out.endingSeen = out.questsDone.includes('q_last_letter');
+  for (const k of Object.keys(base.evidence) as Skill[]) out.evidence[k] = Array.isArray(out.evidence[k]) ? out.evidence[k].filter((e) => e && LEVELS.includes(e.level)) : [];
+  if (out.placed !== null && !LEVELS.includes(out.placed)) out.placed = 'PreA1';
+  if (!Array.isArray(out.pos) || !out.pos.every(Number.isFinite) || Math.hypot(...out.pos) > 86) out.pos = base.pos;
   out.signs = out.signs.filter((id) => typeof id === 'string');
   out.journal = out.journal.filter((e) => e && typeof e.day === 'string' && typeof e.q === 'string' && typeof e.a === 'string');
   if (typeof out.race.runs !== 'number') out.race.runs = 0;
@@ -152,20 +164,44 @@ export function migrate(raw: unknown): SaveData | null {
   }
   out.questLayout = QUEST_LAYOUT;
   // JSON turns Date into string; FSRS needs Date back.
-  for (const c of Object.values(out.cards)) {
+  for (const [id, c] of Object.entries(out.cards)) {
+    // one unreadable card must not cost the player all the others
+    if (!c || typeof c !== 'object' || Number.isNaN(new Date(c.due).getTime())) { delete out.cards[id]; continue; }
     c.due = new Date(c.due);
     if (c.last_review) c.last_review = new Date(c.last_review);
   }
   return out;
 }
 
+/** A save that could not be read is kept here, so that starting again does not destroy it. */
+export const BACKUP = `${KEY}-backup`;
+
 export function load(): SaveData | null {
+  let s: string | null = null;
   try {
-    const s = localStorage.getItem(KEY);
-    return s ? migrate(JSON.parse(s)) : null;
+    s = localStorage.getItem(KEY);
+    const data = s ? migrate(JSON.parse(s)) : null;
+    if (s && !data) localStorage.setItem(BACKUP, s);
+    return data;
   } catch {
+    try { if (s) localStorage.setItem(BACKUP, s); } catch { /* no room: nothing more can be done */ }
     return null;
   }
+}
+
+/** the unreadable save found at the start, if any */
+export const damaged = () => { try { return localStorage.getItem(KEY) !== null && localStorage.getItem(BACKUP) === localStorage.getItem(KEY) ? localStorage.getItem(BACKUP) : null; } catch { return null; } };
+
+// ---- one tab at a time: an older tab must not write its old progress over the newer one's ----
+const OWNER = `${KEY}-tab`;
+const me = `${Date.now()}-${Math.random()}`;
+let claimed = false;
+
+/** This tab is the one being played. `onLost` is called once when another tab takes over. */
+export function claim(onLost: () => void) {
+  claimed = true;
+  try { localStorage.setItem(OWNER, me); } catch { /* storage closed: persist() reports it */ }
+  addEventListener('storage', (e) => { if (e.key === OWNER && e.newValue !== me && claimed) { claimed = false; replaced = true; onLost(); } });
 }
 
 let replaced = false;
@@ -180,6 +216,7 @@ export function replaceSave(data: SaveData): boolean {
 export function persist(data: SaveData): boolean {
   if (replaced) return false;
   try {
+    if (claimed && localStorage.getItem(OWNER) !== me) return false;
     localStorage.setItem(KEY, JSON.stringify(data));
     return true;
   } catch {

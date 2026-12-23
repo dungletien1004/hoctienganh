@@ -66,9 +66,10 @@ export class SignField {
       const i = (inZone[s.zone] = (inZone[s.zone] ?? 0) + 1) - 1, n = total[s.zone]!;
       const zone = ZONE_INFO[s.zone];
       let x = zone.x, z = zone.z;
-      for (let tries = 0; tries < 80; tries++) {
+      // past the first eighty, the whole zone is searched: a board inside a wall can never be mended
+      for (let tries = 0; tries < 400; tries++) {
         const a = (i / n) * Math.PI * 2 + zone.z * 0.07 + tries * 0.37;
-        const r = zone.r * (0.46 + (i % 3) * 0.14) + (tries % 5) * 1.1;
+        const r = tries < 80 ? zone.r * (0.46 + (i % 3) * 0.14) + (tries % 5) * 1.1 : 3 + ((tries * 0.73) % (zone.r - 5));
         x = zone.x + Math.cos(a) * r;
         z = zone.z + Math.sin(a) * r;
         if (Math.hypot(x - zone.x, z - zone.z) < zone.r - 2 && free(x, z) && this.spots.every((o) => Math.hypot(x - o.x, z - o.z) > 4)) break;
@@ -98,6 +99,9 @@ export class SignField {
   }
 
   /** Boards are drawn only near the player, and forgotten again far away: 48 textures would be a lot for a phone. */
+  /** hidden until the player has learned to walk and talk: a new player reads them as the thing to do */
+  shown = true;
+
   update(px: number, pz: number) {
     for (const s of this.spots) {
       const d = Math.hypot(s.x - px, s.z - pz);
@@ -127,6 +131,7 @@ export class SignField {
 
   /** the broken sign within reach, if any */
   near(px: number, pz: number): string | null {
+    if (!this.shown) return null;
     const d = (s: Spot) => Math.hypot(s.x - px, s.z - pz);
     return this.spots.filter((s) => !s.fixed && d(s) < 2.8).sort((a, b) => d(a) - d(b))[0]?.id ?? null;
   }

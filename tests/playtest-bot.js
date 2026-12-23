@@ -23,6 +23,8 @@ window.__persona = async function (cfg) {
   const mark = (what) => timeline.push(`${Math.floor(clock / 60)}:${String(Math.floor(clock % 60)).padStart(2, '0')} ${what}`);
 
   const top = () => [...document.querySelectorAll('.overlay')].at(-1);
+  /** what the game itself says a right answer would be now (data-tell, development build only) */
+  const told = (m) => JSON.parse(m.querySelector('[data-tell]')?.dataset.tell ?? 'null');
   const btn = (root, re) => [...root.querySelectorAll('button')].find((b) => !b.disabled && !b.hidden && b.offsetParent !== null && re.test(b.textContent.trim()));
   const tracker = () => document.querySelector('.tracker');
   const dist = (x, z) => Math.hypot(g.world.pos.x - x, g.world.pos.z - z);
@@ -147,11 +149,12 @@ window.__persona = async function (cfg) {
     if (step?.type === 'dialogue' && m.querySelector('.choice')) {
       spend('talk', COST.pick);
       const all = [...m.querySelectorAll('.choice .option:not(:disabled)')];
-      if (!all.length) return false;
+      // answered: what the neighbour says back stays until it has been read
+      if (!all.length) { const on = btn(m, /^Tiếp →/); on?.click(); return !!on; }
       const right = all.find((b) => b.querySelector('span').textContent === step.choices[step.answer ?? 0].en);
       if (!right) return false; // answered, closing by itself
       const wrong = all.filter((b) => b !== right);
-      if (miss() && wrong.length) { inc('thoại chọn sai'); any(wrong).click(); } else { inc('thoại chọn đúng'); right.click(); await sleep(1300); }
+      if (miss() && wrong.length) { inc('thoại chọn sai'); any(wrong).click(); } else { inc('thoại chọn đúng'); right.click(); }
       return true;
     }
     if (step?.type === 'build' && m.querySelector('.rack') && !btn(m, /^Hoàn thành/)) {
@@ -215,7 +218,7 @@ window.__persona = async function (cfg) {
     if (offers.length) { inc('nhận nhiệm vụ'); spend('talk', COST.look); offers[0].click(); return true; }
 
     // anything that only wants to be read
-    const on = btn(m, /^(Bắt đầu →|Tiếp →|Tiếp tục →|Hoàn thành →|Tuyệt|Xong|Lên đảo →|Tiếp tục điều tra →|Ở lại đảo →|Để sau|Đã nhớ →)/);
+    const on = btn(m, /^(Bắt đầu →|Tiếp →|Tiếp tục →|Hoàn thành →|Tuyệt|Xong|Lên đảo →|Đi tiếp →|Ở lại đảo →|Để sau|Đã nhớ →)/);
     if (on) { spend(step?.type === 'dialogue' ? 'talk' : 'other', COST.line); on.click(); return true; }
     const option = [...m.querySelectorAll('.answers .option:not(:disabled)')];
     if (option.length) { spend('other', COST.pick); inc('chọn bừa ở màn lạ'); any(option).click(); return true; }
@@ -381,7 +384,7 @@ window.__persona = async function (cfg) {
   if (cfg.games) {
     // the half hour is over: a wisp in the middle of a game would only mix up the count
     g.world.onWisp = () => {};
-    const [tactC, gateG, lampG, daily, util, prof, storeG, momoG, journalG] = await Promise.all(['content/tact', 'game/gate', 'game/lamp', 'game/daily', 'core/util', 'learning/proficiency', 'game/store', 'game/momo', 'game/journal'].map((p) => import(`/src/${p}.ts`)));
+    const [tactC, lampG, daily, util, prof] = await Promise.all(['content/tact', 'game/lamp', 'game/daily', 'core/util', 'learning/proficiency'].map((p) => import(`/src/${p}.ts`)));
     const day = util.dayKey();
     const lvNow = () => prof.levelIndex(g.level());
     const enter = (input) => input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
@@ -395,71 +398,72 @@ window.__persona = async function (cfg) {
         if (on) return on.click(), true;
         const options = [...m.querySelectorAll('.answers .option:not(:disabled)')];
         if (!options.length) return false;
-        const turn = tactC.SCENES.flatMap((s) => s.turns.map((t) => ({ s, t }))).find(({ t }) => t.replies.some((r) => r.text === options[0].textContent));
+        const best = told(m), text = (o) => o.querySelector('span').textContent, turn = tactC.SCENES.flatMap((s) => s.turns.map((t) => ({ s, t }))).find(({ t }) => t.replies.some((r) => r.text === best));
         const ok = lucky(turn.s.level);
         st.total++; if (ok) st.right++;
         const want = ok ? turn.t.replies.find((r) => r.mood === 2) : any(turn.t.replies.filter((r) => r.mood !== 2));
         spend('questions', COST.pick + COST.line);
-        options.find((o) => o.textContent === want.text).click();
+        options.find((o) => text(o) === want.text).click();
         return true;
       },
       'Trạm gác bến phà': (m, st) => {
-        const on = btn(m, /^(Ra cổng →|Tiếp tục →)/);
+        const on = btn(m, /^(Bỏ qua lượt mẫu|Tiếp tục →)/);
         if (on) { if (/Tiếp tục/.test(on.textContent)) st.n++; st.tried = 0; return on.click(), true; }
         const cards = [...m.querySelectorAll('.card')], open = btn(m, /^Mở cổng/);
         if (!open || cards.length !== 6) return false;
-        const round = gateG.makeGate(`gate:${day}:${st.n}`, Math.min(4, lvNow()));
+        const answer = told(m);
         const ok = st.tried ? rnd() < 0.7 : lucky(['PreA1', 'A1', 'A2', 'B1', 'B2'][Math.min(4, lvNow())]);
         if (!st.tried) { st.total++; if (ok) st.right++; }
         st.tried++;
         const flip = Math.floor(rnd() * 6);
-        const want = round.answer.map((a, i) => (ok || i !== flip ? a : !a));
-        cards.forEach((card, i) => { if ((card.getAttribute('aria-pressed') === 'true') !== want[i]) card.click(); });
+        const want = answer.map((a, i) => (ok || i !== flip ? a : !a));
+        want.forEach((w, i) => { const card = m.querySelectorAll('.card')[i]; if ((card.getAttribute('aria-pressed') === 'true') !== w) card.click(); });
         spend('questions', COST.type * 2);
         btn(m, /^Mở cổng/).click();
         return true;
       },
       'Đèn thời gian': (m, st) => {
-        const on = btn(m, /^(Cầm đèn →|Tiếp tục →)/);
+        const on = btn(m, /^(Bỏ qua lượt mẫu|Tiếp tục →)/);
         if (on) { if (/Tiếp tục/.test(on.textContent)) st.n++; st.tried = 0; return on.click(), true; }
         const slider = m.querySelector('.lamp-slider'), light = btn(m, /Thắp đèn/);
         if (!slider || !light) return false;
-        const round = lampG.makeLamp(`lamp:${day}:${st.n}`, lampG.bandOf(lvNow()));
-        const ok = st.tried ? rnd() < 0.7 : lucky(['A1', 'A2', 'B1', 'B2'][lampG.bandOf(lvNow())]);
+        const right = told(m);
+        const ok = st.tried ? rnd() < 0.7 : lucky(['A1', 'A2', 'B1', 'B2', 'C1'][lampG.bandOf(lvNow())]);
         if (!st.tried) { st.total++; if (ok) st.right++; }
         st.tried++;
-        slider.value = String(ok ? round.ok[0] : (round.ok[0] + 5) % 24);
+        slider.value = String(ok ? right : (right + 5) % 24);
         slider.dispatchEvent(new Event('input', { bubbles: true }));
         spend('questions', COST.type * 2);
         light.click();
         return true;
       },
       'Ghép câu': (m, st) => {
-        const on = btn(m, /^Tiếp$/);
+        const on = btn(m, /^Tiếp →$/);
         if (on) return (st.tried = 0), on.click(), true;
-        const chips = () => [...m.querySelectorAll('.row.chips button:not(:disabled)')];
-        const vi = m.querySelector('.modal-body > .vi')?.textContent.trim();
-        const word = g.WORDS.find((w) => w.exVi === vi);
+        const chips = () => [...m.querySelectorAll('.row.chips button:not(:disabled)')], sentence = told(m);
+        const word = g.WORDS.find((w) => w.ex === sentence);
         if (!word || !chips().length) return false;
         const ok = st.tried ? true : lucky(word.level);
         if (!st.tried) { st.total++; if (ok) st.right++; }
         st.tried = (st.tried ?? 0) + 1;
         spend('questions', COST.type * 2);
-        [...m.querySelectorAll('.built button')].forEach((b) => b.click());
-        if (ok) for (const piece of daily.loosePieces(word.ex, g.WORDS)) chips().find((b) => b.textContent === piece)?.click();
+        const laid = m.querySelectorAll('.built button').length;
+        if (ok) for (const piece of daily.loosePieces(word.ex, g.WORDS).slice(laid)) chips().find((b) => b.textContent === piece)?.click();
         else for (let k = 0; k < 30 && chips().length; k++) chips()[0].click();
+        btn(m, /^Kiểm tra/)?.click();
         return true;
       },
       'Nghe rồi gõ': (m, st) => {
-        const on = btn(m, /^Tiếp$/);
+        const on = btn(m, /^Tiếp →$/);
         if (on) return (st.tried = 0), on.click(), true;
-        const input = m.querySelector('input[type=text]:not(:disabled)');
-        if (!input) return false;
-        const said = window.__said.at(-1) ?? '', word = g.WORDS.find((w) => said.includes(w.en));
+        const input = m.querySelector('input[type=text]:not(:disabled)'), options = [...m.querySelectorAll('.option:not(:disabled)')];
+        if (!input && !options.length) return false;
+        const said = told(m), word = g.WORDS.find((w) => w.ex === said || w.en === said);
         const ok = st.tried ? true : lucky(word?.level ?? 'A1');
         if (!st.tried) { st.total++; if (ok) st.right++; }
         st.tried = (st.tried ?? 0) + 1;
-        spend('questions', COST.type * 2);
+        spend('questions', input ? COST.type * 2 : COST.pick);
+        if (!input) return options.find((o) => (o.textContent === said) === ok).click(), true;
         input.value = ok ? said : said.split(' ').slice(1).join(' ') || 'x';
         enter(input);
         return true;
@@ -485,10 +489,12 @@ window.__persona = async function (cfg) {
     Object.assign(PLAY, {
       'Lật cặp': async (m, st) => {
         const cards = [...m.querySelectorAll('.card')];
+        const hide = btn(m, /^Úp thẻ lại/);
+        if (hide) return spend('questions', COST.look * 2), hide.click(), true;
         if (cards.length !== 12 || cards.every((c) => c.disabled)) return false;
         st.seen ??= new Map();
-        const text = (i) => cards[i].textContent.trim();
-        const partner = (t) => { const w = g.WORDS.find((x) => x.en === t || x.vi === t); return w ? (w.en === t ? w.vi : w.en) : null; };
+        // two cards of a pair carry the same id
+        const faceOf = (i) => m.querySelectorAll('.card')[i]?.dataset.pair, partner = (t) => t;
         const open = (i) => { cards[i].click(); };
         // a card seen is remembered only as well as this player remembers anything
         const note = (i, t) => { if (rnd() < 0.35 + cfg.acc * 0.6) st.seen.set(i, t); };
@@ -503,15 +509,14 @@ window.__persona = async function (cfg) {
         const a = unseen.length ? any(unseen) : any(free);
         open(a);
         await sleep(40);
-        const ta = [...m.querySelectorAll('.card')][a].textContent.trim();
+        const ta = faceOf(a);
         const known = [...st.seen].find(([k, u]) => k !== a && u === partner(ta));
         const rest = free.filter((i) => i !== a);
         const b = known ? known[0] : any(rest.filter((i) => !st.seen.has(i)).length ? rest.filter((i) => !st.seen.has(i)) : rest);
         [...m.querySelectorAll('.card')][b].click();
         await sleep(40);
-        const tb = [...m.querySelectorAll('.card')][b]?.textContent.trim();
+        const tb = faceOf(b);
         if (tb === partner(ta)) st.right++; else { note(a, ta); note(b, tb); }
-        await sleep(1000);
         return true;
       },
       'Bốn giỏ': async (m, st) => {
@@ -527,53 +532,39 @@ window.__persona = async function (cfg) {
         st.total++; if (ok) st.right++;
         const pick = ok ? left[0].words : [...left[0].words.slice(0, 3), left[1].words[0]];
         spend('questions', COST.type * 2);
-        cards.filter((c) => c.getAttribute('aria-pressed') === 'true').forEach((c) => c.click());
+        btn(m, /^Bỏ chọn/)?.click();
         for (const w of pick) [...m.querySelectorAll('.cards.four .card')].find((c) => word(c) === w)?.click();
+        btn(m, /^Kiểm tra/)?.click();
         await sleep(120);
         return true;
       },
       'Kho của Rosa': (m, st) => {
-        const on = btn(m, /^(Vào kho →|Tiếp tục →)/);
-        if (on) { if (/Tiếp tục/.test(on.textContent)) st.n++; return on.click(), true; }
-        const band = Math.min(2, Math.max(0, lvNow() - 1));
-        st.rounds ??= [0, 1, 2].map((i) => storeG.makeStore(`store:${day}:${i}`, band));
-        st.asks ??= st.rounds.flatMap((r) => r.requests.map((q) => q.want));
-        st.orders ??= storeG.makeOrders(st.rounds[2], band, `orders:${day}`, 3);
-        const level = ['A1', 'A2', 'B1'][band];
-        if (st.n < st.asks.length) {
-          const want = st.asks[st.n], anyBtn = btn(m, /Cái nào cũng được/);
-          if (!anyBtn) return false;
-          const ok = lucky(level);
-          st.total++; if (ok) st.right++;
-          spend('questions', COST.type);
-          const cards = [...m.querySelectorAll('.card:not(:disabled)')];
-          const give = () => btn(m, /^Đưa/)?.click();
-          if (want.any ? ok : !ok) return anyBtn.click(), true;
-          if (want.any) { cards[0]?.click(); give(); return true; }
-          for (const id of want.exact) cards.find((c) => (id.includes(' ') ? c.textContent.includes(id) : new RegExp(` ${id}$`).test(c.textContent.trim())))?.click();
-          give();
-          return true;
-        }
-        const o = st.orders[st.n - st.asks.length];
-        if (!o) return false;
-        const right = o.choices.find((d) => storeG.says(st.rounds[2], o, d)), wrong = o.choices.filter((d) => d !== right);
-        const ok = lucky(level) || !wrong.length;
+        const on = btn(m, /^(Bỏ qua lượt mẫu|Tiếp tục →)/);
+        if (on) return on.click(), true;
+        const right = told(m), ok = lucky(['A1', 'A2', 'B1'][Math.min(2, Math.max(0, lvNow() - 1))]);
+        if (!right) return false;
         st.total++; if (ok) st.right++;
-        spend('questions', COST.pick);
-        const text = storeG.noun(ok ? right : any(wrong), o.kind);
-        const b = [...m.querySelectorAll('button')].find((x) => !x.disabled && x.textContent.trim() === text);
-        if (!b) return false;
-        b.click();
+        spend('questions', COST.type);
+        if (right.say) {
+          const words = [...m.querySelectorAll('.row.wrap button.ghost:not(:disabled)')];
+          return (words.find((b) => (b.textContent === right.say) === ok) ?? words[0]).click(), true;
+        }
+        const anyBtn = btn(m, /Cái nào cũng được/), want = right.want;
+        if (want.any ? ok : !ok) return anyBtn.click(), true;
+        const card = (id) => m.querySelector(`.card[data-id="${id}"]`);
+        if (want.any) card([...m.querySelectorAll('.card:not(:disabled)')].map((c) => c.dataset.id).find((id) => !want.any.includes(id)))?.click();
+        else for (const id of want.exact) card(id)?.click();
+        (btn(m, /^Đưa/) ?? anyBtn).click();
         return true;
       },
       'Momo làm theo lời': (m, st) => {
-        const on = btn(m, /^(Gọi Momo →|Tiếp tục →)/);
+        const on = btn(m, /^(Bỏ qua lượt mẫu|Tiếp tục →)/);
         if (on) { if (/Tiếp tục/.test(on.textContent)) { st.n++; st.tried = 0; } return on.click(), true; }
         const typing = btn(m, /^⌨️ Tự gõ/);
         if (typing) return typing.click(), true;
         const input = m.querySelector('input:not(:disabled)');
         if (!input) return false;
-        const lv = lvNow(), line = momoG.model(momoG.makeTask(`momo:${day}:${st.n}`, lv <= 1 ? 0 : lv === 2 ? 1 : 2));
+        const lv = lvNow(), line = told(m);
         const ok = st.tried ? true : lucky(['A1', 'A2', 'B1'][lv <= 1 ? 0 : lv === 2 ? 1 : 2]);
         if (!st.tried) { st.total++; if (ok) st.right++; }
         st.tried++;
@@ -588,7 +579,7 @@ window.__persona = async function (cfg) {
         if (typing) return typing.click(), true;
         const input = m.querySelector('input:not(:disabled)'), send = btn(m, /^Ghi vào nhật ký/);
         if (!input || !send) return false;
-        const sample = journalG.todaysQuestion(day, lvNow(), g.save.journal).sample;
+        const sample = told(m);
         const ok = st.tried ? true : lucky(LV[Math.max(1, Math.min(lvNow(), 4))]);
         if (!st.tried) { st.total++; if (ok) st.right++; }
         st.tried++;
@@ -621,7 +612,7 @@ window.__persona = async function (cfg) {
         st.i ??= 0;
         const x = st.list[st.i];
         if (m) {
-          if (btn(m, /^Tuyệt/)) { btn(m, /^Tuyệt/).click(); st.done = true; return true; }
+          if (btn(m, /^(Tuyệt|Về đảo)/)) { btn(m, /^(Tuyệt|Về đảo)/).click(); st.done = true; return true; }
           if (btn(m, /^Đã nhớ/)) { spend('talk', COST.line * 2); btn(m, /^Đã nhớ/).click(); st.told = true; return true; }
           if (btn(m, /^Tiếp tục →/)) { btn(m, /^Tiếp tục →/).click(); st.i++; st.told = false; st.tried = 0; return true; }
           const input = m.querySelector('input[type=text]:not(:disabled)'), chips = () => [...m.querySelectorAll('.row.chips button:not(:disabled)')];
@@ -631,7 +622,8 @@ window.__persona = async function (cfg) {
           st.tried++;
           spend('questions', COST.type * 2);
           if (input) { input.value = ok ? x.told : x.said; enter(input); return true; }
-          [...m.querySelectorAll('.built button')].forEach((b) => b.click());
+          // the row is drawn again after every press
+          for (let k = 0; k < 40 && m.querySelector('.built button'); k++) m.querySelector('.built button').click();
           if (ok) for (const piece of daily.loosePieces(x.told, g.WORDS)) chips().find((b) => b.textContent === piece)?.click();
           else for (let k = 0; k < 30 && chips().length; k++) chips()[chips().length - 1].click();
           return true;
@@ -644,14 +636,14 @@ window.__persona = async function (cfg) {
         st.lost ??= lostG.makeLost(day, lvNow(), lostUi.lostSpots({ save: g.save }));
         const name = (s) => lostC.LOST_PLACES[s].name, level = lvNow() >= 3 ? 'B1' : 'A1';
         if (m) {
-          if (btn(m, /^Tuyệt/)) { btn(m, /^Tuyệt/).click(); st.done = true; return true; }
+          if (btn(m, /^(Tuyệt|Về đảo)/)) { btn(m, /^(Tuyệt|Về đảo)/).click(); st.done = true; return true; }
           const ways = [...m.querySelectorAll('.option:not(:disabled)')].filter((b) => /^Follow me/.test(b.textContent));
           if (ways.length) {
             const ok = st.asked ? true : lucky(level);
             if (!st.asked) { st.total++; if (ok) st.right++; }
             st.asked = true;
             spend('questions', COST.pick + COST.line);
-            const right = ways.find((b) => b.textContent === `Follow me. We are going to ${name(st.lost.home)}.`);
+            const right = ways.find((b) => b.textContent.startsWith(`Follow me. We are going to ${name(st.lost.home)}.`));
             (ok ? right : any(ways.filter((b) => b !== right))).click();
             return true;
           }
@@ -680,7 +672,7 @@ window.__persona = async function (cfg) {
         st.plan ??= ['n_pip', ...k.suspects.slice(0, 2).map((s) => s.id), ...new Set(k.clues.map((c) => c.from).filter((id) => id !== 'n_pip' && !k.suspects.slice(0, 2).some((s) => s.id === id))), 'n_pip'];
         st.at ??= 0;
         if (m) {
-          if (btn(m, /^Tuyệt/)) { btn(m, /^Tuyệt/).click(); st.done = true; return true; }
+          if (btn(m, /^(Tuyệt|Về đảo)/)) { btn(m, /^(Tuyệt|Về đảo)/).click(); st.done = true; return true; }
           const rows = [...m.querySelectorAll('.row.chips')];
           const who = st.plan[st.at];
           // the last visit to Pip: name the culprit
@@ -696,7 +688,7 @@ window.__persona = async function (cfg) {
           }
           // a suspect: ask where they were, building the question from A2 up
           if (k.suspects.some((s) => s.id === who) && rows.length && !st.askedHere) {
-            if (rows.length === 1) { rows[0].querySelector('button').click(); spend('talk', COST.line); if (lv < 2) st.askedHere = true; return true; }
+            if (rows.length === 1) { rows[0].querySelector('button').click(); spend('talk', COST.line); if (!m.querySelector('.pieces')) st.askedHere = true; return true; }
             const bank = () => [...rows.at(-1).querySelectorAll('button:not(:disabled)')];
             const question = mysteryG.questionFor('place', lv);
             const ok = st.built ? true : lucky('A2');
@@ -722,10 +714,10 @@ window.__persona = async function (cfg) {
         return true;
       },
     });
-    const [marketG, marketUi, guestG, kitchenC, kitchenUi, dailyG, jobsG] = await Promise.all(['game/market', 'ui/market', 'game/guest', 'content/kitchen', 'ui/kitchen', 'game/daily', 'game/jobs'].map((p) => import(`/src/${p}.ts`)));
+    const [marketG, marketUi, guestG, kitchenC, kitchenUi, dailyG] = await Promise.all(['game/market', 'ui/market', 'game/guest', 'content/kitchen', 'ui/kitchen', 'game/daily'].map((p) => import(`/src/${p}.ts`)));
     const fetchWord = async (id) => { const p = g.world.wordPositions().find((w) => w.id === id); go(p.x, p.z, 0.8); return press(); };
     const otherThing = (id) => { const w = g.WORDS.find((x) => x.id === id); return any(g.world.wordPositions().filter((p) => p.id !== id && p.zone === w.zone && g.save.awakened.includes(p.id)))?.id ?? id; };
-    const settled = (m, st) => { const b = m && btn(m, /^Tuyệt/); if (b) { b.click(); st.done = true; } return !!b; };
+    const settled = (m, st) => { const b = m && btn(m, /^(Tuyệt|Về đảo)/); if (b) { b.click(); st.done = true; } return !!b; };
     const lookAt = (id) => g.WORDS.find((w) => w.id === id).level;
     Object.assign(PLAY, {
       'Chợ phiên': (m, st) => {
@@ -769,16 +761,15 @@ window.__persona = async function (cfg) {
         if (settled(m, st)) return true;
         if (m) return m.querySelector('.x')?.click(), true;
         const n = +(tracker().textContent.match(/\((\d+)\/\d+\)/)?.[1] ?? 0);
-        const text = window.__said.findLast((t) => t.startsWith('Good morning'));
-        if (!n || !text) return false;
-        const line = text.split(/(?=First,|Then,|After that,|Finally,)/)[n], key = `t${n}`;
+        if (!n) return false;
+        st.news ??= (await import('/src/ui/radio.ts')).bulletinToday({ words: g.WORDS, save: g.save, npcs: people }, day);
+        const x = st.news.tasks[n - 1], key = `t${n}`;
         const ok = st[key] ? true : lucky(LV[Math.min(3, Math.max(1, lvNow()))]);
         if (!st[key]) { st.total++; if (ok) st.right++; spend('talk', COST.line * 2); }
         st[key] = 1;
-        let x;
-        if ((x = line.match(/say hello to (.+)\./))) await meet(ok ? people.find((p) => p.name === x[1]).id : any(people.filter((p) => p.name !== x[1] && g.world.unlocked.has(layout.zoneAt(...g.SPOT_POS[p.spot])))).id);
-        else if ((x = line.match(/find the (.+)\./))) { const id = g.WORDS.find((w) => w.en === x[1] && w.zone).id; await fetchWord(ok ? id : otherThing(id)); }
-        else { const name = [...line.matchAll(/go to ([^.:]+)/g)].at(-1)[1]; toSpot(jobsG.PLACES.find((p) => p[1] === name)[0]); await sleep(300); }
+        if (x.kind === 'talk') await meet(ok ? x.npc : any(people.filter((p) => p.id !== x.npc && g.world.unlocked.has(layout.zoneAt(...g.SPOT_POS[p.spot])))).id);
+        else if (x.kind === 'touch') await fetchWord(ok ? x.wordId : otherThing(x.wordId));
+        else { toSpot(x.spot); await sleep(300); }
         await sleep(150);
         return true;
       },
@@ -800,6 +791,7 @@ window.__persona = async function (cfg) {
           if (!st[key]) { st.total++; if (ok) st.right++; }
           st[key] = 1;
           spend('questions', COST.type * 2);
+          for (let k = 0; k < 40 && m.querySelector('.say .built button'); k++) m.querySelector('.say .built button').click();
           if (ok) for (const piece of dailyG.loosePieces(sentence, g.WORDS)) chips().find((b) => b.textContent === piece)?.click();
           else for (let k = 0; k < 30 && chips().length; k++) chips().at(-1).click();
           return true;
@@ -816,7 +808,7 @@ window.__persona = async function (cfg) {
           return true;
         }
         const ask = [...m.querySelectorAll('button.option:not(:disabled)')];
-        if (ask.length && (st.asked ?? 0) < 4) { st.asked = (st.asked ?? 0) + 1; spend('talk', COST.line); ask[0].click(); return true; }
+        if (ask.length && ((st.asked ?? 0) < 4 || !btn(m, /Gợi ý cho/))) { st.asked = (st.asked ?? 0) + 1; spend('talk', COST.line); ask[0].click(); return true; }
         const tab = btn(m, /Gợi ý/);
         if (tab) return tab.click(), true;
         return false;

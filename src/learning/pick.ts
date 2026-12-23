@@ -4,6 +4,7 @@
  */
 import type { Level, Word } from '../content/types';
 import type { SaveData } from '../core/save';
+import { FIRST_WORDS } from '../content/words';
 import { levelIndex } from './proficiency';
 
 /** Why a word is worth asking about now. Bigger is more useful; unseen words score lowest. */
@@ -37,10 +38,12 @@ export function pickWords(s: SaveData, words: readonly Word[], lv: Level, n: num
   const { fit = () => true, rand = Math.random, now = new Date(), fresh = 0.2 } = opts;
   const top = Math.max(1, levelIndex(lv));
   const usable = words.filter(fit);
+  // the words a beginner needs first are likelier, never certain: two days should differ
+  const early = (w: Word) => { const i = levelIndex(lv) === 0 ? FIRST_WORDS.indexOf(w.id) : -1; return i < 0 ? 0 : 0.6 * (1 - i / FIRST_WORDS.length); };
   // a little chance keeps two rounds in a row from being the same list
   const seen = usable.filter((w) => s.cards[w.id]).map((w) => ({ w, k: need(s, w, now) + rand() * 1.5 })).sort((a, b) => b.k - a.k).map((x) => x.w);
   const unseen = usable.filter((w) => !s.cards[w.id] && levelIndex(w.level) <= top)
-    .map((w) => ({ w, k: (levelIndex(lv) === 0 ? -1 : 1) * levelIndex(w.level) + rand() })).sort((a, b) => b.k - a.k).map((x) => x.w);
+    .map((w) => ({ w, k: (levelIndex(lv) === 0 ? -1 : 1) * levelIndex(w.level) + rand() + early(w) })).sort((a, b) => b.k - a.k).map((x) => x.w);
   const wantNew = Math.min(unseen.length, Math.max(Math.round(n * fresh), n - seen.length));
   const out = [...seen.slice(0, n - wantNew), ...unseen.slice(0, wantNew)];
   for (let i = out.length - 1; i > 0; i--) {

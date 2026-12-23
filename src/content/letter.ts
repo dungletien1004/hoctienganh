@@ -8,7 +8,7 @@ export const LETTER: Line[] = [
   l('I am far away from you now.', 'Bây giờ tôi đang ở rất xa bạn.'),
   l('I like the sea and honey cake.', 'Tôi thích biển và bánh mật ong.'),
   l('This island is my home.', 'Hòn đảo này là nhà của tôi.'),
-  l('Every morning, I think about the harbor.', 'Sáng nào tôi cũng nghĩ về bến cảng.'),
+  l('Every morning, I think about the harbour.', 'Sáng nào tôi cũng nghĩ về bến cảng.'),
   l('Old Nana made tea for me every day.', 'Ngày trước, hôm nào bà Nana cũng pha trà cho tôi.'),
   l('My sister reads many books.', 'Chị tôi đọc rất nhiều sách.'),
   l('One night, I took the last boat and left.', 'Một đêm nọ, tôi lên chuyến thuyền cuối và ra đi.'),
@@ -55,4 +55,18 @@ export const GAPS_AFTER: [string, string, string][] = [
   ['knew', 'knowing', 'known'], ['said', 'say', 'says'], ['an', 'a', 'two'], ['started', 'start', 'starting'],
   ['pretends', 'pretend', 'pretending'], ['questions', 'question', 'question\'s'], ['teaches', 'teach', 'teaching'],
   ['argue', 'argues', 'arguing'], ['was', 'were', 'be'], ['am', 'is', 'are'], ['will', 'are', 'did'],
+];
+
+/** Why the hidden word is the right one, in plain words; one for each entry of GAPS and of GAPS_AFTER. */
+export const WHY: string[] = [
+  '“My name” là một thứ nên “start” thêm “s”.', 'I luôn đi với “am”.', 'Biển thì ai cũng biết là biển nào, nên dùng “the”.', '“This island” là một hòn đảo nên đi với “is”.',
+  'Người viết nói tới đúng bến cảng của đảo này, nên dùng “the”.', 'Chuyện ngày trước: “make” đổi thành “made”.', '“My sister” là một người nên “read” thêm “s”.',
+  'Chuyện đã qua: “take” đổi thành “took”.', 'Chuyện đã qua, đi với “I”: “was”.', 'Chuyện đã qua: “want” thêm “ed”.', '“The words” là nhiều từ nên đi với “are”.',
+  '“Every word” là từng từ một, nên “make” thêm “s”.', '“have been waiting” = đã và vẫn đang chờ.', 'Sau “for” là từ thêm -ing: “for coming back”.',
+];
+export const WHY_AFTER: string[] = [
+  'Chuyện hôm qua: “bring” đổi thành “brought”.', 'Một ánh đèn, và “light” không bắt đầu bằng a, e, i, o, u, nên dùng “a”.', 'Hai tách nên “cup” thêm “s”.',
+  'Chuyện đã qua: “know” đổi thành “knew”.', 'Chuyện đã qua: “say” đổi thành “said”.', '“Enormous” bắt đầu bằng chữ e nên dùng “an”.', '“has started” = đã cho chạy rồi.',
+  '“Captain Marlo” là một người nên “pretend” thêm “s”.', '“Many” là nhiều nên “question” thêm “s”.', '“My sister” là một người, nên “teach” thêm “es”.',
+  'Sau “we”, từ “argue” giữ nguyên.', 'Chuyện đã qua, nói về một thứ (home): “was”.', 'I luôn đi với “am”.', 'Chuyện sẽ xảy ra nếu bạn ghé: “will find”.',
 ];

@@ -1,10 +1,12 @@
 /** The Fog Tower at the lighthouse: choose a door, answer, climb; see how high one run can go. */
-import { CHARMS, heartsFor, atLanding, doors, newClimb, offerCharms, pass, takeCharm, type Door, type Room } from '../game/tower';
+import { CHARMS, gentle, heartsFor, atLanding, doors, newClimb, offerCharms, pass, takeCharm, type Door, type Room } from '../game/tower';
 import { firstToday } from '../game/daily';
 import { canSpeak, sfx } from '../audio/audio';
 import { h, modal, toast } from './dom';
 import { level, speakButton, type Ctx } from './context';
-import { ask, challengeFor, record } from './challenge';
+import { ask, challengeFor, practice, record } from './challenge';
+import { easeRow } from './howto';
+import { ABOUT, easeOf } from '../game/daily';
 import { finish, today } from './daily';
 import { LEVEL_NAMES } from './panels';
 
@@ -12,8 +14,9 @@ const ROOM: Record<Room, [string, string]> = {
   ear: ['👂', 'Nghe'], meaning: ['📖', 'Hiểu nghĩa'], write: ['✍️', 'Tự viết'], context: ['🧩', 'Điền vào câu'], grammar: ['⚙️', 'Ngữ pháp'],
 };
 
-export function towerGame(c: Ctx) {
-  today(c);
+export function towerGame(own: Ctx) {
+  today(own);
+  const c: Ctx = { ...own, shift: easeOf('tower') };
   const base = level(c);
   const climb = newClimb(base), HEARTS = heartsFor(base);
   const best = c.save.tower.best;
@@ -30,7 +33,7 @@ export function towerGame(c: Ctx) {
     c.commit();
     return pay;
   };
-  const m = modal('🏰 Tháp Sương', { wide: true, onClose: settle });
+  const m = modal(ABOUT.tower.name, { wide: true, onClose: settle });
   const wait = (build: (next: () => void) => (Node | string)[]) => new Promise<void>((next) => m.body.replaceChildren(...build(next)));
 
   const status = () => h('div', { class: 'tower-status' },
@@ -55,7 +58,8 @@ export function towerGame(c: Ctx) {
       h('div', { class: 'instruction' }, 'Chọn một cánh cửa'),
       ...list.map((d) => h('button', { class: `option quest door${d.climb === 2 ? ' hard' : ''}`, onclick: () => resolve(d) },
         h('span', {}, `${ROOM[d.room][0]} ${ROOM[d.room][1]}`),
-        h('small', {}, `${climb.again?.id === d.id ? '🔁 Câu vừa sai, thử lại · ' : ''}${LEVEL_NAMES[d.level]} · lên ${d.climb} tầng${d.climb === 2 ? ' · khó hơn' : ''}`))))));
+        h('small', {}, `${climb.again?.id === d.id ? '🔁 Câu vừa sai, thử lại · ' : ''}${LEVEL_NAMES[d.level]} · lên ${d.climb} tầng${d.climb === 2 ? ' · khó hơn' : ''}`))))),
+      climb.height ? h('button', { class: 'ghost small tower-stop', onclick: () => stop() }, '🏁 Dừng ở đây, xem kết quả') : '');
     m.body.querySelector<HTMLElement>('.door')?.focus();
   });
 
@@ -67,18 +71,24 @@ export function towerGame(c: Ctx) {
       next();
     } }, h('span', {}, `${CHARMS[id].icon} ${CHARMS[id].name}`), h('small', {}, CHARMS[id].what))))]);
 
+  let stop = () => {};
+  const stopped = new Promise<null>((done) => { stop = () => done(null); });
+
   const run = async () => {
     await wait((next) => [
       h('div', { class: 'big-icon' }, '🏰'),
-      h('p', { class: 'prompt' }, `Leo cao nhất có thể, bạn có ${HEARTS === 3 ? 'ba' : 'năm'} mạng.`),
-      h('p', {}, 'Mỗi tầng có hai cửa: cửa vừa sức lên một tầng, cửa khó hơn lên hai tầng. Cứ năm tầng có chỗ nghỉ để lấy một món giúp sức.'),
+      h('p', { class: 'prompt' }, gentle(base) && best < 5 ? 'Thử leo lên tầng 5 nhé!' : `Leo cao nhất có thể, bạn có ${HEARTS} tim.`),
+      h('p', {}, `Chọn một cửa rồi trả lời: cửa vừa sức lên 1 tầng, cửa khó lên 2 tầng. ${gentle(base) ? `Ba tầng đầu sai không mất tim, sau đó bạn có ${HEARTS} tim.` : 'Sai thì mất một tim.'}`),
+      h('p', { class: 'hint' }, 'Cứ 5 tầng có chỗ nghỉ để lấy một món giúp sức.'),
       h('p', { class: 'vi' }, best ? `Kỷ lục của bạn: tầng ${best}.` : 'Dừng lúc nào cũng được, độ cao vẫn được giữ.'),
-      h('button', { class: 'primary', onclick: next }, 'Leo thôi →')]);
+      easeRow(own, 'tower'),
+      h('button', { class: 'primary', onclick: () => { if (easeOf('tower') === (c.shift ?? 0)) return next(); m.close(); towerGame(own); } }, 'Leo thôi →')]);
     while (!over) {
       const list = doors(c.save, climb, shelf, base);
       if (!list.length) break;
-      const door = await Promise.race([choose(list), m.closed]);
-      if (!door || over) return;
+      const door = await Promise.race([choose(list), m.closed, stopped]);
+      if (over) return;
+      if (!door) break;
       let ch = challengeFor(c, door.id, door.kind)!;
       if (climb.lantern && ch.options && ch.options.length > 2) {
         const drop = ch.options.find((o) => o.value !== ch.answer)!;
@@ -91,6 +101,7 @@ export function towerGame(c: Ctx) {
       if (firstToday(c.save.games, `tower:${door.id}`)) record(c, ch, { ...r, hinted: r.hinted || lit });
       const outcome = pass(climb, door, r.ok, base);
       if (outcome === 'shielded') toast('🛡️ Khiên đỡ cho bạn một lần!');
+      if (outcome === 'spared') toast('🌱 Ba tầng đầu sai không mất tim.');
       if (climb.height > best && best && climb.height - door.climb <= best && r.ok) { sfx.quest(); toast(`🏆 Kỷ lục mới: tầng ${climb.height}!`); }
       c.commit();
       if (outcome === 'over') break;
@@ -107,8 +118,9 @@ export function towerGame(c: Ctx) {
       missed.length ? h('div', { class: 'answers' }, h('div', { class: 'instruction' }, 'Những chỗ Sương níu bạn lại'),
         ...missed.map(({ w, d }) => h('div', { class: 'error-note' }, w ? h('b', {}, `${w.en} = ${w.vi} `) : h('b', {}, d!.prompt.replace(/_+/, d!.answer)),
           w ? speakButton(c, w.en) : '', h('div', { class: 'why' }, w ? w.ex : d!.explainVi)))) : '',
-      h('div', { class: 'row' },
-        h('button', { class: 'primary', onclick: () => { m.close(); towerGame(c); } }, 'Leo lại'),
+      h('div', { class: 'ending-go' },
+        missed.length ? h('button', { class: 'primary', onclick: () => { m.close(); void practice(c, '🔁 Luyện câu vừa trượt', climb.missed.slice(0, 8), { summary: true }).then(() => c.commit()); } }, `🔁 Luyện ${Math.min(8, missed.length)} câu vừa trượt`) : '',
+        h('button', { class: missed.length ? 'ghost' : 'primary', onclick: () => { m.close(); towerGame(own); } }, 'Leo lại'),
         h('button', { class: 'ghost', onclick: m.close }, 'Về đảo')));
   };
   void run();

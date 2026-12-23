@@ -24,6 +24,8 @@ export const HEARTS = 3;
 export const GENTLE_HEARTS = 5;
 export const gentle = (base: Level) => levelIndex(base) <= levelIndex('A1');
 export const LANDING = 5;
+/** floors at the foot of the tower where a beginner's miss costs nothing */
+export const SAFE_FLOORS = 3;
 
 export interface Climb {
   height: number;
@@ -37,9 +39,11 @@ export interface Climb {
   landing: number;
   /** a door missed a moment ago and just explained: the next plain door asks it again. Beginners only */
   again: Door | null;
+  /** misses in a row: after two of them the next plain door is about something known well */
+  slips: number;
 }
 export const heartsFor = (base?: Level) => (base && gentle(base) ? GENTLE_HEARTS : HEARTS);
-export const newClimb = (base?: Level): Climb => ({ again: null, height: 0, hearts: heartsFor(base), shield: 0, lantern: 0, used: [], missed: [], landing: LANDING });
+export const newClimb = (base?: Level): Climb => ({ slips: 0, again: null, height: 0, hearts: heartsFor(base), shield: 0, lantern: 0, used: [], missed: [], landing: LANDING });
 
 /** The ordinary door's level: starts one below the player's own and rises one step every eight floors. */
 export function floorLevel(height: number, base: Level): Level {
@@ -77,7 +81,9 @@ export function doors(s: SaveData, climb: Climb, shelf: Shelf, base: Level, rand
   // the first floors of a beginner's climb are about words already met, to be recognised and not written
   else if (gentle(base) && climb.height < LANDING) {
     const met = shelf.words.filter((w) => s.cards[w.id] && !climb.used.includes(w.id) && levelIndex(w.level) <= levelIndex(plain) + 1);
-    const word = met[Math.floor(rand() * met.length)];
+    const sure = [...met].sort((a, b) => s.cards[b.id].stability - s.cards[a.id].stability).slice(0, 5);
+    const from = climb.slips >= 2 ? sure : met;
+    const word = from[Math.floor(rand() * from.length)];
     const room: Room = shelf.voice && rand() < 0.5 ? 'ear' : 'meaning';
     if (word) out.push({ room, level: word.level, climb: 1, id: word.id, kind: KIND[room] });
   }
@@ -94,7 +100,7 @@ export function doors(s: SaveData, climb: Climb, shelf: Shelf, base: Level, rand
   return out;
 }
 
-export type Outcome = 'up' | 'shielded' | 'hurt' | 'over';
+export type Outcome = 'up' | 'shielded' | 'spared' | 'hurt' | 'over';
 
 /** Going through a door. A miss costs a heart and leaves the climber where they stand. */
 export function pass(climb: Climb, door: Door, ok: boolean, base?: Level): Outcome {
@@ -104,9 +110,12 @@ export function pass(climb: Climb, door: Door, ok: boolean, base?: Level): Outco
   if (climb.lantern > 0) climb.lantern--;
   if (ok) {
     climb.height += door.climb;
+    climb.slips = 0;
     return 'up';
   }
   if (!climb.missed.includes(door.id)) climb.missed.push(door.id);
+  climb.slips++;
+  if (base && gentle(base) && climb.height < SAFE_FLOORS) return 'spared';
   if (climb.shield > 0) {
     climb.shield--;
     return 'shielded';

@@ -4,6 +4,8 @@ export type Form = 'future' | 'now' | 'past' | 'just' | 'notYet' | 'about' | 'ov
 export interface Act {
   who: string;
   whoVi: string;
+  /** the work itself: "làm bánh" */
+  doingVi: string;
   /** what can be seen before, during and after */
   before: string; during: string; after: string;
   forms: Partial<Record<Form, string>>;
@@ -18,14 +20,14 @@ const ROWS: Row[] = [
   ['Pip', 'Pip', ['🚪🪣', '👦🖌️', '🚪✨'], 'painting the door', 'paint the door', 'painted the door', 'painted the door', 'sơn cửa'],
   ['Suri', 'Suri', ['🐟🐟🐟', '👩🐟📦', '📦📦'], 'packing the fish', 'pack the fish', 'packed the fish', 'packed the fish', 'đóng thùng cá'],
   ['Rosa', 'Rosa', ['🌳🍎', '👩‍🌾🍎', '🧺🍎'], 'picking the apples', 'pick the apples', 'picked the apples', 'picked the apples', 'hái táo'],
-  ['Fern', 'Fern', ['🪵🪵', '🧔🪵💨', '🔥'], 'building a fire', 'build a fire', 'built a fire', 'built a fire', 'nhóm lửa'],
+  ['Fern', 'Fern', ['🪵🪵', '👩🪵💨', '🔥'], 'building a fire', 'build a fire', 'built a fire', 'built a fire', 'nhóm lửa'],
   ['Mr. Quill', 'Thầy Quill', ['📄🖋️', '👨‍🏫✍️', '✉️'], 'writing a letter', 'write a letter', 'wrote a letter', 'written a letter', 'viết thư'],
   ['Old Bram', 'Cụ Bram', ['🕰️❌', '👴🔧', '🕰️✅'], 'repairing the clock', 'repair the clock', 'repaired the clock', 'repaired the clock', 'sửa đồng hồ'],
   ['The cat', 'Con mèo', ['🥛', '🐈🥛', '🐈💤'], 'drinking the milk', 'drink the milk', 'drank the milk', 'drunk the milk', 'uống sữa'],
 ];
 
 export const ACTS: Act[] = ROWS.map(([who, whoVi, [before, during, after], ing, base, past, participle, vi]) => ({
-  who, whoVi, before, during, after,
+  who, whoVi, doingVi: vi, before, during, after,
   forms: {
     future: `is going to ${base}`, now: `is ${ing}`, past, just: `has just ${participle}`, notYet: `hasn’t ${participle} yet`, about: `is about to ${base}`,
     // a ferry does not go on leaving for half an hour

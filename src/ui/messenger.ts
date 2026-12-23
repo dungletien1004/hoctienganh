@@ -1,12 +1,14 @@
+import type { Line } from '../content/types';
 import { SPOT_POS, zoneAt } from '../world/layout';
-import { CARRIED, sameReport, todaysMessages } from '../game/messenger';
-import { firstToday, loosePieces, seeded, shuffled } from '../game/daily';
+import { accepts, CARRIED, markReport, todaysMessages } from '../game/messenger';
+import { firstToday, plain } from '../game/daily';
 import { applyAttempt, openZones } from '../game/rules';
 import { levelIndex } from '../learning/proficiency';
 import { sfx } from '../audio/audio';
 import { h, modal, onEnter, toast } from './dom';
-import { level, speak, speakButton, viMode, type Ctx } from './context';
-import type { Activity, Host } from './activity';
+import { level, lineEl, speak, viMode, type Ctx } from './context';
+import { mixed, person, piecesEl, slim, withZone } from './walk';
+import type { Activity, Host, Missed } from './activity';
 
 const reach = (c: Ctx) => { const open = openZones(c.save); return new Set(c.npcs.filter((n) => { const z = zoneAt(...SPOT_POS[n.spot]); return !z || open.has(z); }).map((n) => n.id)); };
 export const canCarry = (c: Ctx) => todaysMessages('2027-01-01', levelIndex(level(c)), reach(c)).length === CARRIED;
@@ -15,17 +17,19 @@ export function messengerActivity(c: Ctx, day: string, host: Host): Activity {
   const lv = levelIndex(level(c));
   const list = todaysMessages(day, lv, reach(c));
   const npc = (id: string) => c.npcs.find((n) => n.id === id)!;
+  const where = (id: string) => withZone(npc(id).name, npc(id).spot);
+  const missed: Missed[] = [];
   let at = 0, heard = false, right = 0;
   const now = () => list[at];
+  const original = (): Line => ({ en: now().said, vi: now().saidVi });
 
   const hear = () => {
-    const x = now(), who = npc(x.from);
-    const m = modal(`💬 ${who.name}`);
+    const x = now(), m = modal(`💬 ${npc(x.from).name}`);
     speak(c, x.said);
-    const vi = h('div', { class: 'vi' }, x.saidVi);
-    vi.hidden = viMode(c) !== 'show';
-    m.body.append(h('div', { class: 'line' }, h('div', { class: 'en' }, speakButton(c, x.said), h('span', {}, `“${x.said}”`)), vi),
-      h('p', {}, `Nhớ lấy, rồi tới kể lại cho ${npc(x.to).name}. Quên thì quay lại nghe lần nữa.`),
+    m.body.append(lineEl(c, original()),
+      h('p', {}, `Nhớ lấy, rồi tới kể lại cho ${where(x.to)}. Quên thì ở đó cũng nghe lại được.`),
+      // the first message of a beginner is shown worked out
+      lv <= 1 && !at ? h('p', { class: 'hint' }, `Khi kể lại, bạn nói về ${npc(x.from).name}, nên đổi: ${x.why}.`) : '',
       h('button', { class: 'primary', onclick: m.close }, 'Đã nhớ →'));
     heard = true;
     host.redraw();
@@ -34,61 +38,80 @@ export function messengerActivity(c: Ctx, day: string, host: Host): Activity {
   const tell = () => {
     const x = now(), from = npc(x.from).name;
     const m = modal(`💬 ${npc(x.to).name}`);
-    const ask = `What did ${from} say?`;
-    speak(c, ask);
-    const note = h('div', { class: 'feedback', 'aria-live': 'polite' });
-    const area = h('div', {});
-    let bank = shuffled(loosePieces(x.told, c.words), seeded(`${day}:${x.id}`));
-    if (sameReport(bank.join(' '), x.told)) bank = [...bank.slice(1), bank[0]];
-    const picks: number[] = [];
-    let typing = lv >= 4, tries = 0, over = false;
-    const input = h('input', { type: 'text', 'aria-label': 'Kể lại', placeholder: `${from} …`, autocomplete: 'off' });
-    onEnter(input, () => send());
+    const ask: Line = { en: `What did ${from} say?`, vi: `${from} nói gì vậy?` };
+    speak(c, ask.en);
+    const note = h('div', { class: 'feedback', 'aria-live': 'polite' }), area = h('div', {});
+    const typing = lv >= 4, model = lv <= 1 && !at;
+    let hinted = model, over = false;
 
-    const draw = () => area.replaceChildren(...(typing
-      ? [h('div', { class: 'row' }, input, h('button', { class: 'primary', onclick: () => send() }, 'Kể lại'))]
-      : [h('div', { class: 'built' }, ...picks.map((k) => h('button', { class: 'ghost', onclick: () => { picks.splice(picks.indexOf(k), 1); draw(); } }, bank[k]))),
-        h('div', { class: 'row chips' }, ...bank.map((w, k) => h('button', { class: 'ghost', disabled: picks.includes(k), onclick: () => { picks.push(k); draw(); if (picks.length === bank.length) send(); } }, w)))]));
+    /** judges one try; true when the message got through */
+    const judge = (text: string, tries: number) => {
+      const ok = accepts(x, text);
+      if (tries === 1 && firstToday(c.save.games, `message:${x.id}`)) applyAttempt(c.save, { id: `message:${x.id}`, level: x.level, skill: typing ? 'writing' : 'grammar', ok, hinted, point: 'reported-speech', given: text, expected: x.told });
+      if (tries === 1) { if (ok) right++; else missed.push({ en: x.told, vi: x.toldVi, why: `Bạn kể: “${text}”. Cần đổi: ${x.why}.` }); }
+      if (ok) finish(true, text);
+      return ok;
+    };
 
-    function send() {
-      const text = typing ? input.value.trim() : picks.map((k) => bank[k]).join(' ');
-      if (!text || over) return;
-      const ok = sameReport(text, x.told);
-      if (tries++ === 0 && firstToday(c.save.games, `message:${x.id}`)) applyAttempt(c.save, { id: `message:${x.id}`, level: x.level, skill: typing ? 'writing' : 'grammar', ok, point: 'reported-speech', given: text, expected: x.told });
-      (ok ? sfx.good : sfx.bad)();
-      if (!ok && tries < 2) {
-        note.className = 'feedback bad';
-        note.replaceChildren(h('strong', {}, '🤔 Nghe chưa ổn'), h('div', { class: 'why' }, typing ? `Có thể còn cách nói khác đúng, nhưng thử để ý: ${x.why}` : 'Xếp lại nhé. Bạn đang kể lời của người khác.'));
-        picks.length = 0;
-        return draw();
-      }
+    const finish = (ok: boolean, text = '') => {
       over = true;
-      if (ok) right++;
+      (ok ? sfx.good : sfx.bad)();
       speak(c, x.told);
       area.replaceChildren();
+      m.body.querySelector('.again')?.remove();
       note.className = `feedback ${ok ? 'good' : 'bad'}`;
-      note.replaceChildren(h('strong', {}, ok ? '✨ Đưa lời đúng rồi!' : `Có thể nói: ${x.told}`), ok ? h('div', {}, x.told) : '', h('div', { class: 'vi' }, x.toldVi), h('div', { class: 'why' }, `“${x.said}” · ${x.why}`),
+      note.replaceChildren(h('strong', {}, ok ? '✨ Đưa lời đúng rồi!' : `Có thể nói: ${x.told}`),
+        ok ? h('div', {}, text) : '', ok && plain(text) !== plain(x.told) ? h('div', {}, `Cách khác: ${x.told}`) : '',
+        viMode(c) === 'english' && ok ? '' : h('div', { class: 'vi' }, x.toldVi), h('div', { class: 'why' }, `“${x.said}” · ${x.why}`),
         h('button', { class: 'primary', onclick: () => {
           m.close();
           at++;
           heard = false;
-          if (at >= list.length) return host.end(`Bạn đưa đúng ${right}/${list.length} lời nhắn.`, right >= 2);
+          if (at >= list.length) return host.end(`Bạn đưa đúng ngay ${right}/${list.length} lời nhắn.`, right >= 2, missed);
           host.redraw();
         } }, 'Tiếp tục →'));
       note.querySelector('button')!.focus();
-    }
-    draw();
-    m.body.append(h('div', { class: 'line' }, h('div', { class: 'en' }, speakButton(c, ask), h('span', {}, ask))), area, note);
+    };
+
+    if (typing) {
+      let tries = 0;
+      const input = h('input', { type: 'text', 'aria-label': 'Kể lại', placeholder: `${from} …`, autocomplete: 'off' });
+      const send = () => {
+        const text = input.value.trim();
+        if (!text || over || judge(text, ++tries)) return;
+        // a third try is the last: by then the words that do not fit have been pointed at twice
+        if (tries >= 3) return finish(false);
+        sfx.bad();
+        note.className = 'feedback bad';
+        const marks = markReport(x, text), off = marks.some((w) => !w.ok);
+        note.replaceChildren(h('strong', {}, off ? 'Gần rồi. Xem lại chỗ tô đỏ:' : 'Các từ này đều đúng, nhưng còn thiếu.'),
+          h('div', {}, ...marks.map((w) => h('span', { class: w.ok ? '' : 'told-wrong' }, `${w.text} `))),
+          h('div', { class: 'why' }, `Để ý: ${x.why}. Sửa ngay trong ô rồi gửi lại.`));
+        input.focus();
+      };
+      onEnter(input, send);
+      area.append(h('div', { class: 'row' }, input, h('button', { class: 'primary', onclick: send }, 'Kể lại')));
+    } else area.append(piecesEl({ sentence: x.told, bank: mixed(x.told, c.words, `${day}:${x.id}`), given: model ? 1 : 0, why: `Bạn đang kể lời của ${from}: ${x.why}.`, done: judge }));
+
+    m.body.append(lineEl(c, ask),
+      model ? h('div', { class: 'model' }, `${from}: “${x.said}”`, h('div', { class: 'why' }, `Đổi: ${x.why}. Từ đầu tiên mình đặt sẵn rồi.`)) : '',
+      area,
+      h('div', { class: 'again row' }, h('button', { class: 'ghost small', onclick: (e: Event) => {
+        hinted = true;
+        speak(c, x.said);
+        (e.currentTarget as HTMLElement).parentElement!.replaceChildren(lineEl(c, original()));
+      } }, `🔊 Nghe lại lời ${from} (tính là có gợi ý)`)),
+      note);
   };
 
-  toast(`💌 Tới gặp ${npc(now().from).name} để nhận lời nhắn đầu tiên.`, 4000);
+  const goal = () => person(npc(heard ? now().to : now().from).spot);
+  toast(`💌 Tới gặp ${where(now().from)} để nhận lời nhắn đầu tiên.`, 4000);
   return {
-    panel: () => [
-      h('b', {}, `💌 Người đưa lời (${at + 1}/${list.length})`),
-      h('div', {}, heard ? `Kể lại cho ${npc(now().to).name}.` : `Nghe ${npc(now().from).name} nhắn.`),
-      h('div', { class: 'row' }, h('button', { class: 'ghost small', onclick: host.quit }, 'Thôi')),
-    ],
-    marker: () => npc(heard ? now().to : now().from).spot,
+    panel: () => slim(`💌 Người đưa lời (${at + 1}/${list.length})`,
+      heard ? `💬 Kể lại cho ${where(now().to)}` : `👂 Nghe lời nhắn của ${where(now().from)}`,
+      h('button', { class: 'ghost small', onclick: host.quit }, 'Thôi')),
+    arrow: goal,
+    help: goal,
     talk(id) {
       if (id === now().from) hear();
       else if (heard && id === now().to) tell();

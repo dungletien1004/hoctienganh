@@ -52,13 +52,18 @@ export const PLACES: [SpotId, string, string][] = [
   ['cafe', 'the café', 'the place where Nana Bo makes tea and cakes'],
   ['barn', 'the barn', 'the big red building where the farm keeps its tools'],
   ['campfire', 'the campfire', 'the place in the forest where you can get warm'],
-  ['old_bridge', 'the old bridge', 'the way across the water near the forest'],
+  ['old_bridge', 'the old bridge', 'the place where you can cross the water near the forest'],
   ['clock_tower', 'the clock tower', 'the tall building that tells everyone the time'],
   ['lighthouse', 'the lighthouse', 'the tower that shows ships the way at night'],
-  ['fish_stall', 'the fish stall', 'the place at the harbor where Suri sells her catch'],
+  ['fish_stall', 'the fish stall', 'the place at the harbour where Suri sells her catch'],
   ['dock', 'the dock', 'the wooden path where boats stop'],
   ['apple_tree', 'the apple tree', 'the tree with red fruit on the farm'],
 ];
+export const placeSpot = (name: string): SpotId => PLACES.find((p) => p[1] === name)![0];
+export const SPOT_VI: Partial<Record<SpotId, string>> = {
+  library: 'thư viện', well: 'cái giếng', fountain: 'đài phun nước', cafe: 'quán cà phê', barn: 'nhà kho', campfire: 'đống lửa trại',
+  old_bridge: 'cây cầu cũ', clock_tower: 'tháp đồng hồ', lighthouse: 'ngọn hải đăng', fish_stall: 'sạp cá', dock: 'bến thuyền', apple_tree: 'cây táo',
+};
 const THINGS: [string, string][] = [['letter', 'lá thư'], ['parcel', 'gói hàng'], ['basket', 'cái giỏ'], ['map', 'tấm bản đồ'], ['key', 'chiếc chìa khoá']];
 
 export interface Errand { spot: SpotId; say: Line; }
@@ -78,6 +83,8 @@ const SOUND_ALIKE: [number, string, number, string][] = [
   [13, 'thirteen', 30, 'thirty'], [14, 'fourteen', 40, 'forty'], [15, 'fifteen', 50, 'fifty'],
   [16, 'sixteen', 60, 'sixty'], [17, 'seventeen', 70, 'seventy'], [18, 'eighteen', 80, 'eighty'], [19, 'nineteen', 90, 'ninety'],
 ];
+
+export const numberWord = (n: number) => SOUND_ALIKE.flatMap(([a, x, b, y]) => (n === a ? [x] : n === b ? [y] : []))[0] ?? String(n);
 
 export interface PriceQuestion { say: string; choices: number[]; answer: number }
 

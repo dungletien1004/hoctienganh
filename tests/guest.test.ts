@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { AXES, GUESTS, KINDS, OPTIONS } from '../src/content/guest';
 import { SPOTS, type SpotId } from '../src/content/types';
 import { WORDS } from '../src/content/words';
-import { complaint, fits, makeVisit, suggestion } from '../src/game/guest';
+import { complaint, fits, makeVisit, suggestion, talk } from '../src/game/guest';
 import { openZones } from '../src/game/rules';
 import { newSave } from '../src/core/save';
 import { SPOT_POS, zoneAt } from '../src/world/layout';
@@ -43,6 +43,22 @@ describe('the ferry guest', () => {
     expect(complaint(soup, [false, false]).en).toContain('that is hot');
     expect(complaint(salad, [true, false]).en).toContain('that is cold');
     for (const o of OPTIONS) if (o.kind === 'food') expect(o.say).not.toBe('You can eat sandwich.');
+  });
+
+  it('talks the long way round from B2 without using the plain word, and still in both languages', () => {
+    const plain = [[/\bcold\b/, /\bhot\b/], [/hungry\.|to eat/, /thirsty/], [/\bbusy\b/, /\bquiet\b/], [/no more water/, /love the water/], [/sit still/, /\bactive\b/], [/\balone\b/, /\bfriends\b/]];
+    KINDS.flatMap((k) => ([0, 1] as const).map((a) => [k, a] as const)).forEach(([kind, axis], i) => {
+      const hard = talk(kind, axis, 4), easy = talk(kind, axis, 1);
+      expect(hard.ask).not.toBe(easy.ask);
+      hard.answer.forEach((l, side) => {
+        expect(l.en.toLowerCase(), l.en).not.toMatch(plain[i][side]);
+        expect(l.vi.length).toBeGreaterThan(5);
+      });
+    });
+    const soup = OPTIONS.find((o) => o.name === 'soup')!;
+    expect(suggestion(soup, 1)).toBe('You can eat soup.');
+    expect(suggestion(soup, 3)).toBe('You can eat soup because it is hot.');
+    expect(suggestion(soup, 4)).toBe('You might want to eat soup, since it is hot.');
   });
 
   it('is played with at least the harbour and the village open', () => {

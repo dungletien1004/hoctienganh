@@ -28,12 +28,24 @@ export interface Challenge {
 }
 
 const SYNONYMS = [['mum', 'mother'], ['dad', 'father'], ['tree', 'plant'], ['sorry', 'apologise'], ['argument', 'quarrel'], ['say', 'speak'], ['nervous', 'worry'], ['cup', 'coffee'],
+  ['however', 'nevertheless'], ['regret', 'remorse'], ['grudge', 'resentment'], ['conceal', 'hide'], ['reliable', 'plausible'],
+  ['desolate', 'abandoned'], ['taciturn', 'laconic'], ['find', 'discover'], ['arrive', 'come'], ['thorough', 'meticulous'], ['mitigate', 'assuage'],
+  ['lugubrious', 'sonorous', 'wistful'], ['look', 'see'], ['carry', 'bring'], ['evening', 'night'], ['journey', 'adventure'], ['realise', 'recognise', 'discover'],
+  ['nervous', 'afraid', 'worry'], ['obstinate', 'steadfast'], ['forest', 'tree'], ['investigate', 'look into'], ['eventually', 'subsequently'], ['repair', 'restore'],
   ['boat', 'ship', 'ferry'], ['house', 'home'], ['road', 'street', 'path'], ['rock', 'stone'], ['happy', 'glad'], ['big', 'large', 'huge'], ['small', 'little', 'tiny'], ['shop', 'store'], ['begin', 'start'], ['talk', 'say', 'speak', 'tell']];
 
+/** the separate meanings in "đến, lại đây" or "đầu bếp; nấu ăn" */
+const senses = (w: Word) => w.vi.replace(/\(.*?\)/g, '').split(/[,;]/).map((s) => s.trim()).filter(Boolean);
+/** Two words that could both be the answer to the same question. */
+export function near(a: Word, b: Word): boolean {
+  const mine = senses(a);
+  return senses(b).some((s) => mine.includes(s)) || SYNONYMS.some((g) => g.includes(a.en) && g.includes(b.en));
+}
+
 export function distractors(word: Word, pool: readonly Word[], n: number, rnd = Math.random): Word[] {
-  const alike = SYNONYMS.filter((g) => g.includes(word.en)).flat();
-  const others = pool.filter((w) => w.id !== word.id && w.vi !== word.vi && w.en !== word.en && !alike.includes(w.en));
-  const same = shuffle(others.filter((w) => w.topic === word.topic), rnd);
+  const others = pool.filter((w) => w.id !== word.id && w.en !== word.en && !near(word, w));
+  // a beginner choosing between "small", "busy" and "ubiquitous" is only tested on words they have never seen
+  const same = shuffle(others.filter((w) => w.topic === word.topic && Math.abs(levelIndex(w.level) - levelIndex(word.level)) <= 1), rnd);
   const rest = shuffle(others.filter((w) => w.topic !== word.topic && Math.abs(levelIndex(w.level) - levelIndex(word.level)) <= 1), rnd);
   return [...same, ...rest, ...shuffle(others, rnd)].filter((w, i, a) => a.indexOf(w) === i).slice(0, n);
 }
@@ -69,14 +81,19 @@ export function wordChallenge(word: Word, pool: readonly Word[], stage: number, 
 
   const base = { id: word.id, kind, skill: SKILL_OF[kind], level: word.level, word, answer: word.en };
   const choices = () => shuffle([word, ...distractors(word, pool, 3, rnd)], rnd);
+  // a picture beside one choice only would point at it: either every choice has one or none does
+  const pictured = () => {
+    const drawn = word.icon ? distractors(word, pool.filter((w) => w.icon && w.icon !== word.icon), 3, rnd) : [];
+    const list = drawn.length === 3 ? shuffle([word, ...drawn], rnd) : choices();
+    const all = list.every((w) => w.icon);
+    return list.map((w) => ({ value: w.id, label: w.vi, icon: all ? w.icon : '' }));
+  };
 
   switch (kind) {
     case 'listen':
-      return { ...base, prompt: 'Nghe và chọn đúng nghĩa', say: word.en, answer: word.id,
-        options: choices().map((w) => ({ value: w.id, label: w.vi, icon: w.icon })) };
+      return { ...base, prompt: 'Nghe và chọn đúng nghĩa', say: word.en, answer: word.id, options: pictured() };
     case 'meaning':
-      return { ...base, prompt: word.en, say: word.en, answer: word.id,
-        options: choices().map((w) => ({ value: w.id, label: w.vi, icon: w.icon })) };
+      return { ...base, prompt: word.en, say: word.en, answer: word.id, options: pictured() };
     case 'recall':
       return { ...base, prompt: `${word.icon} ${word.vi}`.trim(),
         options: choices().map((w) => ({ value: w.en, label: w.en })) };
@@ -101,7 +118,20 @@ export function drillChallenge(d: Drill, rnd = Math.random): Challenge {
   };
 }
 
-const SPELLING: [RegExp, string][] = [[/\bapologize/g, 'apologise'], [/\bfavorite/g, 'favourite'], [/\bneighbor/g, 'neighbour'], [/\bcolor/g, 'colour'], [/\bgray\b/g, 'grey'], [/\bmom\b/g, 'mum'], [/\bmother\b/g, 'mum'], [/\bfather\b/g, 'dad'], [/\bharbor/g, 'harbour'], [/\brealize/g, 'realise']];
+const SPELLING: [RegExp, string][] = [[/\bapologize/g, 'apologise'], [/\bfavorite/g, 'favourite'], [/\bneighbor/g, 'neighbour'], [/\bcolor/g, 'colour'], [/\bgray\b/g, 'grey'], [/\bmom\b/g, 'mum'], [/\bharbor/g, 'harbour'], [/\brealiz/g, 'realis'],
+  [/\brumor/g, 'rumour'], [/\bbehavior/g, 'behaviour'], [/\brecogniz/g, 'recognis'], [/\bscrutiniz/g, 'scrutinis']];
+
+/** Typed from its Vietnamese meaning alone, a word may be answered with another that means the same. */
+const ALSO_RIGHT: Record<string, string[]> = {
+  mum: ['mother'], mother: ['mum'], dad: ['father'], father: ['dad'], say: ['speak'], speak: ['say'], ill: ['sick'], small: ['little'], big: ['large'], holiday: ['vacation'],
+  grandmother: ['grandma', 'granny'], grandfather: ['grandpa', 'grandad'], shop: ['store'], cookie: ['biscuit'], stone: ['rock'], present: ['gift'], torch: ['flashlight'],
+  coat: ['jacket'], bike: ['bicycle'], picture: ['photo', 'painting'], rubbish: ['trash', 'garbage'], cup: ['glass', 'mug'], happy: ['glad'], fast: ['quick'], child: ['kid'],
+  phone: ['telephone'], clock: ['watch'], lamp: ['light'], afraid: ['scared'], argument: ['quarrel'], quarrel: ['argument'], journey: ['trip'], path: ['trail'], house: ['home'],
+  beautiful: ['pretty'], repair: ['fix'], hide: ['conceal'], conceal: ['hide'], hello: ['hi'], goodbye: ['bye'], 'thank you': ['thanks'], however: ['nevertheless'],
+  nevertheless: ['however'], road: ['street'],
+};
+/** Right, but not the word the question had in mind. */
+export const otherRight = (c: Challenge, given: string): boolean => c.kind === 'type' && !!ALSO_RIGHT[c.answer]?.includes(normalize(given));
 
 export function normalize(s: string): string {
   const base = s.toLowerCase().replace(/[’']/g, "'").replace(/[.,!?;:"]/g, '').replace(/\s+/g, ' ').trim();
@@ -113,5 +143,7 @@ export function isCorrect(c: Challenge, given: string): boolean {
     // Speech recognisers add articles and homophones; accept the target appearing as whole words.
     return ` ${normalize(given)} `.includes(` ${normalize(c.answer)} `);
   }
-  return normalize(given) === normalize(c.answer);
+  // "log book" and "logbook" are the same word to anyone who typed it
+  const bare = (s: string) => normalize(s).replace(/[ -]/g, '');
+  return normalize(given) === normalize(c.answer) || (c.kind === 'type' && bare(given) === bare(c.answer)) || otherRight(c, given);
 }

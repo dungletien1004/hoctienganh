@@ -19,7 +19,7 @@ const PEOPLE = [
 ].filter((p) => !process.env.ONLY || process.env.ONLY === p.name);
 
 async function play(person) {
-  const browser = await chromium.launch({ channel: process.env.E2E_CHANNEL ?? 'msedge', args: ['--mute-audio', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const browser = await chromium.launch({ channel: process.env.E2E_CHANNEL ?? 'msedge', args: ['--mute-audio', '--use-gl=angle', ...(process.env.E2E_GPU ? ['--use-angle=d3d11', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])] });
   const page = await browser.newPage({ viewport: person.view, hasTouch: person.view.width < 500 });
   // silent, and what would have been said is kept so the player can "hear" it
   await page.addInitScript(() => {
@@ -33,8 +33,6 @@ async function play(person) {
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await page.goto(url, { timeout: 120000 });
   await page.getByRole('button', { name: /Bắt đầu/ }).click();
-  await page.getByRole('textbox').fill(person.name);
-  await page.getByRole('button', { name: /Xong/ }).click();
   await page.getByRole('button', { name: person.level === 'PreA1' ? /mới bắt đầu/ : /kiểm tra/ }).click();
   await page.addScriptTag({ content: readFileSync('tests/playtest-bot.js', 'utf8') });
   const result = await page.evaluate((cfg) => window.__persona(cfg), { ...person, minutes: Number(process.env.MINUTES ?? 30), mic: false, games: process.env.GAMES !== '0' });

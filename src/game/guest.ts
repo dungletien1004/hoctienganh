@@ -40,9 +40,21 @@ export function complaint(o: Option, want: Want) {
   return AXES[o.kind][axis].complain[Number(want[axis])];
 }
 
+/** The question and both answers in the words of a level: "Do you like…?", "Would you like…?", and from B2 the long way round. */
+export function talk(kind: Kind, axis: 0 | 1, lv: number) {
+  const a = AXES[kind][axis];
+  if (lv >= 4) return a.wide;
+  const form = lv >= 2 ? 1 : 0;
+  return { ask: a.ask[form], askVi: a.askVi[form], answer: a.answer[form] };
+}
+
+/** Wrong offers a guest puts up with in one visit. After that the round no longer counts as won: trying every card must not pay. */
+export const PATIENCE = 3;
+
 /** From B1 the player also says why. */
 export function suggestion(o: Option, lv: number): string {
   if (lv < 3) return o.say;
   const axis = o.kind === 'food' ? 0 : o.kind === 'place' ? 0 : 1;
+  if (lv >= 4) return `You might want to ${o.say.slice('You can '.length, -1)}, since ${AXES[o.kind][axis].reason[Number(o.at[axis])]}.`;
   return `${o.say.slice(0, -1)} because ${AXES[o.kind][axis].reason[Number(o.at[axis])]}.`;
 }

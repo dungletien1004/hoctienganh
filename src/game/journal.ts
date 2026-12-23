@@ -1,5 +1,5 @@
 /** One question a day: pick it, check the shape of the answer, find the word it practised. */
-import { QUESTIONS, type Question } from '../content/journal';
+import { FRAMES, QUESTIONS, type Question } from '../content/journal';
 import { LEVELS, type Word } from '../content/types';
 import { plain, seeded, shuffled, tokens } from './daily';
 
@@ -17,25 +17,81 @@ export function todaysQuestion(day: string, lv: number, diary: readonly Entry[])
 
 /** Short and long forms count the same. */
 export const expand = (s: string) => plain(s)
+  .replace(/\bname's\b/g, 'name is').replace(/\bfavorite\b/g, 'favourite').replace(/\bcolor\b/g, 'colour')
   .replace(/\bi'm\b/g, 'i am').replace(/\bit's\b/g, 'it is').replace(/\bi'd\b/g, 'i would').replace(/\bi'll\b/g, 'i will')
   .replace(/\bi've\b/g, 'i have').replace(/\bthere's\b/g, 'there is').replace(/\bcan't\b|\bcannot\b/g, 'can not').replace(/\bwon't\b/g, 'will not')
   .replace(/n't\b/g, ' not');
 
 const MIN_WORDS = [3, 3, 4, 7, 9, 11, 12];
 
-export type Verdict = 'ok' | 'start' | 'short' | 'link';
+/**
+ * ok: it opens as asked and nothing in it looks wrong. unsure: it reads like a sentence, but the machine cannot vouch for it.
+ * start, short, link: something to add. broken: words that cannot stand together.
+ */
+export type Verdict = 'ok' | 'unsure' | 'start' | 'short' | 'link' | 'broken';
 
-/** Only the frame is checked, never whether it is true or well meant. */
-export function checkAnswer(q: Question, answer: string): Verdict {
+const ARTICLES = ['a', 'an', 'the'];
+const LITTLE = ['of', 'to', 'in', 'on', 'at', 'for', 'from', 'with', 'by', 'and', 'or', 'but', 'because', 'is', 'are', 'was', 'were', 'am', 'be', 'do', 'does', 'did', 'have', 'has', 'had', 'not', 'will', 'would', 'can',
+  'i', 'you', 'he', 'she', 'it', 'we', 'they', 'me', 'him', 'us', 'them', 'my', 'your', 'his', 'her', 'our', 'their', 'went', 'go', 'a', 'an', 'the'];
+/** a sentence cannot stop on these */
+const OPEN_END = [...ARTICLES, 'my', 'your', 'our', 'their', 'and', 'or', 'but', 'because', 'very', 'i'];
+/** first words that a whole sentence of one's own may begin with */
+const STARTERS = new Set(['i', 'my', 'it', 'the', 'we', 'he', 'she', 'they', 'you', 'there', 'this', 'that', 'these', 'those', 'if', 'when', 'in', 'on', 'at', 'because', 'yes', 'no', 'a', 'an', 'our', 'his', 'her', 'their', 'what', 'one', 'some', 'most', 'many', 'people',
+  'sometimes', 'usually', 'yesterday', 'today', 'tomorrow', 'last', 'every', 'although', 'though', 'while', 'as', 'after', 'before', 'by', 'to', 'for', 'perhaps', 'maybe', 'probably', 'honestly', 'personally', 'looking', 'nothing', 'nobody', 'everyone', 'having', 'with']);
+
+/** The pair of words that cannot stand side by side, or null. Only what is never right in any sentence is named here. */
+export function clash(answer: string): string | null {
+  const w = expand(answer).split(' ');
+  for (let i = 0; i < w.length; i++) {
+    const next = w[i + 1];
+    if (next === undefined) return OPEN_END.includes(w[i]) && !(w[i] === 'i' && w.length > 3) ? w[i] : null;
+    if (ARTICLES.includes(w[i]) && LITTLE.includes(next)) return `${w[i]} ${next}`;
+    if (w[i] === 'a' && /^(a|e|i|o)/.test(next) && !/^(one|once|uni|eu|used)/.test(next)) return `a ${next}`;
+    if (w[i] === next && !['that', 'had', 'very', 'really', 'no'].includes(next)) return `${w[i]} ${next}`;
+    if (w[i] === 'i' && w[i - 1] !== 'and' && ['is', 'are', 'has', 'does'].includes(next)) return `I ${next}`;
+  }
+  return null;
+}
+
+/** Everything written on the island that a player may borrow, for telling a real word from a slip of the fingers. */
+export function vocabulary(texts: readonly string[]): ReadonlySet<string> {
+  return new Set(texts.flatMap((t) => expand(t).split(' ')));
+}
+const stems = (w: string) => [w, w.replace(/s$/, ''), w.replace(/es$/, ''), w.replace(/ies$/, 'y'), w.replace(/e?d$/, ''), w.replace(/ed$/, 'e'), w.replace(/ing$/, ''), w.replace(/ing$/, 'e'), w.replace(/(.)\1ing$/, '$1'), w.replace(/(.)\1ed$/, '$1'), w.replace(/ly$/, ''), w.replace(/er$/, '')];
+/** Words the island has never seen. A capital in the middle of a sentence is taken for a name. */
+export const strange = (answer: string, known: ReadonlySet<string>) => {
+  const names = new Set((answer.match(/(?<=\s)[\p{Lu}][\p{L}]+/gu) ?? []).flatMap((x) => plain(x).split(' ')));
+  return expand(answer).split(' ').filter((w) => !names.has(w) && !/^\d+$/.test(w) && !stems(w).some((x) => known.has(x)));
+};
+/** After these a bare name of a thing cannot follow: "had not banana", "can table". */
+const HELPERS = /\b(?:can|will|would|should|must|could|to|not|never) (\w+)/g;
+
+/**
+ * The opening, the length and what plainly cannot be English are checked. Whether it is true, or good, is not:
+ * where that leaves a doubt the answer is "unsure", and the player is told so instead of being praised.
+ */
+export function checkAnswer(q: Question, answer: string, known?: ReadonlySet<string>, things?: ReadonlySet<string>): Verdict {
   const text = expand(answer).replace(/^(yes|no) (?=i )/, '');
   const whole = expand(answer);
+  if (clash(answer)) return 'broken';
   const opening = q.open.map(expand).find((o) => [text, whole].some((t) => t === o || t.startsWith(`${o} `)));
-  if (opening === undefined) return 'start';
-  const count = whole.split(' ').length;
-  if (count <= opening.split(' ').length || count < MIN_WORDS[LEVELS.indexOf(q.level)]) return 'short';
+  const count = whole.split(' ').length, least = MIN_WORDS[LEVELS.indexOf(q.level)];
+  if (opening === undefined) {
+    // from A2 on people answer in ways nobody has thought of: a whole sentence of known words is let through, without a verdict on it
+    const free = LEVELS.indexOf(q.level) >= 2 && STARTERS.has(whole.split(' ')[0]) && count >= Math.max(5, least - 3) && (!known || !strange(answer, known).length);
+    return free ? 'unsure' : 'start';
+  }
+  if (count <= opening.split(' ').length || count < Math.min(least, 7)) return 'short';
   if (q.must && !q.must.some((m) => ` ${whole} `.includes(` ${m} `))) return 'link';
-  return 'ok';
+  if (known && strange(answer, known).length) return 'unsure';
+  if (things && [...whole.matchAll(HELPERS)].some((x) => things.has(x[1]))) return 'unsure';
+  // a long answer has room for mistakes no list of words can find
+  return LEVELS.indexOf(q.level) >= 3 && whole !== expand(q.sample) ? 'unsure' : 'ok';
 }
+
+/** The sentence with its gap filled, for a player who is given one. */
+export const frameOf = (q: Question) => FRAMES[q.id];
+export const fillFrame = (frame: string, word: string) => frame.replace('___', word.trim());
 
 /** The pieces to build from: every word of the sample, plus a few other choices. */
 export function pieces(q: Question, day: string): string[] {

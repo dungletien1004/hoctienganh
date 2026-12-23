@@ -8,7 +8,7 @@ mkdirSync('test-results', { recursive: true });
 // a hung run must end by itself: killing it from outside can leave the browser behind on Windows
 let stage = 'start';
 setTimeout(() => { console.log(`  FAIL gave up: the run took too long (after ${stage})`); process.exit(1); }, 15 * 60_000).unref();
-const browser = await chromium.launch({ channel: process.env.E2E_CHANNEL ?? 'msedge', args: ['--mute-audio', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const browser = await chromium.launch({ channel: process.env.E2E_CHANNEL ?? 'msedge', args: ['--mute-audio', '--use-gl=angle', ...(process.env.E2E_GPU ? ['--use-angle=d3d11', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 // Tests must be silent. --mute-audio does not reach OS text-to-speech, so stub speech as well.
 await page.addInitScript(() => {
@@ -24,8 +24,6 @@ const shot = (name) => { stage = name; return page.screenshot({ path: `test-resu
 await page.goto(url, { timeout: 120000 }); // the first load is slow while the machine is busy
 await shot('01-title');
 await page.getByRole('button', { name: /Bắt đầu/ }).click();
-await page.getByRole('textbox').fill('Tester');
-await page.getByRole('button', { name: /Xong/ }).click();
 await page.getByRole('button', { name: /mới bắt đầu/ }).click();
 await page.waitForTimeout(1500);
 await shot('02-harbor');
@@ -57,9 +55,17 @@ const outside = await page.evaluate(() => {
 const goTo = (id) => page.evaluate((id) => { const g = window.__game; const w = g.world.wordPositions().find((p) => p.id === id); g.world.teleport(w.x, w.z); }, id);
 /** start a round at the grey thing the player stands on and meet all three; returns their ids */
 const meetAll = async () => {
+  await page.waitForTimeout(150); // the button still speaks of the last place until a frame has been drawn
   await page.getByRole('button', { name: /Đánh thức/ }).click();
   await page.waitForTimeout(400);
-  if (await page.locator('.overlay').count()) errors.push('a panel opened for a round on foot');
+  // every other round brings one common word that stands nowhere on the island: a card and one question
+  if (await page.locator('.overlay').getByText('Một từ hay dùng').count()) {
+    await page.getByRole('button', { name: /Mình nhớ rồi/ }).click();
+    await page.locator('.overlay .option').first().click();
+    await page.locator('.overlay').getByRole('button', { name: /Tiếp tục/ }).click();
+    await page.waitForTimeout(400);
+  }
+  if (await page.locator('.overlay').count()) errors.push('a panel opened for a round on foot: ' + (await page.locator('.overlay').first().innerText()).slice(0, 90));
   const ids = await page.evaluate(() => [...window.__game.world.calling]);
   if (!(await page.evaluate(() => document.querySelector('.tracker').textContent.includes('(1/3)')))) errors.push('the thing the round began on was not met: ' + (await page.locator('.tracker').innerText()));
   for (const id of ids) {
@@ -242,7 +248,7 @@ const crowded = await page.evaluate(() => {
   const g = window.__game, near = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   return g.world.signPositions().flatMap((s) => [...g.world.pagePositions(), ...g.world.wordPositions(), ...g.world.npcPositions()].filter((o) => near(s, o) < 3).map((o) => `${s.id}~${o.id}`));
 });
-const beside = await page.evaluate(() => { const g = window.__game; return g.world.npcs.flatMap((n) => g.world.wordPositions().filter((w) => Math.hypot(w.x - n.home[0], w.z - n.home[1]) < 5).map((w) => `${w.id}~${n.npc.id}`)); });
+const beside = await page.evaluate(() => { const g = window.__game; return g.world.npcs.flatMap((n) => g.world.wordPositions().filter((w) => w.reach < 3 && Math.hypot(w.x - n.home[0], w.z - n.home[1]) < 5).map((w) => `${w.id}~${n.npc.id}`)); });
 if (beside.length) jobErrors.push('things standing in the way of talking to someone: ' + beside.join(' '));
 if (crowded.length) jobErrors.push('signs too close to other things: ' + crowded.join(' '));
 await page.waitForTimeout(500);
@@ -514,10 +520,13 @@ await shot('11-landscape');
 // importing a save must survive the reload that follows it
 await close();
 await page.getByRole('button', { name: 'Cài đặt' }).click();
+let askedFirst = '';
+page.once('dialog', (d) => { askedFirst = d.message(); void d.accept(); });
 const exported = await page.evaluate(() => JSON.stringify({ ...window.__game.save, name: 'Imported', coins: 777 }));
 await Promise.all([page.waitForEvent('load'), page.locator('.overlay input[type=file]').setInputFiles({ name: 'save.json', mimeType: 'application/json', buffer: Buffer.from(exported) })]);
 await page.waitForFunction(() => window.__game);
 const imported = await page.evaluate(() => JSON.parse(localStorage.getItem('echo-isle-save')));
+if (!/777/.test(askedFirst)) jobErrors.push('an import replaced the save without showing what is in it: ' + askedFirst);
 if (imported.name !== 'Imported' || imported.coins !== 777) jobErrors.push('import was overwritten: ' + imported.name);
 await browser.close();
 console.log(JSON.stringify({ ...result, perf, jobErrors, pageErrors: errors.slice(0, 10) }, null, 2));

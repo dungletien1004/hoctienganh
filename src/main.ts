@@ -1,4 +1,5 @@
-import { dailyBoard, finish, gameCard, gamesOf, picksOf } from './ui/daily';
+import { dailyBoard, finish, gameCard, gamesOf, picksOf, walkAgain } from './ui/daily';
+import { endingTitle, resultEl } from './ui/result';
 import { newSpill, spillActivity } from './ui/spill';
 import { giveGifts } from './game/shelf';
 import { friendEl } from './ui/friends';
@@ -20,8 +21,8 @@ import { WORDS } from './content/words';
 import { DRILLS } from './content/drills';
 import { NPCS } from './content/npcs';
 import { QUESTS } from './content/quests';
-import { ZONES, type Npc, type Quest, type Step, type Word, type ZoneId } from './content/types';
-import { load, newSave, persist, type SaveData } from './core/save';
+import { ZONES, type Npc, type Quest, type SpotId, type Step, type Word, type ZoneId } from './content/types';
+import { claim, load, newSave, persist, type SaveData } from './core/save';
 import { World, type MoveInput, type Near } from './world/world';
 import { SPOT_POS, ZONE_INFO, wordsTo, zoneAt } from './world/layout';
 import { applyAttempt, charLevel, newWords, openZones, questState, reviewQueue, rollDay, zoneSaturation } from './game/rules';
@@ -50,6 +51,9 @@ import { raceGame } from './ui/race';
 import { rulesButton } from './ui/howto';
 import { towerGame } from './ui/tower';
 import { creator, placementTest, titleScreen } from './ui/intro';
+import { coach, covers, glow, momoSays, pointer } from './ui/guide';
+import { questDone } from './ui/questdone';
+import { lost, newNudge } from './game/nudge';
 
 const stored = load();
 const save: SaveData = stored ?? newSave();
@@ -93,16 +97,78 @@ menus.append(
   menuButton('👂', 'Tai thính', () => earGame(ctx)),
   menuButton('📅', 'Hôm nay', () => daily(ctx)),
   menuButton('🛍️', 'Cửa hàng', () => shop(ctx, applyLook)),
-  menuButton('⚙️', 'Cài đặt', () => settings(ctx, () => {})),
+  menuButton('⚙️', 'Cài đặt', () => {
+    settings(ctx, () => {});
+    ui().querySelector('.overlay:last-of-type .modal-body')?.append(h('button', { class: 'ghost', onclick: () => { save.guided = false; moved = false; from = null; commit(); (ui().querySelector('.overlay .x') as HTMLElement | null)?.click(); } }, '🦜 Xem lại hướng dẫn đi lại'));
+  }),
   more,
 );
 for (const b of [...menus.children].slice(3, -1)) b.classList.add('extra');
+
+/** quests done before a button of the menu appears; the rest is noise to someone still learning to walk */
+const OPENS: Record<string, number> = { 'Sổ tay': 1, 'Bản đồ': 1, 'Trò chơi': 2, 'Cửa hàng': 2, 'Vườn': 3, 'Việc làm': 3, 'Tai thính': 3, 'Hôm nay': 3 };
+function openMenus() {
+  // someone who tested in has played games before and is shown everything once the first quest is behind them
+  const n = save.questsDone.length + (levelIndex(save.placed ?? 'PreA1') >= 2 && save.questsDone.length ? 3 : 0) + (save.awakened.length >= 12 ? 3 : 0);
+  const fresh: string[] = [];
+  for (const b of [...menus.children] as HTMLElement[]) {
+    const need = OPENS[b.title];
+    if (need === undefined) continue;
+    if (b.hidden && n >= need) fresh.push(b.title);
+    b.hidden = n < need;
+  }
+  more.hidden = n < 2;
+  // with nothing to fold away yet, the settings stand in the open
+  [...menus.children].find((b) => (b as HTMLElement).title === 'Cài đặt')?.classList.toggle('extra', n >= 2);
+  return fresh;
+}
 const hud = h('div', { class: 'hud', hidden: true },
   h('div', { class: 'top-left' }, hudStats, tracker),
   menus,
   prompt, stick,
 );
+const momo = coach(() => { save.guided = true; commit(); });
+const aim = pointer(() => goThere());
+hud.append(momo.el, aim.el);
 ui().append(hud);
+
+/** how near counts as there, for the walk that is done for the player */
+const NEAR = 2.3;
+function goThere() {
+  const t = world.target;
+  if (!t) return;
+  sfx.click();
+  if (!world.walkTowards(t[0], t[1], NEAR)) toast('🔒 Chưa có đường tới đó. Mở thêm khu bằng cách đánh thức từ.', 4000);
+}
+
+/** the place looked for now that the player was not told the way to, and whether the arrow has come on by itself */
+const nudge = newNudge();
+const keyOf = (t: { spot: SpotId } | { x: number; z: number } | null) => (!t ? '' : 'spot' in t ? t.spot : `${t.x.toFixed(1)},${t.z.toFixed(1)}`);
+/** the arrow of a `find` step that was asked for with the hint button */
+let findHint = '';
+function sought(): { spot: SpotId } | { x: number; z: number } | null {
+  if (activity) {
+    const asked = activity.asks?.();
+    return activity.help?.() ?? (asked && 'word' in asked ? world.wordPositions().find((w) => w.id === asked.word) ?? null : null);
+  }
+  if (hunt || placing) return null;
+  if (errands.length) return { spot: errands[0].spot };
+  const step = activeQuest()?.steps[save.quest!.step];
+  return step?.type === 'find' ? { spot: step.spot } : null;
+}
+/** in the very first quest the way is always shown: it is there to teach walking and pressing, not to test listening */
+const nudged = () => { const s = sought(); return s && (!save.questsDone.length || (nudge.on && nudge.key === keyOf(s))) ? s : null; };
+
+function seek(dt: number) {
+  const s = sought();
+  if (!s || world.frozen) return;
+  const [x, z] = 'spot' in s ? SPOT_POS[s.spot] : [s.x, s.z];
+  // a beginner is helped sooner; a strong player is left to work it out for longer
+  if (lost(nudge, keyOf(s), Math.hypot(x - world.pos.x, z - world.pos.z), dt, levelIndex(level(ctx)) <= 2 ? 25 : 60)) {
+    toast('💡 Đi theo mũi tên vàng nhé.', 3500);
+    drawTracker();
+  }
+}
 
 function travel(zone: ZoneId) {
   const z = ZONE_INFO[zone];
@@ -150,12 +216,13 @@ function beginActivity(id: GameId, make?: (host: Host) => Activity) {
     where: (id) => world.wordPositions().find((p) => p.id === id) ?? null,
     redraw: () => drawTracker(),
     quit: over,
-    end: (line, won = true) => {
+    end: (line, won = true, missed = []) => {
       over();
       const pay = finish(ctx, id, won);
       commit();
-      const m = modal(won ? '🎉 Xong rồi!' : '🕵️ Hết lượt rồi');
-      m.body.append(h('p', { class: 'prompt' }, line), pay ? h('p', {}, `🎲 +${pay} 🪙`) : '', h('button', { class: 'primary', onclick: m.close }, 'Tuyệt'));
+      const m = modal(endingTitle(id, won));
+      m.body.append(resultEl(ctx, { id, line, won, pay, missed, leave: m.close,
+        again: () => { m.close(); walkAgain(ctx, id, beginActivity); }, other: () => { m.close(); dailyBoard(ctx, beginActivity); } }));
     },
   });
   activity = { ...game, panel: () => [...game.panel(), rulesButton(id)] };
@@ -175,7 +242,18 @@ function huntClue() {
 }
 const sayHunt = () => speak(ctx, huntClue()?.replace('_____', 'hmm') ?? huntWord().en);
 
+/** One thing at a time: a job taken up puts away whatever was being played. */
+function dropActivity() {
+  if (!activity) return;
+  activity = null;
+  world.takeDrop(null);
+  world.setCalling([]);
+  world.layAnswers(null);
+  world.setWordLabels(true);
+}
+
 function startHunt() {
+  dropActivity();
   if (placing) stopPlacing();
   const ids = huntTargets(world.wordPositions(), world.pos);
   if (!ids) return toast(`Cần đánh thức ít nhất ${HUNT_MIN_WORDS} từ ở cùng một khu.`, 4000);
@@ -230,6 +308,7 @@ function huntPick(id: string) {
 }
 
 function startErrands(list: Errand[]) {
+  dropActivity();
   if (placing) stopPlacing();
   if (hunt) endHunt();
   if (!list.length) return;
@@ -241,6 +320,8 @@ function startErrands(list: Errand[]) {
 let placing: { queue: Placing[]; total: number; inside: number; since: number; tried: boolean } | null = null;
 
 function startPlacing() {
+  dropActivity();
+  if (hunt) endHunt();
   errands = [];
   const open = openZones(save);
   const queue = placings(4, (s) => { const z = zoneAt(...SPOT_POS[s]); return !z || open.has(z); });
@@ -349,6 +430,8 @@ async function bossFight(zone: ZoneId) {
 const confidants = () => NPCS.filter((n) => hasNews(save, n.id, QUESTS) && !QUESTS.some((q) => q.main && q.npc === n.id && stateOf(q) === 'available'))
   .map((n) => ({ npcId: n.id, badge: '💛' }));
 
+/** the menu was drawn once: what appears after that is news */
+let loaded = false;
 /** tens of words met when the game was opened; -1 until the first count */
 let milestone = -1;
 
@@ -361,6 +444,11 @@ function commit() {
   persist(save);
   if (!started) return;
   drawYard();
+  for (const name of openMenus()) if (loaded) { const b = [...menus.children].find((x) => (x as HTMLElement).title === name) as HTMLElement; glow(b, true); b.addEventListener('click', () => glow(b, false), { once: true }); }
+  loaded = true;
+  // boards full of mistakes read like orders to somebody new, so they wait
+  world.showSigns(save.questsDone.length >= 2 || levelIndex(save.placed ?? 'PreA1') >= 2);
+  world.trail = save.questsDone.length < 4 && levelIndex(level(ctx)) <= 2;
   world.setBosses(bossZones());
   world.setPages(PAGES, new Set(save.pages));
   world.setSigns(new Set(save.signs));
@@ -377,13 +465,14 @@ function commit() {
     toast(`📚 Bạn đã gặp ${milestone * 10} từ tiếng Anh${firm ? `, ${firm} từ đã nhớ vững` : ''}${save.signs.length ? `, sửa ${save.signs.length} biển` : ''}. Cứ thế nhé!`, 6000);
   }
   hudStats.replaceChildren(
-    h('span', { title: 'Cấp nhân vật (không phải trình độ tiếng Anh)' }, `⭐ ${charLevel(save.xp)}`),
+    h('span', { class: 'minor', title: 'Cấp nhân vật (không phải trình độ tiếng Anh)' }, `⭐ ${charLevel(save.xp)}`),
     h('span', { title: 'Mức tiếng Anh đang luyện, và số từ bạn đã gặp. Mức đổi chậm; số từ thì tăng mỗi ngày.' }, `🎓 ${LEVEL_NAMES[level(ctx)]} · 📚 ${met}`),
     h('span', {}, `🪙 ${save.coins}`),
-    h('span', { title: 'Số ngày đã ghé đảo' }, `📆 ${save.streak.days}`),
-    h('span', { title: 'Từ đã đánh thức' }, `🎨 ${save.awakened.length}`),
-    ...(due ? [h('span', { class: 'due', title: 'Cây đang khát trong Vườn từ' }, `💧 ${due}`)] : []),
+    h('span', { class: 'minor', title: 'Số ngày đã ghé đảo' }, `📆 ${save.streak.days}`),
+    h('span', { class: 'minor', title: 'Từ đã đánh thức' }, `🎨 ${save.awakened.length}`),
+    ...(due && save.questsDone.length >= 3 ? [h('span', { class: 'due', title: 'Cây đang khát trong Vườn từ' }, `💧 ${due}`)] : []),
   );
+  hudStats.classList.toggle('plain', !save.questsDone.length);
   world.setGarden(WORDS.filter((w) => save.cards[w.id]).map((w) => ({ stage: stage(save.cards, w.id), thirsty: save.cards[w.id].due.getTime() <= Date.now() })));
 
   const marks: Record<string, string> = {};
@@ -397,6 +486,17 @@ function commit() {
 }
 
 function drawTracker() {
+  drawPanel();
+  const small = placing || !world.target;
+  if (!small) {
+    const row = [...tracker.children].filter((x) => x.classList.contains('row')).pop() ?? tracker.appendChild(h('div', { class: 'row wrap' }));
+    row.prepend(h('button', { class: 'go small', title: 'Nhân vật tự đi tới chỗ mũi tên', onclick: goThere }, '🚶 Tới đó'));
+  }
+  // on a phone the panel can be put away to its first line, so that it does not lie over the thing looked for
+  tracker.append(h('button', { class: 'fold', 'aria-label': 'Thu gọn hoặc mở khung việc', onclick: () => { tracker.classList.toggle('folded'); } }, '▾'));
+}
+
+function drawPanel() {
   // while putting things down the panel shrinks so the rings behind it stay visible
   tracker.classList.toggle('placing', !!placing);
   world.setActors(activity ? activity.actors?.() ?? [] : confidants());
@@ -405,7 +505,7 @@ function drawTracker() {
   world.setCarry(placing ? placing.queue[0].thing : walking?.type === 'find' ? walking.carry ?? null : null);
   if (activity) {
     const spot = activity.marker?.();
-    world.setMarker(spot ? { spot } : activity.arrow?.() ?? null);
+    world.setMarker(spot ? { spot } : activity.arrow?.() ?? nudged());
     tracker.replaceChildren(...activity.panel().filter((n): n is Node | string => !!n));
     return;
   }
@@ -430,7 +530,7 @@ function drawTracker() {
   }
   if (errands.length) {
     const e = errands[0];
-    world.setMarker(errandHinted ? { spot: e.spot } : null);
+    world.setMarker(errandHinted ? { spot: e.spot } : nudged());
     tracker.replaceChildren(h('b', {}, `📦 Giao hàng (còn ${errands.length})`), h('div', {}, speakButton(ctx, e.say.en), ' ', e.say.en),
       h('div', { class: 'row' },
         h('button', { class: 'ghost small', onclick: () => { errandHinted = true; drawTracker(); } }, '💡 Chỉ đường'),
@@ -441,14 +541,17 @@ function drawTracker() {
   if (q) {
     const step = q.steps[save.quest!.step];
     if (step?.type === 'find') {
-      world.setMarker(null);
-      tracker.replaceChildren(h('b', {}, `📜 ${q.title.en}`), h('div', {}, speakButton(ctx, step.instruction.en), ' ', step.instruction.en),
+      // the very first walk is shown the way at once: it teaches what the arrow is for
+      const key = `${q.id}:${save.quest!.step}`, shown = findHint === key || !save.questsDone.length;
+      world.setMarker(shown ? { spot: step.spot } : nudged());
+      tracker.replaceChildren(h('b', {}, `📜 ${viMode(ctx) === 'show' ? q.title.vi : q.title.en}`), h('div', {}, speakButton(ctx, step.instruction.en), ' ', step.instruction.en),
+        step.carry ? h('small', {}, '🎒 Bạn đang mang theo món này rồi.') : '',
         viMode(ctx) === 'show' ? h('div', { class: 'vi' }, step.instruction.vi) : '',
-        h('button', { class: 'ghost small', onclick: () => { world.setMarker({ spot: step.spot }); toast(step.instruction.vi, 5000); } }, '💡 Gợi ý'));
+        shown || nudged() ? '' : h('div', { class: 'row' }, h('button', { class: 'ghost small', onclick: () => { findHint = key; if (viMode(ctx) !== 'show') toast(step.instruction.vi, 5000); drawTracker(); } }, '💡 Chỉ đường')));
     } else {
       world.setMarker({ npc: q.npc });
-      tracker.replaceChildren(h('b', {}, `📜 ${q.title.en}`), h('div', {}, `Gặp ${npcById(q.npc).name} hoặc bấm tiếp tục`),
-        h('button', { class: 'primary small', onclick: () => void runQuest(q) }, 'Tiếp tục'));
+      tracker.replaceChildren(h('b', {}, `📜 ${viMode(ctx) === 'show' ? q.title.vi : q.title.en}`), h('div', {}, `Đang làm dở với ${npcById(q.npc).name}.`),
+        h('div', { class: 'row wrap' }, h('button', { class: 'primary small', onclick: () => void runQuest(q) }, 'Tiếp tục')));
     }
     return;
   }
@@ -463,7 +566,7 @@ function drawTracker() {
         .sort((a, b) => Math.hypot(a.x - world.pos.x, a.z - world.pos.z) - Math.hypot(b.x - world.pos.x, b.z - world.pos.z))[0];
       world.setMarker(grey ? { x: grey.x, z: grey.z } : null);
       tracker.replaceChildren(h('b', {}, `🎨 Đánh thức thêm ${wordsTo(zone, save.awakened.length, save.placed)} từ`),
-        h('div', {}, `để mở ${ZONE_INFO[zone].vi}. Đi tới bong bóng xám dưới mũi tên vàng.`));
+        h('div', {}, `để mở ${ZONE_INFO[zone].vi}. Tới vật xám ở chỗ mũi tên vàng.`));
       return;
     }
   }
@@ -484,7 +587,7 @@ function drawTracker() {
   if (next) {
     world.setMarker({ npc: next.npc });
     const gap = stretch(next.level, level(ctx));
-    tracker.replaceChildren(h('b', {}, `❗ ${npcById(next.npc).name} cần bạn`), h('div', {}, next.hookVi),
+    tracker.replaceChildren(h('b', {}, `❗ Tới gặp ${npcById(next.npc).name}`), h('div', {}, next.hookVi),
       gap >= 1 ? h('small', {}, `⛰️ Mức ${LEVEL_NAMES[next.level]}, cao hơn mức bạn đang luyện ${gap} bậc.`) : '');
   } else if (storyOver(save) && dimmest(save, WORDS)) {
     const d = dimmest(save, WORDS)!;
@@ -511,7 +614,7 @@ async function runStep(q: Quest, step: Step, key: string): Promise<boolean> {
     case 'dialogue': {
       const choice = step.choices ? { choices: step.choices, answer: step.answer ?? 0, explainVi: step.explainVi } : undefined;
       const r = await dialogue(ctx, npc, step.lines, choice);
-      if (r.finished && choice) applyAttempt(save, { id: key, level: q.level, skill: 'listening', ok: r.firstTry, expected: step.choices![step.answer ?? 0].en });
+      if (r.finished && choice) applyAttempt(save, { id: key, level: q.level, skill: 'listening', ok: r.firstTry, given: r.given, expected: step.choices![step.answer ?? 0].en });
       return r.finished;
     }
     case 'practice': {
@@ -657,28 +760,35 @@ async function finishQuest(q: Quest) {
   const clean = save.quest?.clean ?? 0, graded = save.quest?.graded ?? 0;
   save.quest = null;
   save.questsDone.push(q.id);
-  save.coins += q.reward.coins;
-  save.xp += q.reward.xp;
+  // guessing still gets through. A beginner is paid in full for finishing; from B1 on, part of the pay is for getting it right
+  const share = graded && levelIndex(q.level) >= levelIndex('B1') ? Math.max(stretch(q.level, level(ctx)) >= 1 ? 0.5 : 0, 0.4 + 0.6 * (clean / graded)) : 1;
+  const coins = Math.round(q.reward.coins * share), bonus = clean * 6;
+  // all of it before the talk: a page reloaded while somebody speaks must not cost the player anything
+  save.coins += coins + bonus;
+  const xp = Math.round(q.reward.xp * share);
+  save.xp += xp;
   if (q.reward.item) save.owned.push(q.reward.item);
   commit();
   await dialogue(ctx, npcById(q.npc), q.outro);
   // after the talk, so the fireworks are not hidden behind it
   sfx.awaken();
   world.burst(world.pos.x, 2.5, world.pos.z);
-  toast(`✅ ${q.title.vi} · +${q.reward.coins} 🪙 · +${q.reward.xp} XP`, 4500);
-  // guessing still gets through, but only an answer right the first time is paid for
-  if (graded) {
-    save.coins += clean * 6;
-    toast(clean === graded ? `⭐ Đúng ngay cả ${graded} bước · +${clean * 6} 🪙` : `⭐ Đúng ngay ${clean}/${graded} bước · +${clean * 6} 🪙. Đọc chậm lại một chút là được thưởng đủ.`, 6000);
-    commit();
-  }
-  if (q.id === 'q_last_letter') ending();
-  // two quests in, the island has something to come back for
-  if (save.questsDone.length === 2) toast('🎲 Momo: “Let’s play!” Góc trò chơi có trò mới mỗi ngày, bấm 🎲 để thử.', 7000);
+  if (q.id === 'q_last_letter') return ending();
+  const n = save.questsDone.length;
+  if (!save.name) await creator(ctx, applyLook);
+  save.guided = true;
+  commit();
+  const news = n === 1 ? ['📒 Mở thêm: Sổ tay (từ đã gặp) và Bản đồ.'] : n === 2 ? ['🎲 Mở thêm: Trò chơi, mỗi ngày một ván mới, và Cửa hàng để tiêu 🪙.'] : n === 3 ? ['🌱 Mở thêm: Vườn từ, Việc làm, Tai thính và Hôm nay.'] : [];
+  const next = nextMain();
+  const name = next && npcById(next.npc).name;
+  await questDone(ctx, q, { coins, xp, clean, graded, bonus }, next ? { text: `Tới gặp ${name}: ${next.hookVi}`, go: () => { drawTracker(); goThere(); } } : null,
+    levelIndex(save.placed ?? 'PreA1') >= 2 ? (n === 1 ? ['📒 Menu bên phải đã mở đủ: Sổ tay, Bản đồ, Trò chơi, Cửa hàng…'] : []) : news);
 }
 
 /** Closing the story deserves more than a toast: the whole island answers, then what was done. */
 function ending() {
+  save.endingSeen = true;
+  commit();
   for (const z of openZones(save)) world.celebrate(z);
   world.party();
   sfx.quest();
@@ -713,7 +823,7 @@ let findSeen = { key: '', at: 0, thereAlready: false };
 
 function checkFind() {
   const q = activeQuest();
-  if (!q || busy) return;
+  if (!q || busy || activity || hunt || placing) return;
   const step = q.steps[save.quest!.step];
   if (step?.type !== 'find') return;
   const [x, z] = SPOT_POS[step.spot];
@@ -769,6 +879,8 @@ async function interact() {
   // the quest the tracker points at comes first: a strong player must not find the beginner's quest on top
   const pointed = nextMain()?.id;
   const offers = QUESTS.filter((q) => q.npc === npc.id && stateOf(q) === 'available').sort((a, b) => Number(b.id === pointed) - Number(a.id === pointed) || Number(b.main) - Number(a.main));
+  // somebody new has come to be told what to do, not to choose from a list
+  if (!save.questsDone.length && offers[0]?.id === pointed) return offerQuest(offers[0]);
   speak(ctx, npc.greet.en);
   const m = modal(`${npc.name} · ${npc.roleVi}`);
   const draw = () => m.body.replaceChildren(
@@ -778,7 +890,7 @@ async function interact() {
       if (save.quest && save.quest.id !== q.id && !confirm('Bạn đang làm một nhiệm vụ khác. Bỏ dở để nhận nhiệm vụ này?')) return;
       offerQuest(q);
     } }, h('span', {}, `${q.main ? '❗' : '❔'} ${q.title.en}`), h('small', {}, `${q.title.vi} · ${LEVEL_NAMES[q.level]}${stretch(q.level, level(ctx)) >= 1 ? ' ⛰️' : ''} · 🪙 ${q.reward.coins}`))),
-    ...gamesOf(ctx, npc.id).map((g) => gameCard(ctx, g, m, beginActivity, draw)),
+    ...(save.questsDone.length < 2 ? [] : gamesOf(ctx, npc.id)).map((g) => gameCard(ctx, g, m, beginActivity, draw)),
     friendEl(ctx, npc, () => m.close()),
     h('button', { class: 'ghost', onclick: async () => {
       m.close();
@@ -828,7 +940,7 @@ async function wordOrb(id: string) {
     // walked to, the family is whatever stands closest; in the panel, whatever belongs together
     const family = [word, ...(outside ? rest.filter((w) => spots.has(w.id)).sort((a, b) => far(a) - far(b)) : [...rest.filter((w) => w.topic === word.topic), ...rest.filter((w) => w.topic !== word.topic)]).slice(0, 2)];
     if (outside && family.length >= 2) return void (await wakeOutside(family, id));
-    if (levelIndex(level(ctx)) >= levelIndex('B1')) family.push(...newWords(save, WORDS, 1));
+    if (extraWord()) family.push(...newWords(save, WORDS, 1));
     const m = modal(`🎨 Đánh thức ${family.length} từ`, { onClose: () => (abandoned = true) });
     const queue: { w: (typeof family)[number]; kind: 'listen' | 'spell' | 'recall'; missed: boolean }[] = [];
     // two cards, then their questions, then the third: each question still comes a little after
@@ -874,14 +986,16 @@ function chain() {
 }
 
 let wakeRounds = 0;
+/** Words such as I, have, go stand nowhere on the island: they come along with the things, for beginners every other time and never at the very start. */
+const extraWord = () => { const at = levelIndex(level(ctx)); return at >= levelIndex('B1') || (at <= 1 && save.awakened.length >= 5 && wakeRounds % 2 === 0); };
 
 /** No panel: the player walks up to each thing to meet it, then each name is said and they go to the right one. */
 async function wakeOutside(family: Word[], first: string) {
   let abandoned = false;
   // strong players keep their one word at their own level, asked in a panel since it has no thing to walk to
-  const extra = levelIndex(level(ctx)) >= levelIndex('B1') ? newWords(save, WORDS, 1)[0] : undefined;
+  const extra = extraWord() ? newWords(save, WORDS, 1)[0] : undefined;
   if (extra) {
-    const m = modal('🎓 Một từ đúng tầm của bạn', { onClose: () => (abandoned = true) });
+    const m = modal(levelIndex(level(ctx)) <= 1 ? '💬 Một từ hay dùng' : '🎓 Một từ đúng tầm của bạn', { onClose: () => (abandoned = true) });
     await Promise.race([learnCard(ctx, extra.id, m.body), m.closed]);
     if (abandoned) return;
     const ch = challengeFor(ctx, extra.id, 'recall')!;
@@ -912,11 +1026,12 @@ async function wakeOutside(family: Word[], first: string) {
 let wispTurns = 0;
 
 async function encounter(zone: ZoneId) {
-  if (busy || hunt || (zone === 'harbor' && save.questsDone.length < 3)) return;
+  // never in the middle of something else
+  if (busy || hunt || activity || placing || errands.length || save.questsDone.length < (levelIndex(save.placed ?? 'PreA1') >= 2 ? 1 : 3)) return;
   const ids = reviewQueue(save, knownIds, 4);
   if (ids.length < 2) return;
   // every other wisp is met on foot: it hides the names of three things nearby, and the player finds them by ear
-  const near = !activity && !placing && !errands.length && wispTurns++ % 2 === 0 ? huntTargets(world.wordPositions(), world.pos) : null;
+  const near = wispTurns++ % 2 === 0 ? huntTargets(world.wordPositions(), world.pos) : null;
   if (near) {
     const due = new Set(dueIds(save.cards));
     const three = [...near.filter((id) => due.has(id)), ...near.filter((id) => !due.has(id))].slice(0, 3);
@@ -1052,7 +1167,8 @@ tracker.addEventListener('redraw', () => drawTracker());
 
 function chatter(now: number) {
   // small talk must not cover what a game is asking the player to listen to
-  if (world.frozen || !bark.hidden || activity) return;
+  if (activity && !bark.hidden) bark.hidden = true;
+  if (world.frozen || !bark.hidden || activity || !save.guided) return;
   const close = world.npcPositions().find((n) => Math.hypot(n.x - world.pos.x, n.z - world.pos.z) < 7 && now - (lastBark.get(n.id) ?? -1e9) > 45000);
   const set = close && CHATTER.find((c) => c.npc === close.id);
   if (!close || !set) return;
@@ -1075,6 +1191,24 @@ let sinceSave = 0;
 let idle = { x: 0, z: 0, since: 0 };
 // a slow machine gets a lighter picture by itself (not under automation, where rendering is in software)
 let slowFor = 0;
+/** where the player stood when the game began, to see that they have found out how to walk */
+let from: { x: number; z: number } | null = null, moved = false;
+const coarse = matchMedia('(pointer: coarse)');
+function guide(dt: number) {
+  seek(dt);
+  from ??= { x: world.pos.x, z: world.pos.z };
+  if (!moved && Math.hypot(world.pos.x - from.x, world.pos.z - from.z) > 2) moved = true;
+  aim.update(world.frozen || placing ? null : world.aim(), covers());
+  const quest = activeQuest(), step = quest?.steps[save.quest!.step], next = quest ? null : nextOnce();
+  const target = !world.target ? null : step?.type === 'find' ? step.instruction.vi.replace(/^Đi tới /, '').replace(/\.$/, '') : next ? npcById(next.npc).name : 'mũi tên vàng';
+  const says = save.guided || world.frozen ? null : momoSays({ moved, touch: coarse.matches, button: near ? prompt.textContent : null, target, metres: 0, walking: world.walking, choosing: !!world.answerPositions().length });
+  momo.say(says?.text ?? null);
+  prompt.classList.toggle('glow', says?.glow === 'button');
+  tracker.classList.toggle('glow-go', says?.glow === 'go');
+}
+/** `nextMain` looks through every quest: once a second is enough for a line of help */
+let nextSeen: Quest | null = null, nextAt = 0;
+const nextOnce = () => { if (last > nextAt) { nextAt = last + 1000; nextSeen = nextMain(); } return nextSeen; };
 function watchSpeed(seconds: number) {
   if (save.settings.quality !== 'high' || navigator.webdriver || document.hidden || !started) return;
   slowFor = seconds > 1 / 26 ? slowFor + seconds : Math.max(0, slowFor - seconds);
@@ -1099,9 +1233,14 @@ function frame(now: number) {
     // during a hunt an object wins over a passer-by standing next to it
     if (near && (hunt || activity?.asks) && near.kind !== 'word') {
       const d = (w: { x: number; z: number }) => Math.hypot(w.x - world.pos.x, w.z - world.pos.z);
-      const word = world.wordPositions().filter((w) => d(w) < 2.6 && (hunt || activity?.wants?.(w.id))).sort((x, y) => d(x) - d(y))[0];
+      const word = world.wordPositions().filter((w) => d(w) < w.reach && (hunt || activity?.wants?.(w.id))).sort((x, y) => d(x) - d(y))[0];
       if (word) near = { kind: 'word', id: word.id };
     }
+    // standing by the thing asked for with another one at the elbow: the button means the one asked for
+    const asked = activity?.asks?.();
+    if (near?.kind === 'word' && asked && 'word' in asked && asked.word !== near.id && world.wordPositions().some((w) => w.id === asked.word && Math.hypot(w.x - world.pos.x, w.z - world.pos.z) < w.reach)) near = { kind: 'word', id: asked.word };
+    // the race, the games and the signs do not call out while something else is going on, nor to somebody on their first errands
+    if (near && !['npc', 'word'].includes(near.kind) && (activity || hunt || errands.length || placing || (save.questsDone.length < 2 && levelIndex(save.placed ?? 'PreA1') < 2))) near = null;
     prompt.hidden = !near;
     if (near) {
       const label = near.kind === 'npc' ? `💬 Nói chuyện với ${npcById(near.id).name}`
@@ -1118,6 +1257,7 @@ function frame(now: number) {
           : '🎨 Đánh thức');
       if (prompt.textContent !== label) prompt.textContent = label;
     }
+    guide(dt);
     checkFind();
     checkErrand();
     checkPlacing();
@@ -1148,21 +1288,27 @@ requestAnimationFrame(frame);
 
 /** Players placed high skip the early chapters, so tell them what happened there. */
 function storySoFar() {
-  const m = modal('📖 Chuyện cho tới lúc này');
+  const m = modal('📖 Hòn đảo bạn vừa đặt chân tới');
   const lines = [
     { en: 'A strange fog has taken the words from this island.', vi: 'Một màn sương lạ đã lấy mất từ ngữ của hòn đảo.' },
     { en: 'Old Nana remembers a girl called Wren who loved honey cake.', vi: 'Bà Nana nhớ một cô bé tên Wren rất thích bánh mật ong.' },
     { en: 'Wren had a big sister, and something happened between them.', vi: 'Wren có một người chị, và giữa hai người đã xảy ra chuyện gì đó.' },
   ];
-  m.body.append(...lines.map((l) => lineEl(ctx, l, undefined, true)), h('button', { class: 'primary', onclick: () => m.close() }, 'Tiếp tục điều tra →'));
+  m.body.append(...lines.map((l) => lineEl(ctx, l, undefined, true)), h('p', { class: 'hint' }, 'Bạn mới tới, nên đây là những gì dân đảo kể lại.'), h('button', { class: 'primary', onclick: () => m.close() }, 'Lên đảo →'));
 }
 
 function begin() {
   document.body.classList.toggle('big-text', save.settings.bigText);
   started = true;
+  claim(() => {
+    const m = modal('Đảo đang mở ở một tab khác', { closable: false });
+    m.body.append(h('p', {}, 'Để không mất tiến trình, mỗi lúc chỉ chơi ở một tab. Tab này đã dừng.'), h('button', { class: 'primary', onclick: () => location.reload() }, 'Chơi ở tab này'));
+  });
   hud.hidden = false;
   welcomeBack();
   commit();
+  // the first person to talk to stands in front of the camera, not behind it
+  if (!save.questsDone.length && world.target) world.face(world.target[0], world.target[1]);
 }
 
 /** After a day or more away: a short, friendly way back in. Nothing is lost by having been gone. */
@@ -1197,14 +1343,19 @@ function soundscape(now: number) {
 
 titleScreen(ctx, !!stored?.placed, async () => {
   Object.assign(save, newSave(), { settings: save.settings });
-  persist(save);
-  await creator(ctx, applyLook);
   await placementTest(ctx);
   world.teleport(save.pos[0], save.pos[1]);
   begin();
   if (levelIndex(save.placed ?? 'PreA1') >= levelIndex('B1')) storySoFar();
-  toast(matchMedia('(pointer: coarse)').matches ? 'Chạm xuống đất hoặc kéo cần tròn để đi. Đến chỗ dấu ❗ nhé!' : 'Bấm chuột xuống đất hoặc dùng WASD để đi. Đến chỗ dấu ❗ nhé!', 6000);
-}, begin);
+}, () => {
+  // another tab may have played on since this one was opened
+  const now = load();
+  if (now) Object.assign(save, now);
+  world.teleport(save.pos[0], save.pos[1]);
+  applyLook();
+  begin();
+  if (save.questsDone.includes('q_last_letter') && !save.endingSeen) ending();
+});
 
 addEventListener('pagehide', () => { if (started) { save.pos = [world.pos.x, world.pos.z]; persist(save); } });
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
