@@ -5,7 +5,7 @@ import { inTurn, plain } from './daily';
 
 export const START = 4, TOP = 10;
 
-/** A scene at the player's level or the level below; beginners get the easiest, C2 the hardest. */
+/** A scene at the player's level or the level below; beginners get the easiest, C2 the hardest. Every level has 14 to go round. */
 export function todaysScene(day: string, lv: number): Scene {
   const at = Math.max(LEVELS.indexOf('A2'), Math.min(LEVELS.indexOf('C1'), lv));
   const list = SCENES.filter((s) => { const i = LEVELS.indexOf(s.level); return i === at || i === at - 1; });

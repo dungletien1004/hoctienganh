@@ -2,6 +2,8 @@ import { dailyBoard, finish, gameCard, gamesOf, picksOf } from './ui/daily';
 import { newSpill, spillActivity } from './ui/spill';
 import { giveGifts } from './game/shelf';
 import { friendEl } from './ui/friends';
+import { stretch, warmUp } from './game/ramp';
+import { wakeActivity } from './ui/wake';
 import { hasNews } from './game/friends';
 import type { Activity, Host } from './ui/activity';
 import type { GameId } from './game/daily';
@@ -12,7 +14,7 @@ import { WORDS } from './content/words';
 import { DRILLS } from './content/drills';
 import { NPCS } from './content/npcs';
 import { QUESTS } from './content/quests';
-import { ZONES, type Npc, type Quest, type Step, type ZoneId } from './content/types';
+import { ZONES, type Npc, type Quest, type Step, type Word, type ZoneId } from './content/types';
 import { load, newSave, persist, type SaveData } from './core/save';
 import { World, type MoveInput, type Near } from './world/world';
 import { SPOT_POS, ZONE_INFO, wordsTo, zoneAt } from './world/layout';
@@ -119,7 +121,9 @@ const storyFrom = () => Math.min(levelIndex(save.placed ?? 'PreA1') - 1, levelIn
 function nextMain(): Quest | null {
   const ready = QUESTS.filter((q) => stateOf(q) === 'available');
   const near = ready.filter((q) => levelIndex(q.level) >= storyFrom());
-  return near.find((q) => q.main) ?? near[0] ?? ready.find((q) => q.main) ?? ready[0] ?? null;
+  // a step up is fine; a climb of two bands waits while something nearer is left to do
+  const reach = near.filter((q) => stretch(q.level, level(ctx)) <= 1);
+  return reach.find((q) => q.main) ?? reach[0] ?? near.find((q) => q.main) ?? near[0] ?? ready.find((q) => q.main) ?? ready[0] ?? null;
 }
 
 let errands: Errand[] = [];
@@ -129,6 +133,7 @@ let activity: Activity | null = null;
 function beginActivity(id: GameId, make?: (host: Host) => Activity) {
   if (!make) return id === 'tower' ? towerGame(ctx) : raceGame(ctx, world);
   world.takeDrop(null);
+  world.setCalling([]);
   endHunt();
   errands = [];
   if (placing) stopPlacing();
@@ -367,7 +372,7 @@ function drawTracker() {
   world.setCarry(placing ? placing.queue[0].thing : walking?.type === 'find' ? walking.carry ?? null : null);
   if (activity) {
     const spot = activity.marker?.();
-    world.setMarker(spot ? { spot } : null);
+    world.setMarker(spot ? { spot } : activity.arrow?.() ?? null);
     tracker.replaceChildren(...activity.panel().filter((n): n is Node | string => !!n));
     return;
   }
@@ -431,7 +436,9 @@ function drawTracker() {
   }
   if (next) {
     world.setMarker({ npc: next.npc });
-    tracker.replaceChildren(h('b', {}, `❗ ${npcById(next.npc).name} cần bạn`), h('div', {}, next.hookVi));
+    const gap = stretch(next.level, level(ctx));
+    tracker.replaceChildren(h('b', {}, `❗ ${npcById(next.npc).name} cần bạn`), h('div', {}, next.hookVi),
+      gap >= 1 ? h('small', {}, `⛰️ Mức ${LEVEL_NAMES[next.level]}, cao hơn mức bạn đang luyện ${gap} bậc. Sẽ có gợi ý luyện trước.`) : '');
   } else if (storyOver(save) && dimmest(save, WORDS)) {
     const d = dimmest(save, WORDS)!;
     world.setMarker(null);
@@ -497,6 +504,32 @@ async function runQuest(q: Quest) {
     busy--;
     commit();
   }
+}
+
+/** quests the player was already told are a climb, so the warning comes once */
+const warned = new Set<string>();
+
+/** Before a quest above the player's level: say so plainly and offer a short run-up. Nothing is locked. */
+function offerQuest(q: Quest) {
+  const mine = level(ctx), gap = stretch(q.level, mine);
+  if (gap < 1 || warned.has(q.id) || save.quest?.id === q.id) return void runQuest(q);
+  warned.add(q.id);
+  const ids = warmUp(q, save, WORDS, DRILLS, mine);
+  const easier = QUESTS.find((x) => x.id !== q.id && stateOf(x) === 'available' && stretch(x.level, mine) < 1);
+  const m = modal('⛰️ Việc này cao hơn mức của bạn');
+  m.body.append(
+    h('p', { class: 'prompt' }, `“${q.title.vi}” ở mức ${LEVEL_NAMES[q.level]}. Bạn đang luyện mức ${LEVEL_NAMES[mine]}, thấp hơn ${gap} bậc.`),
+    h('p', {}, 'Bạn vẫn làm được và sai không mất gì. Luyện vài câu trước thì vào việc sẽ nhẹ hơn.'),
+    easier ? h('p', { class: 'vi' }, `Việc vừa sức hơn đang chờ: “${easier.title.vi}” ở chỗ ${npcById(easier.npc).name}.`) : '',
+    h('div', { class: 'row wrap' },
+      ids.length ? h('button', { class: 'primary', onclick: async () => {
+        m.close();
+        const r = await practice(ctx, `🎯 Luyện trước: ${q.title.en}`, ids, { summary: true });
+        commit();
+        if (r.finished) void runQuest(q);
+      } }, `🎯 Luyện ${ids.length} câu trước`) : '',
+      h('button', { class: ids.length ? 'ghost' : 'primary', onclick: () => { m.close(); void runQuest(q); } }, 'Cứ làm luôn'),
+      h('button', { class: 'ghost', onclick: () => m.close() }, 'Để sau')));
 }
 
 async function finishQuest(q: Quest) {
@@ -599,8 +632,8 @@ async function interact() {
     ...offers.map((q) => h('button', { class: 'option quest', onclick: () => {
       m.close();
       if (save.quest && save.quest.id !== q.id && !confirm('Bạn đang làm một nhiệm vụ khác. Bỏ dở để nhận nhiệm vụ này?')) return;
-      void runQuest(q);
-    } }, h('span', {}, `${q.main ? '❗' : '❔'} ${q.title.en}`), h('small', {}, `${q.title.vi} · ${LEVEL_NAMES[q.level]} · 🪙 ${q.reward.coins}`))),
+      offerQuest(q);
+    } }, h('span', {}, `${q.main ? '❗' : '❔'} ${q.title.en}`), h('small', {}, `${q.title.vi} · ${LEVEL_NAMES[q.level]}${stretch(q.level, level(ctx)) >= 1 ? ' ⛰️' : ''} · 🪙 ${q.reward.coins}`))),
     ...gamesOf(ctx, npc.id).map((g) => gameCard(ctx, g, m, beginActivity, draw)),
     friendEl(ctx, npc, () => m.close()),
     h('button', { class: 'ghost', onclick: async () => {
@@ -644,7 +677,13 @@ async function wordOrb(id: string) {
     // a small family of words is met together, then asked in turn: less repetitive, and each
     // question comes a little after its card instead of right under it
     const rest = WORDS.filter((w) => w.id !== id && w.zone === word.zone && !save.awakened.includes(w.id));
-    const family = [word, ...[...rest.filter((w) => w.topic === word.topic), ...rest.filter((w) => w.topic !== word.topic)].slice(0, 2)];
+    // two families in three are checked out in the world instead of in the panel: hear a name, walk to the thing
+    const outside = !activity && !hunt && !placing && !errands.length && save.awakened.length >= 2 && wakeRounds++ % 3 !== 2;
+    const spots = new Map(world.wordPositions().map((p) => [p.id, p]));
+    const far = (w: { id: string }) => Math.hypot(spots.get(w.id)!.x - spots.get(id)!.x, spots.get(w.id)!.z - spots.get(id)!.z);
+    // walked to, the family is whatever stands closest; in the panel, whatever belongs together
+    const family = [word, ...(outside ? rest.filter((w) => spots.has(w.id)).sort((a, b) => far(a) - far(b)) : [...rest.filter((w) => w.topic === word.topic), ...rest.filter((w) => w.topic !== word.topic)]).slice(0, 2)];
+    if (outside && family.length >= 2) return void (await wakeOutside(family));
     if (levelIndex(level(ctx)) >= levelIndex('B1')) family.push(...newWords(save, WORDS, 1));
     const m = modal(`🎨 Đánh thức ${family.length} từ`, { onClose: () => (abandoned = true) });
     const queue: { w: (typeof family)[number]; kind: 'listen' | 'spell' | 'recall'; missed: boolean }[] = [];
@@ -671,18 +710,63 @@ async function wordOrb(id: string) {
       }
     }
     m.close();
-    combo = performance.now() - lastAwaken < 45000 ? combo + 1 : 1;
-    lastAwaken = performance.now();
-    if (combo > 1) {
-      const bonus = Math.min(combo, 5);
-      save.coins += bonus;
-      toast(`🔥 Chuỗi ${combo}! +${bonus} 🪙 · đánh thức tiếp trong 45 giây để giữ chuỗi`);
-      world.burst(world.pos.x, 3, world.pos.z);
-    }
+    chain();
   } finally {
     busy--;
     commit();
   }
+}
+
+function chain() {
+  // on foot the next family is a walk away, so the chain is given longer
+  combo = performance.now() - lastAwaken < 90000 ? combo + 1 : 1;
+  lastAwaken = performance.now();
+  if (combo > 1) {
+    const bonus = Math.min(combo, 5);
+    save.coins += bonus;
+    toast(`🔥 Chuỗi ${combo}! +${bonus} 🪙 · đánh thức tiếp trong 90 giây để giữ chuỗi`);
+    world.burst(world.pos.x, 3, world.pos.z);
+  }
+}
+
+let wakeRounds = 0;
+
+/** The cards in a panel, then the questions on foot: each name is said, and the player goes to the thing. */
+async function wakeOutside(family: Word[]) {
+  let abandoned = false;
+  const m = modal(`🎨 Gặp ${family.length} từ, rồi đi tìm chúng`, { onClose: () => (abandoned = true) });
+  for (const w of family) {
+    await Promise.race([learnCard(ctx, w.id, m.body), m.closed]);
+    if (abandoned) return;
+  }
+  // strong players keep their one word at their own level, asked here since it has no thing to walk to
+  const extra = levelIndex(level(ctx)) >= levelIndex('B1') ? newWords(save, WORDS, 1)[0] : undefined;
+  if (extra) {
+    await Promise.race([learnCard(ctx, extra.id, m.body), m.closed]);
+    if (abandoned) return;
+    const ch = challengeFor(ctx, extra.id, 'recall')!;
+    const r = await Promise.race([ask(ctx, ch, m.body), m.closed]);
+    if (abandoned) return;
+    if (r) record(ctx, ch, r, true);
+    if (r?.ok) toast(`🎓 Từ đúng tầm: ${extra.en} = ${extra.vi}`);
+  }
+  m.close();
+  world.setCalling(family.map((w) => w.id));
+  world.graceWisps(60);
+  activity = wakeActivity(ctx, family, {
+    wake,
+    isAwake: (id) => save.awakened.includes(id),
+    where: (id) => world.wordPositions().find((p) => p.id === id) ?? null,
+    redraw: () => drawTracker(),
+    over: (woken) => {
+      activity = null;
+      world.setCalling([]);
+      if (woken === family.length) chain();
+      commit();
+    },
+  });
+  toast(canSpeak() ? '🔊 Nghe tên, rồi chạm đúng vật đang nhún nhảy.' : 'Đọc tên, rồi chạm đúng vật đang nhún nhảy.', 5000);
+  drawTracker();
 }
 
 async function encounter(zone: ZoneId) {
@@ -865,7 +949,7 @@ function frame(now: number) {
         : near.kind === 'tower' ? '🏰 Leo Tháp Sương'
         : near.kind === 'boss' ? '⚔️ Đấu Sương Chúa'
         : near.kind === 'page' ? '📄 Nhặt trang sách'
-        : hunt ? '🎯 Chọn vật này'
+        : hunt || activity?.wants?.(near.id) ? '🎯 Chọn vật này'
         : save.awakened.includes(near.id) ? `🔁 Ôn “${WORDS.find((w) => w.id === near!.id)!.en}”`
         : '🎨 Đánh thức';
       if (prompt.textContent !== label) prompt.textContent = label;
@@ -963,4 +1047,4 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
     .then(() => navigator.serviceWorker.ready)
     .then((r) => r.active?.postMessage({ cache: [location.href, ...performance.getEntriesByType('resource').map((e) => e.name)] }));
 }
-if (import.meta.env.DEV) Object.assign(window, { __game: { world, save, commit, runQuest, bossFight, startErrands, startSpill, hunt: () => hunt, busy: () => busy, QUESTS, WORDS, SPOT_POS } });
+if (import.meta.env.DEV) Object.assign(window, { __game: { world, save, commit, runQuest, bossFight, startErrands, startSpill, offerQuest, activity: () => activity, hunt: () => hunt, busy: () => busy, QUESTS, WORDS, SPOT_POS } });

@@ -1,13 +1,12 @@
 /** Every reply here is good English. What differs is how it lands: that is what the player has to hear. */
 import type { Level } from './types';
+import { MORE, type T } from './tact-more';
 
 /** `mood` is how the listener takes it: 2 well, 0 it passes, -2 badly. */
 export interface Reply { text: string; mood: 2 | 0 | -2; answer: string }
 export interface Turn { say: string; replies: Reply[]; why: string }
 export interface Scene { id: string; level: Level; npc: string; goal: string; turns: Turn[]; good: string; bad: string }
 
-/** [what they say, [good, their answer], [flat, their answer], [bad, their answer], why] */
-type T = [string, [string, string], [string, string], [string, string], string];
 const scene = (id: string, level: Level, npc: string, goal: string, turns: T[], good: string, bad: string): Scene => ({
   id, level, npc, goal, good, bad,
   turns: turns.map(([say, g, f, b, why]) => ({ say, why, replies: [{ text: g[0], mood: 2, answer: g[1] }, { text: f[0], mood: 0, answer: f[1] }, { text: b[0], mood: -2, answer: b[1] }] })),
@@ -62,4 +61,5 @@ export const SCENES: Scene[] = [
     ['Why did nobody tell me sooner?', ['I suspect she didn’t want to seem to be boasting.', 'That does sound like her.'], ['Nobody asked.', 'I am asking now.'], ['You don’t exactly make it easy.', 'I beg your pardon?'], '“I suspect…” phỏng đoán nhẹ nhàng, không trách Ione.'],
     ['Then I have thanked the wrong person.', ['Not wrong, just incomplete. Shall we go and find her?', 'Incomplete. I shall steal that word.'], ['It’s fine.', 'It is not, quite.'], ['You do that a lot.', 'Do I.'], '“Not wrong, just incomplete” sửa ý mà vẫn giữ thể diện cho người nói.'],
   ], 'It takes some confidence to give praise away. Well done.', 'The evening has turned rather cold.'),
+  ...MORE.map((s) => scene(...s)),
 ];

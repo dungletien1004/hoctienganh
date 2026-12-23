@@ -19,6 +19,22 @@ describe('finding the right words', () => {
     for (let lv = 0; lv < 7; lv++) expect(todaysScene('2027-01-05', lv)).toBeTruthy();
   });
 
+  it('gives every level a fortnight without the same conversation twice', () => {
+    expect(new Set(SCENES.map((s) => s.id)).size).toBe(SCENES.length);
+    for (let lv = 0; lv < 7; lv++) {
+      const seen = new Set<string>();
+      for (let d = 0; d < 14; d++) seen.add(todaysScene(new Date(Date.UTC(2027, 0, 5 + d)).toISOString().slice(0, 10), lv).id);
+      expect(seen.size, `level ${lv}`).toBe(14);
+    }
+  });
+
+  it('keeps every conversation four turns long, with a reason in Vietnamese', () => {
+    for (const s of SCENES) {
+      expect(s.turns.length, s.id).toBe(4);
+      for (const t of s.turns) expect(t.why.length, s.id).toBeGreaterThan(20);
+    }
+  });
+
   it('recognises which reply was read aloud', () => {
     for (const s of SCENES) for (const t of s.turns) for (const r of t.replies) expect(heardReply([r.text.toLowerCase()], t.replies)?.text, r.text).toBe(r.text);
     expect(heardReply(['something else entirely'], SCENES[0].turns[0].replies)).toBeNull();

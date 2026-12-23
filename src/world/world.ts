@@ -58,6 +58,9 @@ export class World {
   private statics: { geometry: THREE.BufferGeometry; base: Float32Array; zone: ZoneId | null }[] = [];
   private glowSpots: THREE.Vector3[] = [];
   private labelsOn = true;
+  private calling = new Set<string>();
+  /** grey words to make hop: the ones a waking round is asking for */
+  setCalling(ids: readonly string[]) { this.calling = new Set(ids); }
   private tmp = new THREE.Color();
   private gardenGroup = new THREE.Group();
   private bosses = new Map<ZoneId, THREE.Group>();
@@ -960,7 +963,10 @@ export class World {
       if (w.model) this.shadowsNear(w.model, d);
       w.icon.visible = !w.model || d < 24;
       if (w.label) w.label.visible = this.labelsOn && d < 17;
-      w.icon.position.y = (w.model ? 2.3 : 1.6) + Math.sin(this.clock * 1.8 + w.x) * 0.16;
+      // the ones being called hop, so the player knows which grey things are in play
+      const called = this.calling.has(w.word.id) && !w.awake;
+      w.icon.position.y = (w.model ? 2.3 : 1.6) + (called ? Math.abs(Math.sin(this.clock * 4 + w.x)) * 0.7 : Math.sin(this.clock * 1.8 + w.x) * 0.16);
+      if (called) w.icon.visible = true;
     }
     this.updateWisps(dt);
     for (const b of this.bosses.values()) {

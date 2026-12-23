@@ -5,7 +5,8 @@ import { applyAttempt } from '../game/rules';
 import { normalize } from '../learning/challenge';
 import { sfx } from '../audio/audio';
 import { h, modal, type Modal } from './dom';
-import { lineEl, speak, speakButton, viMode, type Ctx } from './context';
+import { level, lineEl, speak, speakButton, viMode, type Ctx } from './context';
+import { stretch } from '../game/ramp';
 
 type Of<T extends Step['type']> = Extract<Step, { type: T }>;
 
@@ -176,6 +177,10 @@ function frameTask(c: Ctx, m: Modal, win: () => void, step: Of<'write'>, key: st
     return select;
   }));
   const feedback = h('div', { class: 'feedback', 'aria-live': 'polite' });
+  // a model to lean on: there from the start when the task is above the player, one tap away otherwise
+  const model = h('div', { class: 'model', hidden: true }, h('small', {}, 'Câu mẫu (ô nào có nhiều cách đúng thì bạn chọn khác cũng được):'), h('div', {}, speakButton(c, step.sample), ' ', step.sample));
+  const peek = h('button', { class: 'ghost small', onclick: () => { model.hidden = false; peek.remove(); } }, '👀 Xem câu mẫu');
+  if (stretch(lv, level(c)) >= 1) { model.hidden = false; peek.hidden = true; }
   const check = h('button', { class: 'primary', onclick: () => {
     if (picks.some((p) => !p.value)) return void (feedback.textContent = 'Chọn đủ các ô đã nhé.');
     const wrong = picks.filter((p) => p.value.startsWith('*'));
@@ -183,13 +188,13 @@ function frameTask(c: Ctx, m: Modal, win: () => void, step: Of<'write'>, key: st
     const written = [...sentence.childNodes].map((n) => (n instanceof HTMLSelectElement ? n.value.replace('*', '') : n.textContent)).join(' ').replace(/\s+/g, ' ').replace(/ \./g, '.').trim();
     if (tries++ === 0) mark(c, lv, key, 'writing', !wrong.length, written, step.sample, false, true);
     feedback.className = `feedback ${wrong.length ? 'bad' : 'good'}`;
-    if (wrong.length) { sfx.bad(); feedback.textContent = 'Ô màu đỏ chưa đúng ngữ pháp.'; return; }
+    if (wrong.length) { sfx.bad(); feedback.textContent = 'Ô màu đỏ chưa đúng ngữ pháp. Xem câu mẫu ở trên nhé.'; model.hidden = false; peek.remove(); return; }
     check.remove();
     picks.forEach((p) => (p.disabled = true));
     feedback.replaceChildren(h('strong', {}, 'Câu của bạn:'), h('div', {}, written, ' ', speakButton(c, written)));
     win();
   } }, 'Kiểm tra');
-  m.body.replaceChildren(lineEl(c, step.prompt), sentence, check, feedback);
+  m.body.replaceChildren(lineEl(c, step.prompt), model, sentence, h('div', { class: 'row' }, check, peek), feedback);
 }
 
 export function write(c: Ctx, key: string, step: Of<'write'>, lv: Level): Promise<boolean> {

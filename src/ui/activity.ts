@@ -23,9 +23,13 @@ export interface Activity {
   panel(): Child[];
   /** where to point the arrow, if anywhere */
   marker?(): SpotId | null;
+  /** a point to send the arrow to when it is not one of the named spots */
+  arrow?(): { x: number; z: number } | null;
   /** return true when the meeting belongs to this game */
   talk?(npcId: string): boolean;
   touch?(wordId: string): boolean;
+  /** true while this game is waiting for that thing to be touched */
+  wants?(wordId: string): boolean;
   tick?(x: number, z: number): void;
 }
 

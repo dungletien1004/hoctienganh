@@ -67,6 +67,7 @@ label.check { grid-template-columns: auto 1fr; gap: 10px; align-items: start; fo
 .frame { font-size: 18px; line-height: 2.4; text-align: center; }
 .frame select { width: auto; padding: 6px 8px; }
 .frame select.wrong { border-color: var(--no); background: #fdeaec; }
+.model { background: #fff7df; border-radius: 12px; padding: 8px 12px; margin-bottom: 8px; text-align: left; }
 .hint { color: var(--muted); font-size: 14px; }
 .vi { color: var(--muted); }
 .instruction { font-weight: 700; text-align: center; }

@@ -43,6 +43,58 @@ for (const stage of ['card', 'question']) {
   await page.waitForTimeout(200);
   if (await page.evaluate(() => window.__game.busy())) errors.push(`closing the ${stage} left the game busy`);
 }
+// two families in three are woken on foot: cards, then each name is said and the player walks to the thing
+const outside = await page.evaluate(() => {
+  const g = window.__game;
+  for (const w of g.WORDS.filter((x) => x.zone === 'harbor' && x.icon).slice(0, 2)) if (!g.save.awakened.includes(w.id)) { g.save.awakened.push(w.id); g.world.awaken(w.id); }
+  g.commit();
+  const w = g.world.wordPositions().find((p) => !p.awake);
+  g.world.teleport(w.x, w.z);
+  return g.save.awakened.length;
+});
+await page.getByRole('button', { name: /Đánh thức/ }).click();
+for (let i = 0; i < 3; i++) await page.getByRole('button', { name: /Mình nhớ rồi/ }).click();
+await page.waitForTimeout(300);
+if (await page.locator('.overlay').count()) errors.push('the cards did not give way to the island');
+const called = await page.evaluate(() => [...window.__game.world.calling]);
+if (called.length !== 3 || !(await page.evaluate(() => document.querySelector('.tracker').textContent.includes('Gọi đúng tên')))) errors.push('no calling round after the cards: ' + called);
+await page.locator('.tracker').getByRole('button', { name: /Chữ/ }).click();
+const goTo = (id) => page.evaluate((id) => { const g = window.__game; const w = g.world.wordPositions().find((p) => p.id === id); g.world.teleport(w.x, w.z); }, id);
+const asked = () => page.evaluate(() => { const g = window.__game; const en = document.querySelector('.tracker').textContent.match(/“(.+?)”/)?.[1]; return g.WORDS.find((w) => w.en === en && g.world.calling.has(w.id))?.id; });
+// one wrong pick first: it must not wake anything
+const first = await asked();
+await goTo(called.find((id) => id !== first));
+await page.waitForTimeout(300);
+await page.getByRole('button', { name: /Chọn vật này/ }).click();
+if ((await page.evaluate(() => window.__game.save.awakened.length)) !== outside) errors.push('a wrong pick woke a word');
+await shot('14-calling');
+for (let i = 0; i < 3; i++) {
+  await page.locator('.tracker').getByRole('button', { name: /Chữ/ }).click({ timeout: 1500 }).catch(() => {});
+  const id = await asked();
+  if (!id) { errors.push('calling round lost its word at ' + i); break; }
+  await goTo(id);
+  await page.waitForTimeout(300);
+  await page.getByRole('button', { name: /Chọn vật này/ }).click();
+}
+await page.waitForTimeout(300);
+if ((await page.evaluate(() => window.__game.save.awakened.length)) !== outside + 3 || (await page.evaluate(() => !!window.__game.activity()))) errors.push('calling round did not wake its three words');
+
+// a quest above the player's level is announced once, with a run-up on offer
+await page.evaluate(() => { const g = window.__game; g.offerQuest(g.QUESTS.find((q) => q.id === 'q_cafe')); });
+const steep = await page.locator('.overlay').innerText().catch(() => '');
+if (!/cao hơn mức của bạn/.test(steep) || !/Luyện \d câu trước/.test(steep)) errors.push('no warning before a steep quest: ' + steep.slice(0, 80));
+await page.getByRole('button', { name: 'Cứ làm luôn' }).click();
+await page.waitForTimeout(200);
+if ((await page.evaluate(() => window.__game.save.quest?.id)) !== 'q_cafe') errors.push('the steep quest did not start');
+await page.evaluate(() => { document.querySelectorAll('.overlay .x').forEach((b) => b.click()); window.__game.save.quest = null; });
+await page.waitForTimeout(200);
+// the writing step of a task above the player shows a model sentence
+await page.evaluate(() => { const g = window.__game; const q = g.QUESTS.find((x) => x.id === 'q_side_fountain'); g.save.quest = { id: q.id, step: q.steps.findIndex((s) => s.type === 'write') }; void g.runQuest(q); });
+await page.waitForTimeout(200);
+if (!(await page.locator('.overlay .model').isVisible().catch(() => false))) errors.push('no model sentence in the writing step');
+await page.evaluate(() => { document.querySelectorAll('.overlay .x').forEach((b) => b.click()); window.__game.save.quest = null; });
+await page.waitForTimeout(200);
+
 await page.addScriptTag({ content: readFileSync('tests/e2e-autoplay.js', 'utf8') });
 const result = await page.evaluate(() => window.__autoplay());
 await page.waitForTimeout(800);
