@@ -1,0 +1,23 @@
+{"player":"PLAYER 03 (B2-C1, game thủ; AI mô phỏng)","firstQuest":{"playSeconds":196,"actions":185},"stuck":3,"help":8,"misclicks":5,"onboarding":6,"wouldReturn":7,
+"games":{
+"guest":[8,6,8,5,5,8,6,3,null,7],
+"mystery":[8,6,7,5,5,8,6,5,null,6],
+"radio":[7,7,6,7,6,8,6,6,null,6],
+"secret":[8,7,7,5,7,6,7,6,null,6],
+"pairs":[9,4,9,4,4,5,8,4,null,7],
+"order":[8,4,7,5,4,5,7,5,null,6],
+"dictation":[9,4,7,6,5,5,7,5,null,6],
+"groups":[9,7,7,7,7,6,8,7,null,7],
+"market":[8,7,7,5,6,6,8,4,null,6],
+"kitchen":[7,8,6,7,7,8,5,7,null,6],
+"journal":[6,5,6,3,6,5,7,4,null,3],
+"lost":[8,7,7,7,6,8,6,7,null,7],
+"race":[9,9,8,7,9,9,8,7,8,8],
+"tower":[9,8,7,7,8,6,7,7,null,6],
+"store":[7,5,6,5,4,6,8,5,null,4],
+"gate":[8,9,6,8,8,7,8,8,8,7],
+"lamp":[8,9,6,9,8,7,8,8,null,8],
+"momo":[8,8,7,6,6,7,7,5,7,6],
+"messenger":[7,7,5,8,6,7,5,6,null,5],
+"tact":[9,8,8,8,6,6,9,5,9,7]
+}}

@@ -25,6 +25,8 @@ export interface Activity {
   marker?(): SpotId | null;
   /** a point to send the arrow to when it is not one of the named spots */
   arrow?(): { x: number; z: number } | null;
+  /** where to go next, for someone who has been lost for a while: main.ts turns the arrow on by itself */
+  help?(): { spot: SpotId } | { x: number; z: number } | null;
   /** return true when the meeting belongs to this game */
   talk?(npcId: string): boolean;
   touch?(wordId: string): boolean;
@@ -37,12 +39,14 @@ export interface Activity {
   asks?(): { word: string } | { stone: number } | null;
 }
 
+/** something got wrong in a round, listed at the end so that it can be heard again; `why` in plain Vietnamese */
+export interface Missed { en: string; vi: string; why?: string }
+
 export interface Host {
   /** where a word's thing stands on the island */
   where(wordId: string): { x: number; z: number } | null;
   redraw(): void;
-  /** the game is over: reward it and take it off the tracker */
-  /** `won` false pays only a little for having tried */
-  end(line: string, won?: boolean): void;
+  /** the game is over: reward it and take it off the tracker. `won` false pays only a little for having tried */
+  end(line: string, won?: boolean, missed?: readonly Missed[]): void;
   quit(): void;
 }
