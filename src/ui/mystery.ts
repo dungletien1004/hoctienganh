@@ -1,7 +1,9 @@
 import { SPOT_POS, zoneAt } from '../world/layout';
 import { ATTRS, answerLine, clueLine, fits, makeCase, questionFor, type Attr } from '../game/mystery';
 import { seeded, shuffled, loosePieces, plain } from '../game/daily';
-import { openZones } from '../game/rules';
+import { applyAttempt, openZones } from '../game/rules';
+import { firstToday } from '../game/daily';
+import { LEVELS } from '../content/types';
 import { levelIndex } from '../learning/proficiency';
 import { sfx } from '../audio/audio';
 import { h, modal, toast } from './dom';
@@ -49,7 +51,11 @@ export function mysteryActivity(c: Ctx, day: string, host: Host): Activity {
       h('div', { class: 'row chips' }, ...bank.map((w, k) => h('button', { class: 'ghost', disabled: chosen.includes(k), onclick: () => {
         chosen.push(k);
         if (chosen.length < bank.length) return draw();
-        if (plain(chosen.map((i) => bank[i]).join(' ')) === plain(question)) return answer();
+        const built = chosen.map((i) => bank[i]).join(' '), ok = plain(built) === plain(question);
+        // building the question is the grammar of the game: the first try at each one is kept
+        if (firstToday(c.save.games, `mystery:ask:${question}`)) applyAttempt(c.save, { id: `mystery:ask-${plain(question).split(' ').slice(0, 2).join('-')}`, level: 'A2', skill: 'grammar', ok, point: 'question-word', given: built, expected: question });
+        c.commit();
+        if (ok) return answer();
         sfx.bad();
         chosen.length = 0;
         draw();
@@ -89,6 +95,9 @@ export function mysteryActivity(c: Ctx, day: string, host: Host): Activity {
     if (seen.length) notes.set('witness', `👀 Người làm chứng: ${seen.join(', ')}`);
     m.body.append(say(report), ...hear('n_pip'), h('p', {}, asked() < 2 ? `Hãy hỏi ít nhất 2 nghi phạm trước: ${kase.suspects.map((s) => name(s.id)).join(', ')}.` : heard() ? 'Ai là thủ phạm?' : 'Còn manh mối chưa nghe. Hãy tìm người làm chứng.'),
       h('div', { class: 'row chips' }, ...kase.suspects.map((s) => h('button', { class: 'ghost', disabled: !ready(), onclick: () => {
+        // one of a few suspects can be guessed: a hit counts as helped, a miss in full (as with the signs)
+        if (firstToday(c.save.games, 'mystery:accuse')) applyAttempt(c.save, { id: 'mystery:deduce', level: LEVELS[Math.max(1, Math.min(lv, 3))], skill: 'reading', ok: s.id === kase.culprit, hinted: s.id === kase.culprit, point: 'reading', given: name(s.id), expected: `${kase.clues.map((k) => clueLine(k, lv)).join(' ')} → ${name(kase.culprit)}` });
+        c.commit();
         if (s.id === kase.culprit) {
           m.close();
           speak(c, 'I only wanted to fix it. Sorry!');

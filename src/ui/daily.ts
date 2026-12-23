@@ -203,6 +203,9 @@ const pairs: Game = {
           turns++;
           const [a, b] = open.map((j) => cards[j]);
           if (a.w.id === b.w.id) {
+            // finding a pair is partly remembering where a card lay: it renews the memory but says nothing about ability
+            if (firstToday(c.save.games, `pairs:${a.w.id}`)) applyAttempt(c.save, { id: a.w.id, level: a.w.level, skill: 'vocabulary', ok: true, hinted: true, noEvidence: true, expected: a.w.vi });
+            c.commit();
             solved.add(a.w.id);
             open = [];
             sfx.good();
@@ -234,8 +237,20 @@ const groups: Game = {
     const note = feedbackEl();
     const area = h('div', {});
     const end = () => done(`${mistakes < 4 ? 'Đủ bốn giỏ!' : 'Đáp án:'} ${puzzle.groups.map((g) => `${g.en === g.vi ? g.en : `${g.en} (${g.vi})`}: ${g.words.join(', ')}`).join(' · ')}`);
+    const known = (word: string) => c.words.find((w) => w.en === word);
     const check = () => {
       const hit = puzzle.groups.find((g) => g.words.every((w) => picked.has(w)));
+      // four of sixteen cannot be guessed: a basket filled right shows its words are understood. In a wrong
+      // one, the words that do not belong with most of the others are the ones mistaken
+      const helped = levelIndex(level(c)) <= 1 && mistakes > 0;
+      const home = (word: string) => puzzle.groups.find((g) => g.words.includes(word))!;
+      const most = puzzle.groups.map((g) => ({ g, n: [...picked].filter((w) => g.words.includes(w)).length })).sort((x, y) => y.n - x.n)[0];
+      for (const word of picked) {
+        const w = known(word);
+        if (!w || (!hit && (most.n < 2 || home(word) === most.g))) continue;
+        attempt(c, 'groups', w, 'vocabulary', !!hit, home(word).en === most.g.en ? most.g.en : `${word} → ${most.g.en}`, home(word).en, helped);
+      }
+      c.commit();
       picked.clear();
       if (hit) {
         solved.push(hit);

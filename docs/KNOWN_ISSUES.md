@@ -5,6 +5,8 @@
 - Nhận giọng nói chưa thử bằng micro thật. Câu hỏi bật micro (hỏi một lần) mới kiểm bằng trình duyệt ẩn: có hiện, có nhớ câu trả lời.
 - Mức trình độ không hạ trong cùng một lần mở game, nên người đang đuối vẫn nhận nội dung ở mức cũ tới lần mở sau. Chưa biết với người thật như vậy là đỡ nản hay là để họ đuối lâu hơn.
 - Người vào ở C2 phải làm hai chương B2 trước chương cuối. Chưa biết người giỏi thật thấy đó là có bối cảnh hay là bị bắt làm bài dễ.
+- Đèn thời gian tính cả lần thắp thứ hai là "đúng lúc", nên lời tổng kết khen quá tay (thấy ở lượt giả lập ba).
+- Bốn giỏ từ B1 trở lên hầu như không ghi được gì: từ trong đề không nằm trong danh sách từ của đảo.
 - Đánh thức từ ngoài đảo: vật cần tìm chỉ nhận ra nhờ biểu tượng xám và việc nó nhún nhảy; chưa có người thật thử xem có dễ thấy không, nhất là trên điện thoại.
 - Biển hiệu trên đảo: chữ trên biển là ảnh vẽ, câu dài bị thu nhỏ; chưa xem trên màn hình nhỏ thật.
 - `npx vitest run` qua Git Bash có lúc hỏng mọi file với cùng một lỗi (`reading 'config'`) dù mã không đổi; chạy bằng PowerShell thì đạt. Chưa rõ nguyên nhân.

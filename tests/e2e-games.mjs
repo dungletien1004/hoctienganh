@@ -225,7 +225,9 @@ async function run(level) {
     await fits('playing');
     const before = await reviews();
     for (const g of puzzle.groups) for (const w of g.words) await tap(w);
-    check((await reviews()) === before, 'baskets recorded language answers');
+    // a basket filled right is four words understood: each word on the island's list is recorded once
+    const sorted = (await reviews()) - before;
+    check(sorted > 0 && sorted <= 16, `baskets recorded ${sorted} answers for 16 words`);
     await finished('groups', 'Bốn giỏ');
   });
 
@@ -297,7 +299,8 @@ async function run(level) {
     await closeAll();
     let kind = await step();
     while (kind && kind !== 'touch') kind = await step();
-    if (kind === 'touch') {
+    // when the thing to find was the last task the bulletin is over, and there is nothing to restart
+    if (kind === 'touch' && (await page.locator('.tracker').getByRole('button', { name: 'Thôi' }).count())) {
       const once = await reviews();
       await restart();
       let again = await step();
@@ -335,7 +338,8 @@ async function run(level) {
     }
     await meet('n_pip');
     await overlay().getByRole('button', { name: kase.culprit }).click();
-    check((await reviews()) === before, 'the case recorded language answers');
+    // the accusation is recorded once (a hit only as a helped answer), and so is each question built from pieces
+    check((await reviews()) > before, 'the case recorded nothing');
     await finished('mystery', 'Vụ mất đồ');
   });
 
@@ -466,7 +470,8 @@ async function run(level) {
     await wait();
     await fits('walking');
     await goSpot(lost.home);
-    check((await reviews()) === before, 'the lost visitor recorded language answers');
+    // finding the place described and understanding where they want to go: one answer each, first try only
+    check((await reviews()) === before + 2, `the lost visitor recorded ${(await reviews()) - before} answers, not 2`);
     await finished('lost', 'Lạc trong Sương');
   });
 

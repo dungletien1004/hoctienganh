@@ -3,12 +3,13 @@ import { LOST_PLACES } from '../content/lost';
 import type { Line, SpotId } from '../content/types';
 import { seeded } from '../game/daily';
 import { isNear, LOST_TRIES, makeLost } from '../game/lost';
-import { openZones } from '../game/rules';
+import { applyAttempt, openZones } from '../game/rules';
+import { firstToday } from '../game/daily';
 import { levelIndex } from '../learning/proficiency';
 import { canSpeak, sfx } from '../audio/audio';
 import { SPOT_POS, zoneAt } from '../world/layout';
 import { h, modal, toast } from './dom';
-import { level, lineEl, speak, type Ctx } from './context';
+import { level, lineEl, speak, viMode, type Ctx } from './context';
 import type { Activity, Host } from './activity';
 
 export const lostSpots = (c: Ctx) => {
@@ -21,6 +22,15 @@ export function lostActivity(c: Ctx, day: string, host: Host): Activity {
   const nameOf = (s: SpotId) => LOST_PLACES[s]!.name;
   let stage: 'search' | 'ask' | 'walk' = 'search';
   let here = { x: 0, z: 0 };
+  // read instead of heard, and with the Vietnamese under it for a beginner: that answer was helped
+  let read = !canSpeak();
+  const band = levelIndex(level(c)) >= 3 ? 'B1' : 'A1';
+  /** one answer for finding the place described, one for understanding where they want to go; first try of the day only */
+  const record = (what: 'describe' | 'want', ok: boolean, given: string, expected: string) => {
+    if (!firstToday(c.save.games, `lost:${what}`)) return;
+    applyAttempt(c.save, { id: `lost:${what}`, level: band, skill: read ? 'reading' : 'listening', ok, hinted: read && viMode(c) === 'show', point: 'listening', given, expected });
+    c.commit();
+  };
   // wrong tries are kept in the save: giving up and starting again must not refill them
   const spent = () => c.save.games.tried.filter((t) => t.startsWith('lost:miss:')).length;
   const say = (lines: Line[]) => speak(c, lines.map((l) => l.en).join(' '));
@@ -43,7 +53,7 @@ export function lostActivity(c: Ctx, day: string, host: Host): Activity {
     m.body.append(
       h('div', { class: 'row' },
         h('button', { class: 'speak huge', 'aria-label': 'Nghe lại', onclick: () => say(lines) }, '🔊'),
-        h('button', { class: 'ghost small', onclick: () => text.replaceChildren(...show()) }, '📄 Chữ')),
+        h('button', { class: 'ghost small', onclick: () => { read = true; text.replaceChildren(...show()); } }, '📄 Chữ')),
       text, ...more);
     say(lines);
     return m;
@@ -56,6 +66,7 @@ export function lostActivity(c: Ctx, day: string, host: Host): Activity {
     const m = hear(`🙋 ${lost.name}`, [{ en: 'You found me! Thank you.', vi: 'Bạn tìm thấy mình rồi! Cảm ơn.' }, lost.want],
       h('p', { class: 'hint' }, 'Nói cho bạn ấy biết hai người sẽ đi đâu.'),
       h('div', {}, ...lost.choices.map((s) => h('button', { class: 'option', onclick: () => {
+        record('want', s === lost.home, nameOf(s), `${lost.want.en} → ${nameOf(lost.home)}`);
         if (s !== lost.home) {
           if (!miss()) return m.close();
           note.textContent = `Không phải chỗ đó. Nghe lại nhé. (còn ${LOST_TRIES - spent()} lần)`;
@@ -70,6 +81,7 @@ export function lostActivity(c: Ctx, day: string, host: Host): Activity {
   };
 
   const call = () => {
+    record('describe', isNear(here.x, here.z, lost.at), 'gọi ở chỗ khác', `${lost.lines.map((l) => l.en).join(' ')} → ${nameOf(lost.at)}`);
     if (!isNear(here.x, here.z, lost.at)) {
       if (miss()) {
         toast(`📣 Không ai trả lời. Nghe lại xem bạn ấy thấy gì. (còn ${LOST_TRIES - spent()} lần)`, 3500);

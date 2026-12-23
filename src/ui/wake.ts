@@ -1,4 +1,7 @@
-/** Waking words out in the world: after the cards, hear a name and walk to the grey thing it belongs to. */
+/**
+ * Waking words out in the world, with no panel at all: walk up to each hopping grey thing to meet it
+ * (it says its name and shows what it means), then hear the names one by one and go to the right thing.
+ */
 import type { Word } from '../content/types';
 import { shuffle } from '../core/util';
 import { canSpeak, sfx } from '../audio/audio';
@@ -17,21 +20,40 @@ export interface WakeHost {
   over(woken: number): void;
 }
 
-export function wakeActivity(c: Ctx, family: readonly Word[], host: WakeHost): Activity & { arrow(): { x: number; z: number } | null } {
+export function wakeActivity(c: Ctx, family: readonly Word[], host: WakeHost, first?: string): Activity & { arrow(): { x: number; z: number } | null } {
   const queue = shuffle([...family]);
   const total = queue.length;
   let misses = 0, shown = !canSpeak(), peeked = false, ended = false, woken = 0;
+  // met in the order the player walks to them; the one the round was started on is met where they stand
+  const met: Word[] = [];
+  const meeting = () => met.length < total;
+  const meet = (w: Word) => {
+    met.push(w);
+    sfx.click();
+    speak(c, `${w.en}. ${w.ex}`);
+    host.redraw();
+  };
   const say = () => speak(c, queue[0].en);
   const end = () => { if (ended) return; ended = true; host.over(woken); };
-  setTimeout(() => { if (!ended) say(); }, 400);
+  const start = family.find((w) => w.id === first);
+  if (start) setTimeout(() => { if (!ended) meet(start); }, 150);
+  const last = () => met[met.length - 1];
+  /** the first name has been asked for: until then the last thing met stays on the panel */
+  let said = false;
   return {
-    panel: () => [
+    label: (id) => (said || ended || !family.some((w) => w.id === id) ? null : met.some((w) => w.id === id) ? '🔊 Nghe lại tên' : '👋 Gặp vật này'),
+    panel: () => (meeting() || !said ? [
+      h('b', {}, `🎨 Gặp ${total} vật đang nhún nhảy (${met.length}/${total})`),
+      last() ? h('div', { class: 'met' }, h('span', { class: 'met-icon' }, last().icon), h('b', {}, last().en), ` = ${last().vi} `, h('button', { class: 'speak', 'aria-label': 'Nghe', onclick: () => speak(c, last().en) }, '🔊')) : h('div', {}, 'Tới gần từng vật để nghe tên của nó.'),
+      last() ? h('small', {}, last().ex) : '',
+      h('div', { class: 'row' }, meeting() ? '' : h('button', { class: 'primary small', onclick: () => { said = true; say(); host.redraw(); } }, 'Sẵn sàng →'), h('button', { class: 'ghost small', onclick: end }, 'Thôi')),
+    ] : [
       h('b', {}, `🎨 Gọi đúng tên (${total - queue.length + 1}/${total})`),
       h('div', {}, shown ? `Tới đúng vật: “${queue[0].en}”` : 'Nghe rồi chạm đúng vật xám bạn vừa gặp.'),
       h('div', { class: 'row' }, h('button', { class: 'speak', onclick: say }, '🔊 Nghe lại'),
         shown ? '' : h('button', { class: 'ghost small', onclick: () => { shown = peeked = true; host.redraw(); } }, '📄 Chữ'),
         h('button', { class: 'ghost small', onclick: end }, 'Thôi')),
-    ],
+    ]),
     // after two misses the arrow shows the way: nobody should be left wandering
     arrow: () => (misses >= 2 ? host.where(queue[0].id) : null),
     wants: (id) => !ended && family.some((w) => w.id === id) && !host.isAwake(id),
@@ -47,6 +69,13 @@ export function wakeActivity(c: Ctx, family: readonly Word[], host: WakeHost): A
     touch(id) {
       if (ended) return false;
       const picked = family.find((w) => w.id === id);
+      if (picked && meeting()) {
+        if (!met.includes(picked)) meet(picked);
+        else speak(c, picked.en);
+        return true;
+      }
+      // the last thing met is still being looked at: the first name is asked for when the player says so
+      if (picked && !said) { speak(c, picked.en); return true; }
       // something woken earlier may be looked at as usual; other grey things wait their turn
       if (!picked) {
         if (host.isAwake(id)) return false;

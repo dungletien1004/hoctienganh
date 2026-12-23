@@ -528,7 +528,13 @@ async function runQuest(q: Quest) {
         toast(`🧭 ${step.instruction.en}`, 5000);
         return;
       }
+      const began = Date.now();
       if (!(await runStep(q, step, `q:${q.id}:${i}`))) return;
+      // a step with an answer of its own is clean when it left no mistake behind; practice is counted word by word already
+      if (step.type !== 'practice' && !(step.type === 'dialogue' && !step.choices)) {
+        save.quest.graded = (save.quest.graded ?? 0) + 1;
+        if (!save.errors.some((e) => e.at >= began && e.id.startsWith(`q:${q.id}:${i}`))) save.quest.clean = (save.quest.clean ?? 0) + 1;
+      }
       save.quest.step = i + 1;
     }
     await finishQuest(q);
@@ -568,6 +574,7 @@ function offerQuest(q: Quest) {
 }
 
 async function finishQuest(q: Quest) {
+  const clean = save.quest?.clean ?? 0, graded = save.quest?.graded ?? 0;
   save.quest = null;
   save.questsDone.push(q.id);
   save.coins += q.reward.coins;
@@ -579,6 +586,12 @@ async function finishQuest(q: Quest) {
   sfx.awaken();
   world.burst(world.pos.x, 2.5, world.pos.z);
   toast(`✅ ${q.title.vi} · +${q.reward.coins} 🪙 · +${q.reward.xp} XP`, 4500);
+  // guessing still gets through, but only an answer right the first time is paid for
+  if (graded) {
+    save.coins += clean * 6;
+    toast(clean === graded ? `⭐ Đúng ngay cả ${graded} bước · +${clean * 6} 🪙` : `⭐ Đúng ngay ${clean}/${graded} bước · +${clean * 6} 🪙. Đọc chậm lại một chút là được thưởng đủ.`, 6000);
+    commit();
+  }
   if (q.id === 'q_last_letter') ending();
   // two quests in, the island has something to come back for
   if (save.questsDone.length === 2) toast('🎲 Momo: “Let’s play!” Góc trò chơi có trò mới mỗi ngày, bấm 🎲 để thử.', 7000);
@@ -734,7 +747,7 @@ async function wordOrb(id: string) {
     const far = (w: { id: string }) => Math.hypot(spots.get(w.id)!.x - spots.get(id)!.x, spots.get(w.id)!.z - spots.get(id)!.z);
     // walked to, the family is whatever stands closest; in the panel, whatever belongs together
     const family = [word, ...(outside ? rest.filter((w) => spots.has(w.id)).sort((a, b) => far(a) - far(b)) : [...rest.filter((w) => w.topic === word.topic), ...rest.filter((w) => w.topic !== word.topic)]).slice(0, 2)];
-    if (outside && family.length >= 2) return void (await wakeOutside(family));
+    if (outside && family.length >= 2) return void (await wakeOutside(family, id));
     if (levelIndex(level(ctx)) >= levelIndex('B1')) family.push(...newWords(save, WORDS, 1));
     const m = modal(`🎨 Đánh thức ${family.length} từ`, { onClose: () => (abandoned = true) });
     const queue: { w: (typeof family)[number]; kind: 'listen' | 'spell' | 'recall'; missed: boolean }[] = [];
@@ -782,17 +795,13 @@ function chain() {
 
 let wakeRounds = 0;
 
-/** The cards in a panel, then the questions on foot: each name is said, and the player goes to the thing. */
-async function wakeOutside(family: Word[]) {
+/** No panel: the player walks up to each thing to meet it, then each name is said and they go to the right one. */
+async function wakeOutside(family: Word[], first: string) {
   let abandoned = false;
-  const m = modal(`🎨 Gặp ${family.length} từ, rồi đi tìm chúng`, { onClose: () => (abandoned = true) });
-  for (const w of family) {
-    await Promise.race([learnCard(ctx, w.id, m.body), m.closed]);
-    if (abandoned) return;
-  }
-  // strong players keep their one word at their own level, asked here since it has no thing to walk to
+  // strong players keep their one word at their own level, asked in a panel since it has no thing to walk to
   const extra = levelIndex(level(ctx)) >= levelIndex('B1') ? newWords(save, WORDS, 1)[0] : undefined;
   if (extra) {
+    const m = modal('🎓 Một từ đúng tầm của bạn', { onClose: () => (abandoned = true) });
     await Promise.race([learnCard(ctx, extra.id, m.body), m.closed]);
     if (abandoned) return;
     const ch = challengeFor(ctx, extra.id, 'recall')!;
@@ -800,8 +809,8 @@ async function wakeOutside(family: Word[]) {
     if (abandoned) return;
     if (r) record(ctx, ch, r, true);
     if (r?.ok) toast(`🎓 Từ đúng tầm: ${extra.en} = ${extra.vi}`);
+    m.close();
   }
-  m.close();
   world.setCalling(family.map((w) => w.id));
   world.graceWisps(60);
   activity = wakeActivity(ctx, family, {
@@ -815,8 +824,8 @@ async function wakeOutside(family: Word[]) {
       if (woken === family.length) chain();
       commit();
     },
-  });
-  toast(canSpeak() ? '🔊 Nghe tên, rồi chạm đúng vật đang nhún nhảy.' : 'Đọc tên, rồi chạm đúng vật đang nhún nhảy.', 5000);
+  }, first);
+  toast('👋 Đi tới từng vật đang nhún nhảy để làm quen, rồi nghe gọi tên.', 5000);
   drawTracker();
 }
 
@@ -1007,9 +1016,9 @@ function frame(now: number) {
         : near.kind === 'page' ? '📄 Nhặt trang sách'
         : near.kind === 'sign' ? '🪧 Sửa biển này'
         : near.kind === 'momo' ? '🦜 Momo muốn nghe bạn kể chuyện'
-        : hunt || activity?.wants?.(near.id) ? '🎯 Chọn vật này'
-        : save.awakened.includes(near.id) ? `🔁 Ôn “${WORDS.find((w) => w.id === near!.id)!.en}”`
-        : '🎨 Đánh thức';
+        : activity?.label?.(near.id) ?? (hunt || activity?.wants?.(near.id) ? '🎯 Chọn vật này'
+          : save.awakened.includes(near.id) ? `🔁 Ôn “${WORDS.find((w) => w.id === near!.id)!.en}”`
+          : '🎨 Đánh thức');
       if (prompt.textContent !== label) prompt.textContent = label;
     }
     checkFind();

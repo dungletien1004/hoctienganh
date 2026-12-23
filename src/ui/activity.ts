@@ -30,6 +30,8 @@ export interface Activity {
   touch?(wordId: string): boolean;
   /** true while this game is waiting for that thing to be touched */
   wants?(wordId: string): boolean;
+  /** what the button says over a thing this game wants touched, when "choose this" is not it */
+  label?(wordId: string): string | null;
   tick?(x: number, z: number): void;
 }
 

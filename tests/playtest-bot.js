@@ -187,6 +187,18 @@ window.__persona = async function (cfg) {
     if (g.busy()) return true;
     spend('other', 2);
     if (g.activity()) {
+      if (/Gặp \d vật/.test(text)) {
+        // walking up to each hopping thing to meet it: no panel, the time is the walk and a look
+        const ready = btn(tracker(), /^Sẵn sàng/);
+        if (ready) { ready.click(); inc('lượt gặp ngoài đảo'); return true; }
+        const next = [...g.world.calling].find((id) => !greeted.has(id));
+        if (!next) { btn(tracker(), /^Thôi/)?.click(); return true; }
+        greeted.add(next);
+        const p = g.world.wordPositions().find((w) => w.id === next);
+        go(p.x, p.z, 0.8);
+        if (/Gặp vật này/.test(await press())) { inc('vật gặp ngoài đảo'); spend('cards', 4); }
+        return true;
+      }
       if (/Gọi đúng tên/.test(text)) {
         const said = window.__said.at(-1), family = [...g.world.calling].filter((id) => !g.save.awakened.includes(id));
         const target = g.WORDS.find((w) => w.en === said && family.includes(w.id)) ?? g.WORDS.find((w) => w.id === family[0]);
@@ -254,7 +266,7 @@ window.__persona = async function (cfg) {
     return false;
   }
 
-  const tried = new Set(), rounds = [];
+  const tried = new Set(), rounds = [], greeted = new Set();
   let lastFind = '';
   let idle = 0;
   mark('lên đảo');
@@ -268,9 +280,138 @@ window.__persona = async function (cfg) {
   notice();
   mark(idle >= 40 ? 'hết việc để làm' : 'hết giờ');
   document.querySelectorAll('.overlay .x').forEach((b) => b.click());
+  btn(tracker(), /^(Thôi|Bỏ ca)/)?.click();
+  const island30 = { minutes: Math.round(clock / 60), spent: { ...spent } };
+
+  // ---------- after the half hour: six of the daily games, each played once at the player's own rate of mistakes ----------
+  const games = [];
+  if (cfg.games) {
+    const [tactC, gateG, lampG, daily, util, prof] = await Promise.all(['content/tact', 'game/gate', 'game/lamp', 'game/daily', 'core/util', 'learning/proficiency'].map((p) => import(`/src/${p}.ts`)));
+    const day = util.dayKey();
+    const lvNow = () => prof.levelIndex(prof.workingLevel(g.save.evidence, g.save.placed));
+    const enter = (input) => input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    const over = () => !!btn(top() ?? document.body, /^Trò khác/);
+    /** each returns true when it did something; `st` is the game's own scratch state */
+    const PLAY = {
+      'Nói sao cho phải': (m, st) => {
+        const offer = m.querySelector('.mic-offer');
+        if (offer) return btn(offer, /^Để sau/).click(), true;
+        const on = btn(m, /^(Bắt chuyện →|Tiếp tục →)/);
+        if (on) return on.click(), true;
+        const options = [...m.querySelectorAll('.answers .option:not(:disabled)')];
+        if (!options.length) return false;
+        const turn = tactC.SCENES.flatMap((s) => s.turns.map((t) => ({ s, t }))).find(({ t }) => t.replies.some((r) => r.text === options[0].textContent));
+        const ok = lucky(turn.s.level);
+        st.total++; if (ok) st.right++;
+        const want = ok ? turn.t.replies.find((r) => r.mood === 2) : any(turn.t.replies.filter((r) => r.mood !== 2));
+        spend('questions', COST.pick + COST.line);
+        options.find((o) => o.textContent === want.text).click();
+        return true;
+      },
+      'Trạm gác bến phà': (m, st) => {
+        const on = btn(m, /^(Ra cổng →|Tiếp tục →)/);
+        if (on) { if (/Tiếp tục/.test(on.textContent)) st.n++; st.tried = 0; return on.click(), true; }
+        const cards = [...m.querySelectorAll('.card')], open = btn(m, /^Mở cổng/);
+        if (!open || cards.length !== 6) return false;
+        const round = gateG.makeGate(`gate:${day}:${st.n}`, Math.min(4, lvNow()));
+        const ok = st.tried ? rnd() < 0.7 : lucky(['PreA1', 'A1', 'A2', 'B1', 'B2'][Math.min(4, lvNow())]);
+        if (!st.tried) { st.total++; if (ok) st.right++; }
+        st.tried++;
+        const flip = Math.floor(rnd() * 6);
+        const want = round.answer.map((a, i) => (ok || i !== flip ? a : !a));
+        cards.forEach((card, i) => { if ((card.getAttribute('aria-pressed') === 'true') !== want[i]) card.click(); });
+        spend('questions', COST.type * 2);
+        btn(m, /^Mở cổng/).click();
+        return true;
+      },
+      'Đèn thời gian': (m, st) => {
+        const on = btn(m, /^(Cầm đèn →|Tiếp tục →)/);
+        if (on) { if (/Tiếp tục/.test(on.textContent)) st.n++; st.tried = 0; return on.click(), true; }
+        const slider = m.querySelector('.lamp-slider'), light = btn(m, /Thắp đèn/);
+        if (!slider || !light) return false;
+        const round = lampG.makeLamp(`lamp:${day}:${st.n}`, lampG.bandOf(lvNow()));
+        const ok = st.tried ? rnd() < 0.7 : lucky(['A1', 'A2', 'B1', 'B2'][lampG.bandOf(lvNow())]);
+        if (!st.tried) { st.total++; if (ok) st.right++; }
+        st.tried++;
+        slider.value = String(ok ? round.ok[0] : (round.ok[0] + 5) % 24);
+        slider.dispatchEvent(new Event('input', { bubbles: true }));
+        spend('questions', COST.type * 2);
+        light.click();
+        return true;
+      },
+      'Ghép câu': (m, st) => {
+        const on = btn(m, /^Tiếp$/);
+        if (on) return (st.tried = 0), on.click(), true;
+        const chips = () => [...m.querySelectorAll('.row.chips button:not(:disabled)')];
+        const vi = m.querySelector('.modal-body > .vi')?.textContent.trim();
+        const word = g.WORDS.find((w) => w.exVi === vi);
+        if (!word || !chips().length) return false;
+        const ok = st.tried ? true : lucky(word.level);
+        if (!st.tried) { st.total++; if (ok) st.right++; }
+        st.tried = (st.tried ?? 0) + 1;
+        spend('questions', COST.type * 2);
+        [...m.querySelectorAll('.built button')].forEach((b) => b.click());
+        if (ok) for (const piece of daily.loosePieces(word.ex, g.WORDS)) chips().find((b) => b.textContent === piece)?.click();
+        else for (let k = 0; k < 30 && chips().length; k++) chips()[0].click();
+        return true;
+      },
+      'Nghe rồi gõ': (m, st) => {
+        const on = btn(m, /^Tiếp$/);
+        if (on) return (st.tried = 0), on.click(), true;
+        const input = m.querySelector('input[type=text]:not(:disabled)');
+        if (!input) return false;
+        const said = window.__said.at(-1) ?? '', word = g.WORDS.find((w) => said.includes(w.en));
+        const ok = st.tried ? true : lucky(word?.level ?? 'A1');
+        if (!st.tried) { st.total++; if (ok) st.right++; }
+        st.tried = (st.tried ?? 0) + 1;
+        spend('questions', COST.type * 2);
+        input.value = ok ? said : said.split(' ').slice(1).join(' ') || 'x';
+        enter(input);
+        return true;
+      },
+      'Chữ bí mật': (m, st) => {
+        const input = m.querySelector('input:not(:disabled)');
+        if (!input) return false;
+        const answer = g.WORDS.find((w) => w.id === g.save.games.rounds.secret?.[0])?.en;
+        if (!answer) return false;
+        // a strong player needs fewer guesses; nobody is given the word for free
+        st.left ??= 1 + Math.round((1 - chance('A1')) * 5);
+        if (!st.total) st.total = 1;
+        const others = g.WORDS.filter((w) => /^[a-z]+$/.test(w.en) && w.en.length === answer.length && w.en !== answer);
+        const guess = st.left-- > 0 && others.length ? any(others).en : answer;
+        if (guess === answer) st.right = 1;
+        st.guesses = (st.guesses ?? 0) + 1;
+        spend('questions', COST.type * 2);
+        input.value = guess;
+        enter(input);
+        return true;
+      },
+    };
+    for (const [name, step] of Object.entries(PLAY)) {
+      document.querySelectorAll('.overlay .x').forEach((b) => b.click());
+      await sleep(150);
+      document.querySelector('.menu-btn[title="Trò chơi"]').click();
+      await sleep(150);
+      btn(top(), /^Xem tất cả/)?.click();
+      await sleep(100);
+      const entry = [...top().querySelectorAll('button.option.quest')].find((b) => b.querySelector('span').textContent.includes(name));
+      if (!entry || entry.disabled) { games.push({ name, played: false, why: entry ? entry.querySelector('small').textContent : 'không có trên bảng' }); continue; }
+      const st = { n: 0, tried: 0, total: 0, right: 0 }, before = { clock, reviews: g.save.daily.reviews, coins: g.save.coins };
+      entry.click();
+      let stuck = 0;
+      for (let k = 0; k < 400 && !over() && stuck < 40; k++) {
+        await sleep(60);
+        const m = top();
+        stuck = m && step(m, st) ? 0 : stuck + 1;
+      }
+      const line = top()?.querySelector('.prompt')?.textContent ?? '';
+      games.push({ name, played: true, finished: over(), firstTry: `${st.right}/${st.total}`, guesses: st.guesses, recorded: g.save.daily.reviews - before.reviews, minutes: Math.round((clock - before.clock) / 6) / 10, coins: g.save.coins - before.coins, result: line.slice(0, 80) });
+    }
+    document.querySelectorAll('.overlay .x').forEach((b) => b.click());
+  }
   const s = g.save;
   return {
-    name: cfg.name, minutes: Math.round(clock / 60), spent: Object.fromEntries(Object.entries(spent).map(([k, v]) => [k, Math.round(v / 60 * 10) / 10])),
+    name: cfg.name, minutes: island30.minutes, spent: Object.fromEntries(Object.entries(island30.spent).map(([k, v]) => [k, Math.round(v / 60 * 10) / 10])), games,
     end: { level: watch.level, placed: s.placed, coins: s.coins, awakened: s.awakened.length, cards: Object.keys(s.cards).length, quests: s.questsDone.length, zones: [...g.world.unlocked], signs: s.signs.length, errors: s.errors.length, activeQuest: s.quest?.id ?? null, tracker: tracker()?.textContent.slice(0, 90) },
     count, unknown, timeline,
   };

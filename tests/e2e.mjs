@@ -44,7 +44,7 @@ for (const stage of ['card', 'question']) {
   await page.waitForTimeout(200);
   if (await page.evaluate(() => window.__game.busy())) errors.push(`closing the ${stage} left the game busy`);
 }
-// two families in three are woken on foot: cards, then each name is said and the player walks to the thing
+// two families in three are woken on foot, with no panel: walk up to each thing to meet it, then each name is said
 const outside = await page.evaluate(() => {
   const g = window.__game;
   for (const w of g.WORDS.filter((x) => x.zone === 'harbor' && x.icon).slice(0, 2)) if (!g.save.awakened.includes(w.id)) { g.save.awakened.push(w.id); g.world.awaken(w.id); }
@@ -53,14 +53,29 @@ const outside = await page.evaluate(() => {
   g.world.teleport(w.x, w.z);
   return g.save.awakened.length;
 });
-await page.getByRole('button', { name: /Đánh thức/ }).click();
-for (let i = 0; i < 3; i++) await page.getByRole('button', { name: /Mình nhớ rồi/ }).click();
-await page.waitForTimeout(300);
-if (await page.locator('.overlay').count()) errors.push('the cards did not give way to the island');
-const called = await page.evaluate(() => [...window.__game.world.calling]);
-if (called.length !== 3 || !(await page.evaluate(() => document.querySelector('.tracker').textContent.includes('Gọi đúng tên')))) errors.push('no calling round after the cards: ' + called);
-await page.locator('.tracker').getByRole('button', { name: /Chữ/ }).click();
 const goTo = (id) => page.evaluate((id) => { const g = window.__game; const w = g.world.wordPositions().find((p) => p.id === id); g.world.teleport(w.x, w.z); }, id);
+/** start a round at the grey thing the player stands on and meet all three; returns their ids */
+const meetAll = async () => {
+  await page.getByRole('button', { name: /Đánh thức/ }).click();
+  await page.waitForTimeout(400);
+  if (await page.locator('.overlay').count()) errors.push('a panel opened for a round on foot');
+  const ids = await page.evaluate(() => [...window.__game.world.calling]);
+  if (!(await page.evaluate(() => document.querySelector('.tracker').textContent.includes('(1/3)')))) errors.push('the thing the round began on was not met: ' + (await page.locator('.tracker').innerText()));
+  for (const id of ids) {
+    await goTo(id);
+    await page.waitForTimeout(300);
+    const hello = page.getByRole('button', { name: /Gặp vật này/ });
+    if (await hello.count()) await hello.click();
+  }
+  await page.waitForTimeout(200);
+  return ids;
+};
+const called = await meetAll();
+if (called.length !== 3 || !(await page.evaluate(() => document.querySelector('.tracker').textContent.includes('(3/3)')))) errors.push('the three things were not all met: ' + called);
+if ((await page.evaluate(() => window.__game.save.awakened.length)) !== outside) errors.push('meeting a thing woke it');
+await page.locator('.tracker').getByRole('button', { name: /Sẵn sàng/ }).click();
+if (!(await page.evaluate(() => document.querySelector('.tracker').textContent.includes('Gọi đúng tên')))) errors.push('no calling after the meeting');
+await page.locator('.tracker').getByRole('button', { name: /Chữ/ }).click();
 const asked = () => page.evaluate(() => { const g = window.__game; const en = document.querySelector('.tracker').textContent.match(/“(.+?)”/)?.[1]; return g.WORDS.find((w) => w.en === en && g.world.calling.has(w.id))?.id; });
 // one wrong pick first: it must not wake anything
 const first = await asked();
@@ -82,9 +97,7 @@ if ((await page.evaluate(() => window.__game.save.awakened.length)) !== outside 
 
 // a round the player walks away from is dropped, and nothing is woken
 await page.evaluate(() => { const g = window.__game; const w = g.world.wordPositions().find((p) => !p.awake); g.world.teleport(w.x, w.z); });
-await page.getByRole('button', { name: /Đánh thức/ }).click();
-for (let i = 0; i < 3; i++) await page.getByRole('button', { name: /Mình nhớ rồi/ }).click();
-await page.waitForTimeout(300);
+await meetAll();
 if (!(await page.evaluate(() => !!window.__game.activity()))) errors.push('the second calling round did not start');
 await page.evaluate(() => window.__game.world.teleport(0, -40));
 await page.waitForTimeout(500);

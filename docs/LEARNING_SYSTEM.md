@@ -30,7 +30,7 @@ Ván được chọn một lần rồi giữ cả ngày (`save.games.rounds`): �
 - Câu đoán được mà không cần hiểu thì dùng `noEvidence`.
 
 ## Đánh thức từ: trong bảng và ngoài đảo
-Một lượt đánh thức gồm ba từ của cùng khu. Hai trong ba lượt, sau ba thẻ thì bảng đóng lại: game đọc tên từng từ, người chơi tự đi tới vật xám đang nhún nhảy và chạm vào (`src/ui/wake.ts`). Lượt còn lại hỏi trong bảng như cũ (nghe, ghép chữ, nhớ lại). Cả hai kiểu đều ghi qua `applyAttempt` với `noEvidence`: câu trả lời ngay sau khi xem thẻ là tập dượt, không tính vào trình độ. Chọn sai rồi mới đúng, hoặc bấm xem chữ, thì ghi là có gợi ý.
+Một lượt đánh thức gồm ba từ của cùng khu. Hai trong ba lượt không mở bảng nào: người chơi đi tới từng vật xám đang nhún nhảy để "gặp" (vật nói tên và câu ví dụ, bảng chỉ đường hiện nghĩa), bấm "Sẵn sàng", rồi game đọc tên từng từ và người chơi đi tới đúng vật (`src/ui/wake.ts`). Lượt còn lại hỏi trong bảng như cũ (nghe, ghép chữ, nhớ lại). Cả hai kiểu đều ghi qua `applyAttempt` với `noEvidence`: câu trả lời ngay sau khi xem thẻ là tập dượt, không tính vào trình độ. Chọn sai rồi mới đúng, hoặc bấm xem chữ, thì ghi là có gợi ý.
 
 ## Nhiệm vụ cao hơn mức đang luyện
 `src/game/ramp.ts`. Khi nhận nhiệm vụ có mức cao hơn mức đang luyện từ một bậc, game báo rõ và mời luyện năm mục trước: từ mới của chính nhiệm vụ đó, rồi ngữ pháp và từ ở các mức nằm giữa. Không khoá gì: người chơi vẫn được làm luôn. Bảng chỉ đường ưu tiên việc cách không quá một bậc khi còn việc như thế.
@@ -40,6 +40,6 @@ Một lượt đánh thức gồm ba từ của cùng khu. Hai trong ba lượt,
 
 ## Chưa dùng chung
 - Chợ phiên và Bếp Nana ưu tiên món là từ cần ôn (`wantedToday`), nhưng món chỉ có trong danh sách soạn sẵn của hai trò.
-- Khách chuyến phà, Vụ mất đồ, Bốn giỏ và các trò ngữ pháp mới lấy đề từ nội dung soạn riêng, chưa chọn theo nhu cầu ôn. Vụ mất đồ và Bốn giỏ không ghi kết quả.
+- Khách chuyến phà, Vụ mất đồ, Bốn giỏ và các trò ngữ pháp mới lấy đề từ nội dung soạn riêng, chưa chọn theo nhu cầu ôn. Từ 2026-12-23 Lật cặp, Bốn giỏ, Vụ mất đồ và Lạc trong Sương có ghi kết quả, theo cách dè dặt (bảng trong `PLAYTEST_SIMULATED.md`): Lật cặp chỉ tính là một lần ôn; Vụ mất đồ tố trúng thì tính là có gợi ý.
 - Ngữ pháp yếu mới chỉ dẫn Sửa biển hiệu, chưa dẫn Ghép câu.
 - Trọng số trong `need` là phán đoán, chưa hiệu chỉnh bằng dữ liệu người học.

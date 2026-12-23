@@ -37,7 +37,7 @@ async function play(person) {
   await page.getByRole('button', { name: /Xong/ }).click();
   await page.getByRole('button', { name: person.level === 'PreA1' ? /mới bắt đầu/ : /kiểm tra/ }).click();
   await page.addScriptTag({ content: readFileSync('tests/playtest-bot.js', 'utf8') });
-  const result = await page.evaluate((cfg) => window.__persona(cfg), { ...person, minutes: Number(process.env.MINUTES ?? 30), mic: false });
+  const result = await page.evaluate((cfg) => window.__persona(cfg), { ...person, minutes: Number(process.env.MINUTES ?? 30), mic: false, games: process.env.GAMES !== '0' });
   await page.waitForTimeout(600);
   await page.screenshot({ path: `test-results/playtest-${person.name}.png` });
   await browser.close();

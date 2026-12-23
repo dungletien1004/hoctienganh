@@ -24,7 +24,8 @@ export interface SaveData {
   errors: ErrorNote[];
   awakened: string[];
   questsDone: string[];
-  quest: { id: string; step: number } | null;
+  /** `clean` of the `graded` steps so far were done without a mistake: the quest pays a little for each */
+  quest: { id: string; step: number; clean?: number; graded?: number } | null;
   /** which split of the quests into steps `quest.step` counts in */
   questLayout: number;
   coins: number;
@@ -147,7 +148,7 @@ export function migrate(raw: unknown): SaveData | null {
     if (moved) step = moved[step] ?? 0;
     // a step that does not exist starts the quest again rather than handing out its reward
     if (!Number.isInteger(step) || step < 0 || step >= quest.steps.length) step = 0;
-    out.quest = { id: quest.id, step };
+    out.quest = { id: quest.id, step, clean: Number(out.quest.clean) || 0, graded: Number(out.quest.graded) || 0 };
   }
   out.questLayout = QUEST_LAYOUT;
   // JSON turns Date into string; FSRS needs Date back.

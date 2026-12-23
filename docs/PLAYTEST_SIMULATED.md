@@ -134,10 +134,60 @@ Khác lượt một ở những chỗ đo được:
 - Kho của Rosa bấm 36–52 lần mà chỉ ghi 2–3 câu; Tháp Sương và Đua thuyền ghi nhiều câu nhất trên mỗi lần bấm.
 - Bảng này chưa nói được trò nào vui, và chưa đo người sai nhiều thì trò phản ứng ra sao: script người chơi giả lập vẫn chưa tự chơi 20 trò.
 
-## Còn lại sau lượt hai
+## Năm việc còn lại sau lượt hai: đã làm gì, và lượt ba
 
-1. Cho người thật chơi: mọi câu về cảm giác ở trên vẫn là suy đoán.
-2. Bốn trò không ghi câu nào: cho chúng ghi qua `applyAttempt`, hoặc nói rõ đó là trò giải trí.
-3. Người chơi giả lập tự chơi 20 trò với tỉ lệ sai của riêng mình (hiện mới có script kiểm lỗi đo cỡ).
-4. Người đoán bừa vẫn qua mọi bước; mới chỉ chậm lại ở bước sắp xếp.
-5. Thẻ và câu hỏi vẫn chiếm gần nửa thời gian.
+| # | Việc | Đã làm gì | Kết quả |
+|---|---|---|---|
+| 1 | Người thật chơi | **Chưa làm được: tôi không tìm được người.** Đã soạn `docs/PLAYTEST_GUIDE.md` để chủ dự án tự chạy buổi thử | Chưa có |
+| 2 | Bốn trò không ghi câu nào | Cả bốn nay ghi qua `applyAttempt`, mỗi trò theo mức tin được của nó (bảng dưới) | `e2e:games`: Lật cặp 6 câu, Bốn giỏ 15 (Pre-A1) và 1 (B1), Vụ mất đồ 1–2, Lạc trong Sương 2 |
+| 3 | Người giả lập tự chơi trò | Sau 30 phút, mỗi người chơi sáu trò với tỉ lệ sai của riêng mình: Nói sao cho phải, Trạm gác, Đèn thời gian, Ghép câu, Nghe rồi gõ, Chữ bí mật | Bảng dưới. 14 trò còn lại vẫn chỉ có script kiểm lỗi |
+| 4 | Đoán bừa vẫn qua | Vẫn qua, nhưng nhiệm vụ nay trả thêm 6 xu cho mỗi bước làm đúng ngay lần đầu và nói rõ "đúng ngay n/m bước" khi xong | Kiểm bằng `e2e` (34/34 nhiệm vụ chạy hết); chưa đo được người thật có vì thế mà đọc kỹ hơn không |
+| 5 | Thẻ và câu hỏi chiếm gần nửa thời gian | Lượt đánh thức ngoài đảo bỏ hẳn bảng thẻ: người chơi tự đi tới từng vật để "gặp" (vật nói tên, hiện nghĩa và câu ví dụ), rồi mới nghe gọi tên | Thời gian xem thẻ giảm 0,4–0,9 phút mỗi người có lượt ngoài đảo; **tổng thẻ và câu hỏi vẫn 36–44%** |
+
+### Bốn trò ghi gì (việc 2)
+
+| Trò | Ghi gì | Vì sao ghi như vậy |
+|---|---|---|
+| Lật cặp | Mỗi cặp tìm được: một lần ôn của từ đó, không tính vào trình độ | Tìm cặp phần lớn là nhớ vị trí thẻ |
+| Bốn giỏ | Xếp đúng một giỏ: bốn từ đúng. Xếp sai: từ lạc họ bị ghi sai. Đã hiện nghĩa tiếng Việt thì tính là có gợi ý | Chọn 4 trong 16 không đoán bừa được |
+| Vụ mất đồ | Lần tố đầu tiên (trúng thì tính có gợi ý, trượt thì tính đủ); mỗi câu hỏi tự ghép, lần đầu | Vài nghi phạm thì đoán được, nên trúng không nói lên nhiều |
+| Lạc trong Sương | Tìm đúng chỗ được tả ở lần gọi đầu; hiểu đúng nơi họ muốn tới ở lần chọn đầu | Hai chỗ duy nhất phải hiểu tiếng Anh mới làm đúng |
+
+Điều chưa ổn: ở B1, Bốn giỏ chỉ ghi được 1 câu vì 15 trong 16 từ của đề không nằm trong danh sách từ của đảo. Trước đây ba trò này **cố ý** không ghi (`LEARNING_AUDIT.md`, mục 6 và 7) để không thổi phồng trình độ; cách ghi mới giữ ý đó bằng "có gợi ý" và "không tính trình độ", nhưng chưa có dữ liệu người thật để biết có thổi phồng hay không.
+
+### Lượt ba: 30 phút trên đảo, rồi sáu trò
+
+| | Lan | Hùng | Mai | Tuấn | Vy |
+|---|---|---|---|---|---|
+| Nhiệm vụ xong | 7 | 7 | 6 | 10 | 13 |
+| Từ đánh thức | 15 | 18 | 27 | 20 | 0 |
+| Thẻ đã xem | 35 | 33 | 26 | 36 | 24 |
+| Vật "gặp" ngoài đảo thay cho thẻ | 6 | 8 | 12 | 8 | 0 |
+| Thẻ và câu hỏi (phút) | 13,3 | 12,7 | 12,6 | 12,9 | 10,8 |
+| Đi bộ (phút, ước tính thấp) | 1,6 | 1,4 | 1,9 | 2,3 | 2,2 |
+
+Sáu trò, số lượt đúng ngay lần đầu trên tổng số lượt:
+
+| Trò | Lan | Hùng | Mai | Tuấn | Vy | Phút ước tính |
+|---|---|---|---|---|---|---|
+| Nói sao cho phải | 2/4 | 0/4 | 4/4 | 3/4 | 4/4 | 0,7 |
+| Trạm gác bến phà | 4/4 | 1/4 | 3/4 | 4/4 | 3/4 | 1,5–2,6 |
+| Đèn thời gian | 3/5 | 1/5 | 4/5 | 3/5 | 4/5 | 2,2–3,3 |
+| Ghép câu | 2/5 | 2/5 | 3/5 | 5/5 | 3/5 | 1,8 |
+| Nghe rồi gõ | 4/5 | 2/5 | 5/5 | 5/5 | 5/5 | 1,8 |
+| Chữ bí mật (số lần đoán) | 5 | 6 | 3 | 3 | 2 | 0,7–2,2 |
+
+Đọc được gì (số đúng sai là do tỉ lệ đặt sẵn sinh ra, nên chỉ đọc phần cấu trúc):
+- Cả sáu trò chơi được tới hết với mọi kiểu người, không lỗi trang, mỗi trò ghi đúng 1–5 câu vào hồ sơ học.
+- Sáu trò mất khoảng 9–12 phút ước tính. "Ba trò hôm nay" vì vậy là khoảng 5 phút: vừa cho một lần ghé ngắn.
+- **Đèn thời gian chấm rộng tay**: Lan và Tuấn chỉ đúng ngay 3/5 lượt nhưng trò báo "đèn sáng đúng lúc 5/5", vì lần thắp thứ hai cũng được tính. Hùng (đúng ngay 1/5) vẫn được 2/5. Lời khen cuối trò vì thế dễ quá tay.
+- Nói sao cho phải phân biệt rõ nhất: Hùng 0/4 thì nhận kết cục buồn, Mai và Vy 4/4 thì nhận kết cục vui.
+- Kết quả của Chữ bí mật ở đây chỉ là giả định của script (người yếu đoán nhiều lần hơn), không phải phát hiện.
+
+## Còn lại sau lượt ba
+
+1. Người thật chơi (`docs/PLAYTEST_GUIDE.md`).
+2. Thẻ và câu hỏi vẫn chiếm 36–44% thời gian: phần lớn thẻ nay đến từ bước luyện tập trong nhiệm vụ, không phải từ đánh thức từ.
+3. Đèn thời gian: lời tổng kết nên phân biệt "đúng ngay" với "đúng ở lần hai".
+4. Bốn giỏ ở B1 trở lên gần như không để lại dấu trong hồ sơ học.
+5. Mười bốn trò còn lại chưa có người giả lập tự chơi.

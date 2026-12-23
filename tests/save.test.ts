@@ -13,10 +13,10 @@ describe('a quest left half done', () => {
   it('resumes at the same step after the steps were split', () => {
     for (const [id, table] of Object.entries(OLD_STEPS)) {
       const quest = QUESTS.find((q) => q.id === id)!;
-      for (const [was, now] of table.entries()) expect(old(id, was), `${id} ${was}`).toEqual({ id, step: now });
+      for (const [was, now] of table.entries()) expect(old(id, was), `${id} ${was}`).toMatchObject({ id, step: now });
       expect(table.at(-1), id).toBe(quest.steps.length - 1);
     }
-    expect(old('q_fish_stall', 1)).toEqual({ id: 'q_fish_stall', step: 1 });
+    expect(old('q_fish_stall', 1)).toEqual({ id: 'q_fish_stall', step: 1, clean: 0, graded: 0 });
   });
 
   it('starts again instead of skipping to the reward when the step makes no sense', () => {
