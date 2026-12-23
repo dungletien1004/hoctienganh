@@ -25,5 +25,5 @@
 - Khung việc trên điện thoại vẫn cao 129–207px ở nhiệm vụ đầu.
 - Chơi ngoại tuyến: đã kiểm trên bản build bằng Edge ẩn là chạy ngay sau lần vào đầu; chưa thử trên điện thoại thật hoặc khi cài như ứng dụng.
 - Trò đi bộ còn nhiều đoạn đi không có tiếng Anh; người chơi mô phỏng vòng 3 vẫn thấy mệt ở Vụ mất đồ và Người đưa lời.
-- Tải lại trang giữa một trò đi bộ: được mời chơi lại đúng ván đó nhưng từ đầu ván.
+- Tải lại trang giữa trò đi bộ: Đài Tiếng Vọng, Bếp Nana, Người đưa lời chơi tiếp chỗ dở; Vụ mất đồ, Khách chuyến phà, Lạc trong Sương phải chơi lại từ đầu ván.
 - Độ khó Dễ/Khó mới thử bằng tay ở vài trò, chưa chạy trong bài tự động.

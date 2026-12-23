@@ -13,9 +13,9 @@
 
 ## Công cụ
 Mở trình duyệt (chạy nền bằng Bash run_in_background, đợi khoảng 10 giây tới khi in "ready"):
-  cd "C:/Users/PC/AppData/Local/Temp/claude/s/435722671201/scratchpad/tool" && node play.mjs serve --port <CỔNG> --url <URL> --dir "<THƯ MỤC CỦA BẠN>/<tên phiên>" --view <desk|phone> [--save <file>]
+  cd "<THƯ MỤC CÔNG CỤ>" && node play.mjs serve --port <CỔNG> --url <URL> --dir "<THƯ MỤC CỦA BẠN>/<tên phiên>" --view <desk|phone> [--save <file>]
 Gửi lệnh (chuỗi nhiều lệnh trong một lần gọi Bash được, nối bằng ;):
-  node "C:/Users/PC/AppData/Local/Temp/claude/s/435722671201/scratchpad/tool/play.mjs" <CỔNG> look | tap <chữ trên nút> | tap #<số> | at <x> <y> | key KeyW+KeyD 1500 | press KeyE | drag x1 y1 x2 y2 | type <chữ> | press Enter | scroll 400 | wait 2000 | reload | leave | back <số ngày> | view phone | offline | online | hidden 5000 | dialog dismiss | note <chữ> | mark <chữ> | stats | quit
+  node "<THƯ MỤC CÔNG CỤ>/play.mjs" <CỔNG> look | tap <chữ trên nút> | tap #<số> | at <x> <y> | key KeyW+KeyD 1500 | press KeyE | drag x1 y1 x2 y2 | type <chữ> | press Enter | scroll 400 | wait 2000 | reload | leave | back <số ngày> | view phone | offline | online | hidden 5000 | dialog dismiss | note <chữ> | mark <chữ> | stats | quit
   Điện thoại: stick <dx> <dy> <ms> (đặt ngón cái lên cần tròn; lên trên là dy=-1), at/tap là chạm.
 Dùng `mark` cho cột mốc (vd. mark tim-duoc-nhiem-vu-dau, mark xong-nhiem-vu-dau) và `note` mỗi khi: kẹt, không hiểu, bấm nhầm, cần trợ giúp. Cuối cùng gõ `stats` rồi `quit` mỗi phiên.
 Màn game là 1280x720 (desk) hoặc 390x780 (phone).

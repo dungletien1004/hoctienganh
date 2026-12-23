@@ -22,3 +22,17 @@
 ## Cập nhật 2026-12-23, 11:01
 - `npm run e2e`: 31/31. `e2e:games` cả bộ: Pre-A1 308/308; B1 307/309, hai lỗi đều do kịch bản Người đưa lời chưa biết gõ khi trình độ lên B2, đã sửa và chạy riêng lại ở B1, B2.
 - Nói sao cho phải chạy riêng: 16/16 ở Pre-A1 và B1. Phần nói bằng micro mới kiểm bằng unit test so câu, chưa thử với giọng thật.
+
+## Giai đoạn chơi thử, 2026-12-24
+Chạy trên commit `b58aced`, Edge ẩn, GPU thật (`E2E_GPU=1`), tắt âm hoàn toàn.
+
+| Lệnh | Kết quả |
+|---|---|
+| `npm test` | 247/247 |
+| `npm run build` | Đạt |
+| `npm run e2e` | 34/34 nhiệm vụ, không lỗi trang |
+| `npm run e2e:games` | Pre-A1 503/503, B1 514/514, B2 512/512 |
+| `npm run e2e:first` | Đạt trên desk và phone giả lập |
+| `npm run e2e:touch` | Đạt |
+
+Bài tự động biết sẵn đáp án, nên chỉ chứng minh game chạy đúng. Dễ hiểu, vui hay học được gì thì xem `FINAL_PLAYTEST_REPORT.md`, cũng do AI đóng vai.

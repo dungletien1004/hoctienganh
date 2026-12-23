@@ -64,20 +64,28 @@ Không gặp P0, P1. "Đo lại" là chạy lại đúng script của người �
 | R3-2 | Người đưa lời không nhận "told me" | Phép so chỉ biết "told you" | Coi "told me", "said to me" như "said" | Test chạy qua mọi lời nhắn có "said" |
 | R3-3 | Nhật ký nhận "people is always look", "rather to be"; từ chối câu mở đầu bằng "Not…" | Luật thiếu | Thêm luật và câu mở đầu | Test |
 | R3-4 | Ghép câu không nhận "over the bridge across the river"; lại nhận câu cụt "the boat on the sea is" | Chỉ sửa từng câu bị báo | Đọc hết các câu mẫu có giới từ, trạng từ và thêm trật tự đúng; chặn câu cụt | Test |
-| R3-5 | Đài Tiếng Vọng: bấm Chỉ đường cả bốn việc vẫn được khen "đúng ngay" | Không đếm việc nhờ mũi tên | Nói rõ mấy việc tự nghe ra; từ A2, nhờ mũi tên cả ván thì không tính thắng. Bếp Nana chỉ nói rõ số món nhờ mũi tên, vì còn phần nấu phải nghe | Đọc mã; bộ kiểm chỉ chơi đường thắng thường |
-| R3-6 | Lạc trong Sương: đoán đúng nơi, đi bằng bản đồ rồi gọi thì mất tim | Bản đồ thả cách hải đăng 22 m, gọi được trong 12 m | Lần gọi đầu tiên đúng khu không mất lượt | Đọc mã |
+| R3-5 | Đài Tiếng Vọng: bấm Chỉ đường cả bốn việc vẫn được khen "đúng ngay" | Không đếm việc nhờ mũi tên | Nói rõ mấy việc tự nghe ra; từ A2, nhờ mũi tên cả ván thì không tính thắng. Bếp Nana chỉ nói rõ số món nhờ mũi tên, vì còn phần nấu phải nghe | Trình duyệt, B2: bấm Chỉ đường cả bốn việc thì không thắng |
+| R3-6 | Lạc trong Sương: đoán đúng nơi, đi bằng bản đồ rồi gọi thì mất tim | Bản đồ thả cách hải đăng 22 m, gọi được trong 12 m | Lần gọi đầu tiên đúng khu không mất lượt | Trình duyệt: không mất tim |
 | R3-7 | "Tới đó" hụt 14/63 chuyến tới cư dân | Đường chốt lúc bấm, người vẫn đi dạo | Tới gần thì tính lại đường | Đo lại: 0/65 |
 | R3-8 | "Yesterday I eat rice and fish." được ghi như câu đạt | Không soát thì | Bắt động từ để nguyên khi câu hoặc câu hỏi nói chuyện đã qua | Test |
 | R3-9 | Nút sau khi thua ghi "không thêm thưởng" | Chữ cũ | "thắng thì được bù xu" | Đọc mã |
 | R3-10 | Tháp Sương không nhận "rock" cho "hòn đá"; Chỉ đường cho khách không nhận "light house", "coffee shop" | Một đáp án duy nhất | Nhận từ đồng nghĩa ở chỗ thay được; bỏ qua dấu cách | Test |
 | R3-11 | Đua thuyền: đúng 4/11 cổng vẫn có sao thời gian | Sao không xét số cổng đúng | Sao thời gian cần đủ số cổng tính thưởng; sai cổng chậm lâu hơn | Test |
-| R3-12 | "Đặt vào đâu?" không nói ở khu nào, không có Tới đó | Thiếu | Thêm tên khu và nút 🚶 Tới đó tới khi gần vòng | Đọc mã |
+| R3-12 | "Đặt vào đâu?" không nói ở khu nào, không có Tới đó | Thiếu | Tên khu, nút 🚶 Tới đó, nút Dịch; tới gần thì camera quay về đích và lùi ra cho thấy bốn vòng; thu gọn vẫn còn tên việc | Trình duyệt, phone; `e2e` |
 | R3-13 | Rừng ban đêm quá tối trên phone | Ánh trăng yếu | Tăng ánh sáng đêm | Ảnh trước và sau |
-| R3-14 | Người đưa lời, Đài, Bếp: bấm "Thôi" một lần là mất ván | Không hỏi lại | Bấm lần đầu thì báo, lần hai mới bỏ | Đọc mã |
+| R3-14 | Người đưa lời, Đài, Bếp: bấm "Thôi" hoặc tải lại trang là mất ván | Tiến độ không được lưu | Lưu chỗ đang chơi, vào lại thì chơi tiếp | `e2e:games` ở Đài và Bếp; Người đưa lời chỉ đọc mã |
 | R3-15 | Chợ phiên: "No, thank you" bỏ hẳn món mà không báo | Thiếu lời | Ghi ngay trên nút | Đọc mã |
 | R3-16 | Ghép câu sai từ đầu là xoá sạch mảnh | Chỉ giữ phần đầu đúng | Giữ mọi mảnh đã đúng chỗ | Test, `e2e:games` |
 | R3-17 | Captain Marlo hỏi tên khi đang nói với người khác | Tên cố định | Người giao việc hỏi | Đọc mã |
 | R3-18 | Tai thính kết thúc cụt | Thiếu | Nghe lại từ đã nhầm, chơi lượt nữa | Đọc mã |
 | R3-19 | Mặt 🙂 và 😊 ở Nói sao cho phải gần như giống nhau | | Dùng 😐 dưới mức thắng | Đọc mã |
+| R3-20 | Phone: lời của Momo che vòng đáp án; chạm vào chữ thì dừng trước vòng | Không tính ô lời nhắc | Đặt vòng tránh ô đó; chạm chữ là đi vào vòng | `e2e:first`; phần chạm chữ chỉ đọc mã |
+| R3-21 | Phone: nút "Leo thôi" của Tháp Sương bị cắt | Trang mở đầu dài | Rút chữ, nút dính đáy | `e2e:games` |
+| R3-22 | Đua thuyền: số 11 và 12 là hai mặt đồng hồ giống nhau | Biểu tượng | Không hỏi bằng hình các từ này | Đọc mã |
+| R3-23 | Đài báo "Đúng rồi" rồi báo ngay "chưa phải chỗ đài bảo" | Đứng ở chỗ việc trước vừa xong | Chỉ nhắc sau khi đã đi khỏi đó | Đọc mã |
+| R3-24 | Momo làm theo lời: câu không hiểu thì xoá cả ba ô | Ô bị xoá trước khi biết kết quả | Giữ câu, chỉ xoá khi Momo làm được | `e2e:games` |
+| R3-25 | Người đưa lời: xếp sai thứ tự mà giải thích về đổi ngôi; bấm ✕ sau khi kể đúng thì phải kể lại | | Nói đúng loại lỗi; đóng bảng vẫn tính | Đọc mã |
+| R3-26 | Từ nhiệm vụ hai, người mới mất nút 🚶 Tới đó | Chỉ hiện ở nhiệm vụ đầu | Hiện trong ba nhiệm vụ đầu (tới A1) | Đọc mã |
+| R3-27 | Dân đảo tự nói câu không dịch, chen vào giọng nhiệm vụ | | Tới A1: im khi đang có nhiệm vụ, có sẵn nghĩa lúc khác | Đọc mã |
 
-**Chưa sửa:** tải lại trang giữa trò đi bộ thì chơi lại từ đầu ván; Đèn thời gian giải thích chưa đủ khi hỏi "bao lâu"; Vụ mất đồ trích một câu người chơi chưa nghe; Fern không nói gì khi giao việc cho người vào ở C2; khung bảng canh giữa nên nút xê dịch khi hiện lời giải.
+**Chưa sửa:** Vụ mất đồ, Khách chuyến phà, Lạc trong Sương chơi lại từ đầu ván khi tải lại trang (Lạc trong Sương vẫn nhớ số lượt đã sai); Chợ phiên trả giá quá thấp vẫn được bớt; Kho của Rosa luôn chọn món vừa nhắc thì đúng cả "a" lẫn "the"; Đèn thời gian giải thích chưa đủ khi hỏi "bao lâu"; Vụ mất đồ trích một câu người chơi chưa nghe; Fern không nói gì khi giao việc cho người vào ở C2; khung bảng canh giữa nên nút xê dịch khi hiện lời giải.
